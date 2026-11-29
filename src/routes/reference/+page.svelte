@@ -523,9 +523,11 @@
 					</p>
 					<PressureBandsChart
 						bands={piafBands}
-						axisMax={12}
+						axisMax={15}
 						axisStep={1}
 						unit="gf"
+						showUnitInAxis={false}
+						axisTitle="IAF (gf)"
 						title="IAF Ranking"
 						showBandRanges={false}
 					/>
@@ -569,6 +571,8 @@
 						axisMax={1000}
 						axisStep={100}
 						unit="gf"
+						showUnitInAxis={false}
+						axisTitle="MAX (gf)"
 						title="MAX Ranking"
 						showBandRanges={false}
 					/>

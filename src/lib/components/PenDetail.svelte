@@ -27,7 +27,7 @@
 		buildTabletNameAndIdMap,
 		compareTabletByYearDesc,
 	} from '$lib/tablet-helpers.js';
-	import { penBrandAndName, penFullName } from '$lib/pen-helpers.js';
+	import { penBrandAndName, penFullName, penModelLabel } from '$lib/pen-helpers.js';
 	import {
 		buildSessionColorsBy,
 		buildChartSessions,
@@ -290,6 +290,7 @@
 			entityLabel="this pen model"
 			measurements={data.iafMeasurements ?? []}
 			penIdById={new Map([[pen.EntityId, pen.PenId]])}
+			penLabelById={new Map([[pen.EntityId, penModelLabel(pen)]])}
 			tabletNameById={tabletNameAndIdById}
 		/>
 	</div>
@@ -306,6 +307,7 @@
 			entityLabel="this pen model"
 			measurements={data.maxMeasurements ?? []}
 			penIdById={new Map([[pen.EntityId, pen.PenId]])}
+			penLabelById={new Map([[pen.EntityId, penModelLabel(pen)]])}
 			tabletNameById={tabletNameAndIdById}
 		/>
 	</div>

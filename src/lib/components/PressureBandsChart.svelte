@@ -47,6 +47,7 @@
 		shadedRange,
 		shadedRanges,
 		rowHeight,
+		axisTitle,
 	}: {
 		bands: Band[];
 		axisMax: number;
@@ -87,6 +88,8 @@
 		 * chart grows taller as rows are added so each stays readable — used by
 		 * Compare's combined IAF / MAX rows. Omit to keep the fixed height. */
 		rowHeight?: number;
+		/** Optional axis name under the tick labels, e.g. "IAF (gf)". */
+		axisTitle?: string;
 	} = $props();
 
 	let svgEl: SVGElement | undefined = $state();
@@ -102,17 +105,21 @@
 	);
 	// The marker area is 64px at the base height; with `rowHeight`, rows get
 	// at least that much each and the chart grows to fit them.
-	const BASE_MARKER_AREA = 64;
+	const BASE_MARKER_AREA = 104;
 	const rowsExtra = $derived(
 		rowHeight && shadedRanges?.length
 			? Math.max(0, shadedRanges.length * rowHeight - BASE_MARKER_AREA)
 			: 0,
 	);
-	const H = $derived(220 + headingOffset + rowsExtra);
+	// Band head in the rank-lanes style (PressureRankLanesChart): shaded
+	// columns from bandTop down to the axis, a big rank letter and the rating
+	// under it, the optional numeric range under that.
+	const bandTop = $derived(headingOffset + 12);
+	const PAD_TOP = $derived(bandTop + 70 + (showBandRanges ? 18 : 0));
+	const PAD_BOT = $derived(axisTitle ? 72 : 46);
+	const H = $derived(PAD_TOP + 130 + rowsExtra + PAD_BOT);
 	const PAD_L = 40;
 	const PAD_R = 40;
-	const PAD_TOP = $derived(80 + headingOffset);
-	const PAD_BOT = 50;
 	const innerW = W - PAD_L - PAD_R;
 	const axisY = $derived(H - PAD_BOT);
 
@@ -149,6 +156,12 @@
 	// Resolve open-ended right edge for layout; clamp to axisMax.
 	function bandRight(b: Band): number {
 		return b.max === null ? axisMax : Math.min(b.max, axisMax);
+	}
+	const titleCase = (s: string) => s.charAt(0) + s.slice(1).toLowerCase();
+	// Shrink the rating so it fits across a narrow band.
+	function ratingSize(b: Band) {
+		const w = x(bandRight(b)) - x(b.min) - 8;
+		return Math.max(6, Math.min(17, w / ((b.name ?? '').length * 0.6 || 1)));
 	}
 </script>
 
@@ -191,38 +204,45 @@
 				{/if}
 			{/if}
 
-			<!-- Vertical band-divider dashed lines. Drawn between adjacent bands,
-			 and also at the leftmost band's lower bound when that bound is > 0
-			 (e.g. Pmax ranking starts at 100 gf, not 0). -->
+			<!-- Rank bands: alternate columns shaded, dashed dividers, the rank
+			 letter with its rating under it (same look as the rank lanes and
+			 distribution charts). -->
 			{#each bands as b, i (i)}
-				{#if i > 0 || b.min > 0}
-					<line
-						x1={x(b.min)}
-						y1={PAD_TOP - 50}
-						x2={x(b.min)}
-						y2={axisY}
-						stroke="var(--bands-divider, var(--border))"
-						stroke-width="2"
-						stroke-dasharray="6 4"
-					/>
-				{/if}
-			{/each}
-
-			<!-- Band labels (title + optional numeric range under it) -->
-			{#each bands as b, i (i)}
-				{@const cx = (x(b.min) + x(bandRight(b))) / 2}
+				{@const x0 = x(b.min)}
+				{@const x1 = x(bandRight(b))}
+				{@const cx = (x0 + x1) / 2}
 				{@const rangeText = b.max === null ? `${b.min} ↔ ∞` : `${b.min} ↔ ${b.max}`}
+				<rect
+					x={x0}
+					y={bandTop}
+					width={Math.max(0, x1 - x0)}
+					height={axisY - bandTop}
+					class={i % 2 ? 'band alt' : 'band'}
+				/>
+				{#if i > 0 || b.min > 0}
+					<line x1={x0} y1={bandTop} x2={x0} y2={axisY} class="band-line" />
+				{/if}
 				<text
 					x={cx}
-					y={PAD_TOP - 25}
+					y={bandTop + 46}
 					text-anchor="middle"
 					class="band-label"
-					style={svgTextStyle('zoneTier')}>{b.label}</text
+					style="font-family:{CHART_FONT_FAMILY};font-size:30px;font-weight:700">{b.label}</text
 				>
+				{#if b.name}
+					<text
+						x={cx}
+						y={bandTop + 68}
+						text-anchor="middle"
+						class="band-label"
+						style="font-family:{CHART_FONT_FAMILY};font-size:{ratingSize(b)}px;font-weight:600"
+						>{titleCase(b.name)}</text
+					>
+				{/if}
 				{#if showBandRanges}
 					<text
 						x={cx}
-						y={PAD_TOP}
+						y={bandTop + (b.name ? 86 : 68)}
 						text-anchor="middle"
 						class="band-range"
 						style={svgTextStyle('subtitle')}>{rangeText}</text
@@ -237,27 +257,37 @@
 				x2={W - PAD_R}
 				y2={axisY}
 				stroke="var(--bands-axis, var(--text-dim))"
-				stroke-width="3"
+				stroke-width="2"
 			/>
 
 			<!-- Tick marks + tick labels -->
 			{#each ticks as t (t)}
 				<line
 					x1={x(t)}
-					y1={axisY - 8}
+					y1={axisY}
 					x2={x(t)}
-					y2={axisY + 8}
+					y2={axisY + 6}
 					stroke="var(--bands-axis, var(--text-dim))"
-					stroke-width="2"
+					stroke-width="1.5"
 				/>
 				<text
 					x={x(t)}
-					y={axisY + 28}
+					y={axisY + 26}
 					text-anchor="middle"
 					class="axis-tick"
 					style={svgTextStyle('axisTick')}>{t}{showUnitInAxis ? ` ${unit}` : ''}</text
 				>
 			{/each}
+
+			{#if axisTitle}
+				<text
+					x={PAD_L + innerW / 2}
+					y={axisY + 56}
+					text-anchor="middle"
+					class="axis-tick"
+					style={svgTextStyle('axisTitle')}>{axisTitle}</text
+				>
+			{/if}
 
 			<!-- Optional shaded range (drawn behind markers) -->
 			{#if shadedRange}
@@ -358,6 +388,19 @@
 	}
 	.band-label {
 		fill: var(--text);
+	}
+	.band {
+		fill: transparent;
+	}
+	.band.alt {
+		fill: var(--text);
+		fill-opacity: 0.06;
+	}
+	.band-line {
+		stroke: var(--bands-divider, var(--text-dim));
+		stroke-width: 1.5;
+		stroke-dasharray: 6 5;
+		opacity: 0.55;
 	}
 	.band-range {
 		fill: var(--text);
