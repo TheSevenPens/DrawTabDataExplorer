@@ -122,6 +122,7 @@
 			entityLabel="this pen unit"
 			measurements={data.iafMeasurements ?? []}
 			penIdById={new Map([[item.PenEntityId, penId]])}
+			penLabelById={new Map([[item.PenEntityId, modelName]])}
 			tabletNameById={data.tabletNameById ?? new Map()}
 		/>
 	</div>
@@ -138,6 +139,7 @@
 			entityLabel="this pen unit"
 			measurements={data.maxMeasurements ?? []}
 			penIdById={new Map([[item.PenEntityId, penId]])}
+			penLabelById={new Map([[item.PenEntityId, modelName]])}
 			tabletNameById={data.tabletNameById ?? new Map()}
 		/>
 	</div>

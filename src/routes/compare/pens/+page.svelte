@@ -17,14 +17,11 @@
 	import { valueSuffix } from '$lib/field-display.js';
 	import { unitPreference } from '$lib/unit-store.js';
 	import { flaggedPenModels, flaggedPenFamilies, flaggedPenUnits } from '$lib/flagged-store.js';
-	import { penBrandAndName } from '$lib/pen-helpers.js';
-	import EmptyState from '$lib/components/EmptyState.svelte';
-	import PressureRangeTab from '$lib/components/PressureRangeTab.svelte';
+	import { penBrandAndName, penModelLabel } from '$lib/pen-helpers.js';
 	import CompareWorkspace from '$lib/compare/CompareWorkspace.svelte';
 	import PenPressureView from '$lib/compare/PenPressureView.svelte';
 	import CompareRangeChart from '$lib/compare/CompareRangeChart.svelte';
 	import { penCompareData } from '$lib/compare/contexts';
-	import { columnMeasurements, columnSessions } from '$lib/compare/pen-groups';
 	import type { MemberRef } from '$lib/compare/model';
 
 	let { data } = $props();
@@ -53,6 +50,7 @@
 		),
 	);
 	let penIdById = $derived(new Map(allPens.map((p) => [p.EntityId, p.PenId])));
+	let penModelLabelById = $derived(new Map(allPens.map((p) => [p.EntityId, penModelLabel(p)])));
 
 	// Identity and metadata rows restate the column headers (see field-roles).
 	const FIELDS = comparableFields(PEN_FIELDS, PEN_FIELD_ROLES);
@@ -95,60 +93,19 @@
 				tabletNameById={data.tabletNameById}
 			/>
 		{:else if tab === 'iaf' || tab === 'max'}
-			{#if columns.length > 1}
-				<CompareRangeChart
-					metric={tab === 'iaf' ? 'IAF' : 'MAX'}
-					{columns}
-					{colors}
-					{sessions}
-					measurements={tab === 'iaf' ? iaf : max}
-					defectsByInventoryId={defects}
-				/>
-			{/if}
-			{#each columns as col, i (col.id)}
-				{@const colSessions = columnSessions(col, sessions)}
-				{@const colMeasurements = columnMeasurements(col, tab === 'iaf' ? iaf : max)}
-				<section class="range-col">
-					<h2>
-						<span class="swatch" style:background={colors[i]} aria-hidden="true"></span>{col.name}
-					</h2>
-					{#if colSessions.length === 0 && colMeasurements.length === 0}
-						<EmptyState>No {tab.toUpperCase()} data for this column.</EmptyState>
-					{:else}
-						<PressureRangeTab
-							metric={tab === 'iaf' ? 'IAF' : 'MAX'}
-							pressureSessions={colSessions}
-							measurements={colMeasurements}
-							defectsByInventoryId={defects}
-							displayName={col.name}
-							chartTitlePrefix={col.name}
-							entityLabel="this column"
-							{penIdById}
-							tabletNameById={data.tabletNameById}
-						/>
-					{/if}
-				</section>
-			{/each}
+			<!-- One combined chart for every column (the per-column breakouts were
+			 removed: the combined chart and its views cover them). -->
+			<CompareRangeChart
+				metric={tab === 'iaf' ? 'IAF' : 'MAX'}
+				{columns}
+				{colors}
+				{sessions}
+				measurements={tab === 'iaf' ? iaf : max}
+				defectsByInventoryId={defects}
+				tabletNameById={data.tabletNameById}
+				{penIdById}
+				penLabelById={penModelLabelById}
+			/>
 		{/if}
 	{/snippet}
 </CompareWorkspace>
-
-<style>
-	.range-col {
-		margin-bottom: 28px;
-	}
-
-	.range-col h2 {
-		font-size: var(--type-subhead);
-		font-weight: 400;
-		letter-spacing: var(--track-tight);
-		margin: 0 0 8px 0;
-	}
-
-	.swatch {
-		display: inline-block;
-		width: 12px;
-		height: 12px;
-		margin-right: 8px;
-	}
-</style>

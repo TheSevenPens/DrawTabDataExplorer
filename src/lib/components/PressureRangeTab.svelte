@@ -1,7 +1,8 @@
 <script lang="ts">
 	import EmptyState from '$lib/components/EmptyState.svelte';
 	import EntityLink from '$lib/components/EntityLink.svelte';
-	import PressureBandsChart, { type BandMarker } from '$lib/components/PressureBandsChart.svelte';
+	import PressureRankLanesChart from '$lib/components/PressureRankLanesChart.svelte';
+	import PressureDistributionChart from '$lib/components/PressureDistributionChart.svelte';
 	import { PIAF_BANDS, PMAX_BANDS } from '$lib/bands.js';
 	import type { PressureResponse, PressureRange } from '$data/lib/drawtab-loader.js';
 	import type { DefectInfo } from '$data/lib/pressure/defects.js';
@@ -13,6 +14,7 @@
 	} from '$data/lib/pressure/range-resolve.js';
 	import ExportTableButton from '$lib/components/ExportTableButton.svelte';
 	import { slugify } from '$lib/chart-export/filenames.js';
+	import { modelsWithUnitCounts } from '$lib/pen-helpers.js';
 
 	let {
 		metric,
@@ -23,7 +25,9 @@
 		chartTitlePrefix,
 		entityLabel,
 		penIdById = new Map<string, string>(),
+		penLabelById = new Map<string, string>(),
 		tabletNameById = new Map<string, string>(),
+		laneColor = 'var(--accent)',
 	}: {
 		metric: RangeMetric;
 		pressureSessions: PressureResponse[];
@@ -41,17 +45,17 @@
 		/** PenEntityId → Pen Model ID (e.g. "ACP-700") — shown as the first
 		 * "Pen Model ID" column in the by-unit and by-sample tables. */
 		penIdById?: ReadonlyMap<string, string>;
+		/** PenEntityId → "Pro Pen 2 KP-504E" (name and model ID), for the chart
+		 * subtitle's list of models. Falls back to `penIdById`. */
+		penLabelById?: ReadonlyMap<string, string>;
 		/** TabletEntityId → "Name (Id)" label, for the by-sample Tablet column. */
 		tabletNameById?: ReadonlyMap<string, string>;
+		/** Dot colour in the "Readings" view (e.g. a Compare column's colour). */
+		laneColor?: string;
 	} = $props();
 
-	// IAF bands top out at AVOID (≥5 gf) but real values reach the low 20s, so
-	// the axis runs to 22 gf with markers hard-clamped. MAX uses the full
-	// 0–1000 gf range.
 	let bands = $derived(metric === 'IAF' ? PIAF_BANDS : PMAX_BANDS);
-	let axisMax = $derived(metric === 'IAF' ? 22 : 1000);
 	let axisStep = $derived(metric === 'IAF' ? 1 : 100);
-	let showUnitInAxis = $derived(metric !== 'IAF');
 
 	// Units flagged with THIS metric's outlier defect (pressure-outlier-iaf for
 	// IAF, pressure-outlier-max for MAX) are known-bad for the metric: kept out
@@ -104,9 +108,6 @@
 		outlierUnits.map((u) => `${u.inventoryId} (${fmtP(u.value)} gf)`).join(', '),
 	);
 
-	let measuredCount = $derived(resolved.filter((r) => r.source === 'measured').length);
-	let estimatedCount = $derived(resolved.length - measuredCount);
-
 	// Resolved-source datapoints, flattened for the by-sample view (grouped by
 	// unit, then chronological). `samples` (clean) drives the chart markers;
 	// `allSamples` (incl. outlier units) drives the by-sample table.
@@ -144,46 +145,70 @@
 		return { min, median, max };
 	});
 
-	type View = 'summary' | 'unit' | 'sample';
-	let view = $state<View>('summary');
+	// The old Summary, By unit and By sample marker views were replaced by the
+	// two Distribution views; their tables stay: Distribution by unit shows the
+	// min / median / max and by-unit tables, Distribution by sample the
+	// by-sample table.
+	type View = 'dist' | 'distSample' | 'lanes' | 'unitLanes';
+	let view = $state<View>('dist');
 
-	const clamp = (v: number) => Math.min(v, axisMax);
-
-	let summaryMarkers: BandMarker[] = $derived(
-		stats
-			? [
-					{ value: clamp(stats.min), dashed: false },
-					{ value: clamp(stats.max), dashed: false },
-					{ value: clamp(stats.median), label: 'Median', dashed: false, strokeWidth: 4 },
-				]
-			: [],
-	);
-	// By unit / by sample: solid for measured, dashed for the estimated
-	// fallback, so trustworthy values read distinctly.
-	let unitMarkers: BandMarker[] = $derived(
-		resolved.map((r) => ({ value: clamp(r.value), dashed: r.source === 'estimated' })),
-	);
-	let sampleMarkers: BandMarker[] = $derived(
-		samples.map((s) => ({ value: clamp(s.value), dashed: s.source === 'estimated' })),
+	let viewWord = $derived(
+		view === 'dist'
+			? 'distribution by unit'
+			: view === 'distSample'
+				? 'distribution by sample'
+				: view === 'lanes'
+					? 'readings by sample'
+					: 'readings by unit',
 	);
 
-	let currentMarkers = $derived(
-		view === 'summary' ? summaryMarkers : view === 'unit' ? unitMarkers : sampleMarkers,
-	);
-	let currentShadedRange = $derived(
-		view === 'summary' && stats ? { min: clamp(stats.min), max: clamp(stats.max) } : undefined,
-	);
-
-	let viewWord = $derived(view === 'summary' ? 'range' : view === 'unit' ? 'by unit' : 'by sample');
+	// "Readings" view: the 7P Demos ranking-page rendering (one dot per
+	// sample on the shaded rank bands). Uses the 7P axes (IAF to 15 gf, MAX to
+	// 1000 gf); readings beyond the axis are drawn hollow at its edge.
+	let laneAxisMax = $derived(metric === 'IAF' ? 15 : 1000);
+	let lanes = $derived([
+		{
+			label: displayName,
+			color: laneColor,
+			points: samples.map((s) => ({
+				value: s.value,
+				inventoryId: s.inventoryId,
+				tablet: tabletName(s.tabletEntityId),
+				date: s.date,
+				source: s.source,
+			})),
+		},
+	]);
+	// "Readings by unit": the same chart with one dot per pen unit, at the
+	// unit's resolved value (the median of its measurements, or of its session
+	// estimates when it has no direct measurement).
+	let unitLanes = $derived([
+		{
+			label: displayName,
+			color: laneColor,
+			measurementCount: samples.length,
+			points: resolved.map((u) => ({
+				value: u.value,
+				inventoryId: u.inventoryId,
+				source: u.source,
+				note:
+					u.count > 1
+						? `median of ${u.count} ${u.source === 'measured' ? 'measurements' : 'sessions'}`
+						: `1 ${u.source === 'measured' ? 'measurement' : 'session'}`,
+			})),
+		},
+	]);
 	let currentHeading = $derived(`${displayName} — ${metric} ${viewWord}`);
-	let currentTitle = $derived(
-		`${chartTitlePrefix} ${metric} ${view === 'summary' ? 'summary' : viewWord}`,
-	);
+	let currentTitle = $derived(`${chartTitlePrefix} ${metric} ${viewWord}`);
 
 	let chartSubtitle = $derived.by(() => {
 		if (resolved.length === 0) return undefined;
 		const fmt = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
-		return `${fmt(resolved.length, 'pen unit', 'pen units')} · ${measuredCount} measured · ${estimatedCount} estimated`;
+		// Exactly which pen models the data comes from (a family spans several),
+		// each with its number of units: "Pro Pen 2 KP-504E (8 units)".
+		const models = modelsWithUnitCounts(resolved, (id) => penLabelById.get(id) ?? penModelId(id));
+		const sampleViews = view === 'distSample' || view === 'lanes';
+		return sampleViews ? `${models} · ${fmt(samples.length, 'sample', 'samples')}` : models;
 	});
 
 	let nameSlug = $derived(slugify(chartTitlePrefix) || 'pen');
@@ -244,51 +269,74 @@
 	<div class="view-toggle" role="group" aria-label="View">
 		<button
 			type="button"
-			class:active={view === 'summary'}
-			onclick={() => (view = 'summary')}
-			aria-pressed={view === 'summary'}>Summary (min / median / max)</button
+			class:active={view === 'dist'}
+			onclick={() => (view = 'dist')}
+			aria-pressed={view === 'dist'}
+			title="A smoothed distribution of the per-unit values, with the median called out"
+			>Distribution by unit</button
 		>
 		<button
 			type="button"
-			class:active={view === 'unit'}
-			onclick={() => (view = 'unit')}
-			aria-pressed={view === 'unit'}>By unit ({allUnits.length})</button
+			class:active={view === 'distSample'}
+			onclick={() => (view = 'distSample')}
+			aria-pressed={view === 'distSample'}
+			title="A smoothed distribution of every sample, with the median called out"
+			>Distribution by sample</button
 		>
 		<button
 			type="button"
-			class:active={view === 'sample'}
-			onclick={() => (view = 'sample')}
-			aria-pressed={view === 'sample'}>By sample ({allSamples.length})</button
+			class:active={view === 'unitLanes'}
+			onclick={() => (view = 'unitLanes')}
+			aria-pressed={view === 'unitLanes'}
+			title="Readings with one dot per pen unit: the median of that unit's measurements"
+			>Readings by unit</button
+		>
+		<button
+			type="button"
+			class:active={view === 'lanes'}
+			onclick={() => (view = 'lanes')}
+			aria-pressed={view === 'lanes'}
+			title="One dot per sample on the shaded rank bands (the 7P Demos ranking-page style)"
+			>Readings by sample</button
 		>
 	</div>
 {/if}
 
-<PressureBandsChart
-	{bands}
-	{axisMax}
-	{axisStep}
-	unit="gf"
-	{showUnitInAxis}
-	showBandRanges={false}
-	title={currentTitle}
-	heading={currentHeading}
-	subtitle={chartSubtitle}
-	markers={currentMarkers}
-	shadedRange={currentShadedRange}
-/>
-
-{#if view !== 'summary' && estimatedCount > 0 && measuredCount > 0}
-	<p class="source-legend">
-		<span class="swatch solid"></span> measured &nbsp;·&nbsp;
-		<span class="swatch dashed"></span> estimated (fallback)
-	</p>
+{#if (view === 'dist' || view === 'distSample') && stats}
+	<PressureDistributionChart
+		{bands}
+		series={[
+			{
+				label: displayName,
+				color: laneColor,
+				values: view === 'distSample' ? samples.map((s) => s.value) : resolved.map((r) => r.value),
+			},
+		]}
+		axisMax={laneAxisMax}
+		{axisStep}
+		axisTitle="{metric} per {view === 'distSample' ? 'sample' : 'pen unit'} (gf)"
+		heading={currentHeading}
+		subtitle={chartSubtitle}
+		title={currentTitle}
+	/>
+{:else if (view === 'lanes' || view === 'unitLanes') && stats}
+	<PressureRankLanesChart
+		{bands}
+		lanes={view === 'unitLanes' ? unitLanes : lanes}
+		axisMax={laneAxisMax}
+		{axisStep}
+		axisTitle="{metric === 'IAF' ? 'Estimated IAF' : 'Estimated max pressure'} (gf)"
+		heading={currentHeading}
+		subtitle={chartSubtitle}
+		title={currentTitle}
+	/>
 {/if}
 
 {#if stats}
-	{#if view === 'summary'}
+	{#if view === 'dist'}
 		{#if outlierUnits.length > 0}
 			<p class="outlier-note">
-				⚠ Excluded from this summary — {outlierUnits.length}
+				⚠ Excluded from this distribution — {outlierUnits.length}
 				unit{outlierUnits.length === 1 ? '' : 's'} marked
 				<code>{OUTLIER_KIND}</code>: {outlierNote}.
 			</p>
@@ -321,7 +369,8 @@
 				</tbody>
 			</table>
 		</div>
-	{:else if view === 'unit'}
+	{/if}
+	{#if view === 'dist' || view === 'unitLanes'}
 		<div class="table-block">
 			<div class="table-toolbar">
 				<span class="table-label">{metric} by unit</span>
@@ -480,25 +529,6 @@
 		background: var(--bg);
 		color: var(--text);
 		font-weight: 600;
-	}
-
-	.source-legend {
-		font-size: 12px;
-		color: var(--text-muted);
-		margin: 6px 0 0;
-		display: flex;
-		align-items: center;
-		gap: 4px;
-	}
-	.swatch {
-		display: inline-block;
-		width: 18px;
-		height: 0;
-		border-top: 2px solid #dc2626;
-		vertical-align: middle;
-	}
-	.swatch.dashed {
-		border-top-style: dashed;
 	}
 
 	.table-block {

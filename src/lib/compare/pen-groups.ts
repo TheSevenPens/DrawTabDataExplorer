@@ -9,7 +9,12 @@
 
 import type { PressureResponse, PressureRange } from '$data/lib/drawtab-loader.js';
 import type { DefectInfo } from '$data/lib/pressure/defects.js';
-import { resolveRangeByUnit, type RangeMetric } from '$data/lib/pressure/range-resolve.js';
+import {
+	resolveRangeByUnit,
+	type RangeMetric,
+	type RangeSample,
+	type ResolvedRangeUnit,
+} from '$data/lib/pressure/range-resolve.js';
 import { sessionInColumn, type ResolvedColumn } from './resolve';
 
 type SessionScope = Pick<ResolvedColumn<unknown>, 'sessionModelIds' | 'sessionUnitIds'>;
@@ -86,6 +91,42 @@ export function columnRangeValues(
 	)
 		.map((u) => u.value)
 		.sort((a, b) => a - b);
+}
+
+/** Same resolution as `columnRangeValues`, but every backing sample of every
+ * unit (one per measurement, or one per session for estimated units) — the
+ * dots of the "Readings" view. */
+export function columnRangeSamples(
+	metric: RangeMetric,
+	sessions: readonly PressureResponse[],
+	measurements: readonly PressureRange[],
+	defects: ReadonlyMap<string, DefectInfo>,
+): RangeSample[] {
+	const outlierKind = metric === 'IAF' ? 'pressure-outlier-iaf' : 'pressure-outlier-max';
+	const isOutlier = (id: string) => !!defects.get(id)?.defects.some((d) => d.Kind === outlierKind);
+	return resolveRangeByUnit(
+		metric,
+		sessions.filter((s) => !defects.has(s.InventoryId)),
+		measurements.filter((m) => m.Metric === metric && !isOutlier(m.PenInventoryId)),
+	).flatMap((u) => u.samples);
+}
+
+/** Same resolution as `columnRangeValues`, keeping each unit (its id, value,
+ * source and how many readings its median is of) — the dots of the "Rank
+ * lanes by unit" view. */
+export function columnRangeUnits(
+	metric: RangeMetric,
+	sessions: readonly PressureResponse[],
+	measurements: readonly PressureRange[],
+	defects: ReadonlyMap<string, DefectInfo>,
+): ResolvedRangeUnit[] {
+	const outlierKind = metric === 'IAF' ? 'pressure-outlier-iaf' : 'pressure-outlier-max';
+	const isOutlier = (id: string) => !!defects.get(id)?.defects.some((d) => d.Kind === outlierKind);
+	return resolveRangeByUnit(
+		metric,
+		sessions.filter((s) => !defects.has(s.InventoryId)),
+		measurements.filter((m) => m.Metric === metric && !isOutlier(m.PenInventoryId)),
+	);
 }
 
 export interface RangeRow {

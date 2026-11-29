@@ -19,7 +19,7 @@
 	import CompareMenu from '$lib/compare/CompareMenu.svelte';
 	import PressureRangeTab from '$lib/components/PressureRangeTab.svelte';
 	import { penIdRedundantInName } from '$data/lib/entities/pen-fields.js';
-	import { penBrandAndName, penNameAndId } from '$lib/pen-helpers.js';
+	import { penBrandAndName, penNameAndId, penModelLabel } from '$lib/pen-helpers.js';
 	import { flaggedPenFamilies, toggleFlaggedPenFamily } from '$lib/flagged-store.js';
 	import {
 		buildSessionColors,
@@ -45,6 +45,7 @@
 	let penLabelById = $derived(new Map(memberPens.map((p) => [p.EntityId, penNameAndId(p)])));
 	// PenEntityId → Pen Model ID, for the IAF/MAX tables' first column.
 	let penIdById = $derived(new Map(memberPens.map((p) => [p.EntityId, p.PenId])));
+	let penModelLabelById = $derived(new Map(memberPens.map((p) => [p.EntityId, penModelLabel(p)])));
 
 	let sessionColors = $derived(buildSessionColors(pressureSessions, $theme));
 
@@ -185,6 +186,7 @@
 			entityLabel="this family"
 			measurements={data.iafMeasurements ?? []}
 			{penIdById}
+			penLabelById={penModelLabelById}
 			tabletNameById={data.tabletNameById ?? new Map()}
 		/>
 	</div>
@@ -201,6 +203,7 @@
 			entityLabel="this family"
 			measurements={data.maxMeasurements ?? []}
 			{penIdById}
+			penLabelById={penModelLabelById}
 			tabletNameById={data.tabletNameById ?? new Map()}
 		/>
 	</div>

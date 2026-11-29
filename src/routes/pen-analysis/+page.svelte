@@ -434,6 +434,7 @@
 					axisStep={chart.axisStep}
 					unit="gf"
 					showUnitInAxis={chart.showUnitInAxis}
+					axisTitle={chart.bands === PIAF_BANDS ? 'IAF (gf)' : 'MAX (gf)'}
 					showBandRanges={false}
 					title={p.filename}
 					heading={p.title}
@@ -485,7 +486,7 @@
 						onBrandChange: (b) => (lowestPiafBrand = b),
 						brands: availableBrands,
 						showStdDev: true,
-						chart: { bands: PIAF_BANDS, axisMax: 22, axisStep: 1, showUnitInAxis: false },
+						chart: { bands: PIAF_BANDS, axisMax: 15, axisStep: 1, showUnitInAxis: false },
 					})}
 				</section>
 			{/if}
@@ -505,7 +506,7 @@
 						onBrandChange: (b) => (highestPiafBrand = b),
 						brands: availableBrands,
 						showStdDev: true,
-						chart: { bands: PIAF_BANDS, axisMax: 22, axisStep: 1, showUnitInAxis: false },
+						chart: { bands: PIAF_BANDS, axisMax: 15, axisStep: 1, showUnitInAxis: false },
 					})}
 				</section>
 			{/if}
@@ -530,7 +531,7 @@
 						onBrandChange: (b) => (highestPiafVarBrand = b),
 						brands: availableBrands,
 						showStdDev: true,
-						chart: { bands: PIAF_BANDS, axisMax: 22, axisStep: 1, showUnitInAxis: false },
+						chart: { bands: PIAF_BANDS, axisMax: 15, axisStep: 1, showUnitInAxis: false },
 					})}
 				</section>
 			{/if}
@@ -571,7 +572,7 @@
 						onBrandChange: (b) => (lowestMaxBrand = b),
 						brands: availableBrands,
 						showStdDev: true,
-						chart: { bands: PMAX_BANDS, axisMax: 1000, axisStep: 100, showUnitInAxis: true },
+						chart: { bands: PMAX_BANDS, axisMax: 1000, axisStep: 100, showUnitInAxis: false },
 					})}
 				</section>
 			{/if}
@@ -591,7 +592,7 @@
 						onBrandChange: (b) => (highestMaxBrand = b),
 						brands: availableBrands,
 						showStdDev: true,
-						chart: { bands: PMAX_BANDS, axisMax: 1000, axisStep: 100, showUnitInAxis: true },
+						chart: { bands: PMAX_BANDS, axisMax: 1000, axisStep: 100, showUnitInAxis: false },
 					})}
 				</section>
 			{/if}
