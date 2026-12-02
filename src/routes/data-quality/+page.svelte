@@ -52,6 +52,7 @@
 	let staleMeasurements = $derived(analysis.staleMeasurements);
 	let remeasureRecommendations = $derived(analysis.remeasureRecommendations);
 	let iafEstimatedNoMeasurement = $derived(analysis.iafEstimatedNoMeasurement);
+	let maxEstimatedNoMeasurement = $derived(analysis.maxEstimatedNoMeasurement);
 	let tabletsMissingExactReleaseDate = $derived(analysis.tabletsMissingExactReleaseDate);
 	let lowDensityTablets = $derived(analysis.lowDensityTablets);
 	let tabletsWithReleaseYearDrift = $derived(analysis.tabletsWithReleaseYearDrift);
@@ -177,7 +178,8 @@
 		},
 		{ key: 'date', label: 'Date', get: (p) => p.date, mono: true },
 	];
-	const iafNotMeasuredCols: SortableColumn[] = [
+	// IAF and MAX "estimated, not measured" tables share columns.
+	const notMeasuredCols = (metric: 'IAF' | 'MAX'): SortableColumn[] => [
 		{ key: 'brand', label: 'Brand', get: (p) => p.brand },
 		{
 			key: 'pen',
@@ -188,7 +190,7 @@
 		{ key: 'inventoryId', label: 'Inventory ID', get: (p) => p.inventoryId, mono: true },
 		{
 			key: 'estimate',
-			label: 'Estimated IAF (gf)',
+			label: `Estimated ${metric} (gf)`,
 			get: (p) => p.estimate.toFixed(1),
 			sortValue: (p) => p.estimate,
 			num: true,
@@ -345,9 +347,15 @@
 		},
 		{
 			id: 'iaf-not-measured',
-			category: 'Pressure Response',
+			category: 'Pressure Extrema',
 			label: 'IAF — Not Measured',
 			count: iafEstimatedNoMeasurement.length,
+		},
+		{
+			id: 'max-not-measured',
+			category: 'Pressure Extrema',
+			label: 'MAX — Not Measured',
+			count: maxEstimatedNoMeasurement.length,
 		},
 		{
 			id: 'tablet-release-dates',
@@ -693,7 +701,7 @@
 							>
 						{:else}
 							<SortableTable
-								columns={iafNotMeasuredCols}
+								columns={notMeasuredCols('IAF')}
 								rows={iafEstimatedNoMeasurement}
 								rowKey={(p) => p.inventoryId}
 								tableClass="compact"
@@ -703,6 +711,43 @@
 										'data-quality-iaf-not-measured',
 										['Brand', 'Pen', 'Inventory ID', 'Estimated IAF (gf)'],
 										iafEstimatedNoMeasurement.map((p) => [
+											p.brand,
+											p.penName,
+											p.inventoryId,
+											p.estimate.toFixed(1),
+										]),
+									)}
+							/>
+						{/if}
+					</section>
+				{/if}
+
+				{#if activeSection === 'max-not-measured'}
+					<section class="section">
+						<SectionHeader
+							title="MAX — Estimated, Not Measured"
+							count={maxEstimatedNoMeasurement.length}
+						/>
+						<p class="description">
+							Pen units with an estimated MAX (from pressure-response sessions) but no direct MAX
+							measurement yet — prime candidates for measuring directly.
+						</p>
+						{#if maxEstimatedNoMeasurement.length === 0}
+							<StatusMessage variant="good"
+								>Every unit with a MAX estimate also has a direct measurement.</StatusMessage
+							>
+						{:else}
+							<SortableTable
+								columns={notMeasuredCols('MAX')}
+								rows={maxEstimatedNoMeasurement}
+								rowKey={(p) => p.inventoryId}
+								tableClass="compact"
+								onExport={() =>
+									openExport(
+										'Pen Units with an Estimated MAX but No Direct Measurement',
+										'data-quality-max-not-measured',
+										['Brand', 'Pen', 'Inventory ID', 'Estimated MAX (gf)'],
+										maxEstimatedNoMeasurement.map((p) => [
 											p.brand,
 											p.penName,
 											p.inventoryId,

@@ -209,6 +209,13 @@ cross-entity issues — orphaned compat references, orphaned family
 references, tablets with no compat coverage — and field-completion
 percentages per entity type. Each section has its own Export button.
 
+Pen pressure checks are split in two. **Pressure Response** covers the
+force-vs-pressure sessions: non-monotonic curves, missing low-end
+samples, single-session and stale pens, and re-measure suggestions.
+**Pressure Extrema** covers the directly measured IAF and MAX values:
+pen units that only have an estimate from their sessions and no direct
+measurement yet.
+
 The CLI version of these checks runs via `npm run data-quality`; see
 [CLAUDE.md](../CLAUDE.md) for contributor details.
 

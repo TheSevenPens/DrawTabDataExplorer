@@ -19,7 +19,7 @@ import {
 	findStaleMeasurements,
 	findRecommendedForRemeasurement,
 } from '$data/lib/pressure/data-quality.js';
-import { resolveIafByUnit } from '$data/lib/pressure/range-resolve.js';
+import { resolveRangeByUnit, type RangeMetric } from '$data/lib/pressure/range-resolve.js';
 import { buildInventoryDefects } from '$data/lib/pressure/defects.js';
 import {
 	checkRequired,
@@ -265,27 +265,31 @@ export function analyzeData(data: AnalysisInput) {
 		}
 	}
 
-	// Pen units with an estimated IAF (from pressure-response sessions) but no
-	// direct IAF measurement yet — candidates for direct measurement. Mirrors
-	// the IAF tab: defective units are excluded, and `source === 'estimated'`
-	// means the resolver found an estimate but no measurement for that unit.
-	const iafDefects = buildInventoryDefects(invPens);
-	const nonDefectiveForIaf = pressureResponse.filter((s) => !iafDefects.has(s.InventoryId));
-	const iafEstimatedNoMeasurement = resolveIafByUnit(nonDefectiveForIaf, pressureRange)
-		.filter((r) => r.source === 'estimated')
-		.map((r) => {
-			const pen = penByEntityId.get(r.penEntityId);
-			return {
-				brand: pen?.Brand ?? '',
-				penEntityId: r.penEntityId,
-				penName: pen ? `${pen.PenName} (${pen.PenId})` : r.penEntityId,
-				inventoryId: r.inventoryId,
-				estimate: r.value,
-			};
-		})
-		.sort(
-			(a, b) => a.penName.localeCompare(b.penName) || a.inventoryId.localeCompare(b.inventoryId),
-		);
+	// Pen units with an estimated IAF / MAX (from pressure-response sessions)
+	// but no direct measurement of that metric yet — candidates for direct
+	// measurement. Mirrors the IAF / MAX tabs: defective units are excluded,
+	// and `source === 'estimated'` means the resolver found an estimate but no
+	// measurement for that unit.
+	const extremaDefects = buildInventoryDefects(invPens);
+	const nonDefectiveForExtrema = pressureResponse.filter((s) => !extremaDefects.has(s.InventoryId));
+	const estimatedNoMeasurement = (metric: RangeMetric) =>
+		resolveRangeByUnit(metric, nonDefectiveForExtrema, pressureRange)
+			.filter((r) => r.source === 'estimated')
+			.map((r) => {
+				const pen = penByEntityId.get(r.penEntityId);
+				return {
+					brand: pen?.Brand ?? '',
+					penEntityId: r.penEntityId,
+					penName: pen ? `${pen.PenName} (${pen.PenId})` : r.penEntityId,
+					inventoryId: r.inventoryId,
+					estimate: r.value,
+				};
+			})
+			.sort(
+				(a, b) => a.penName.localeCompare(b.penName) || a.inventoryId.localeCompare(b.inventoryId),
+			);
+	const iafEstimatedNoMeasurement = estimatedNoMeasurement('IAF');
+	const maxEstimatedNoMeasurement = estimatedNoMeasurement('MAX');
 
 	// Tablets whose Model.ReleaseDate isn't an exact YYYY-MM-DD, broken out by
 	// how much precision is missing: none (no date), year-only (YYYY), or
@@ -376,6 +380,7 @@ export function analyzeData(data: AnalysisInput) {
 		staleMeasurements: findStaleMeasurements(ds.pressureResponse),
 		remeasureRecommendations: findRecommendedForRemeasurement(ds.pressureResponse),
 		iafEstimatedNoMeasurement,
+		maxEstimatedNoMeasurement,
 		tabletCompletion: computeFieldCompletion(ds.tablets, CORE_TABLET_FIELDS),
 		displayCompletion: computeFieldCompletion(displayTablets, DISPLAY_FIELDS),
 		displayTabletCount: displayTablets.length,

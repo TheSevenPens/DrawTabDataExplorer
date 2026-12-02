@@ -108,6 +108,39 @@ describe('analyzeData — iafEstimatedNoMeasurement', () => {
 	});
 });
 
+describe('analyzeData — maxEstimatedNoMeasurement', () => {
+	it('counts only MAX measurements; an IAF measurement does not cover MAX', () => {
+		// Reaches 100%, so each session has a MAX estimate as well as an IAF one.
+		const Records = [
+			[3, 0],
+			[5, 50],
+			[300, 99],
+			[400, 100],
+		] as PressureResponse['Records'];
+		const input: AnalysisInput = {
+			...emptyInput(),
+			pens: [pen({})],
+			invPens: [
+				invPen({ InventoryId: 'WAP.A', _id: 'i1' }),
+				invPen({ InventoryId: 'WAP.B', _id: 'i2' }),
+				invPen({ InventoryId: 'WAP.C', _id: 'i3', Defects: [{ Kind: 'broken', Notes: '' }] }),
+			],
+			pressureResponse: [
+				session({ InventoryId: 'WAP.A', _id: 's1', Records }), // only an IAF measurement below
+				session({ InventoryId: 'WAP.B', _id: 's2', Records }), // MAX measured below
+				session({ InventoryId: 'WAP.C', _id: 's3', Records }), // defective → excluded
+			],
+			pressureRange: [
+				meas({ PenInventoryId: 'WAP.A', Metric: 'IAF', Value: '3.0', _id: 'm1' }),
+				meas({ PenInventoryId: 'WAP.B', Metric: 'MAX', Value: '300', _id: 'm2' }),
+			],
+		};
+		const r = analyzeData(input);
+		expect(r.maxEstimatedNoMeasurement.map((x) => x.inventoryId)).toEqual(['WAP.A']);
+		expect(r.iafEstimatedNoMeasurement.map((x) => x.inventoryId)).toEqual(['WAP.B']);
+	});
+});
+
 const tabletWithDate = (id: string, releaseDate: string): Tablet =>
 	({
 		Meta: { EntityId: `wacom.tablet.${id.toLowerCase()}` },
