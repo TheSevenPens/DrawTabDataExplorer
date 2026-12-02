@@ -55,6 +55,7 @@
 	let iafNotMeasured = $derived(analysis.iafNotMeasured);
 	let maxNotMeasured = $derived(analysis.maxNotMeasured);
 	let iafStale = $derived(analysis.iafStale);
+	let iafTooFew = $derived(analysis.iafTooFew);
 	let maxStale = $derived(analysis.maxStale);
 	// One brand filter shared by every Pressure Extrema page, so it carries
 	// over when switching between them.
@@ -62,7 +63,9 @@
 	let extremaBrands = $derived(
 		[
 			...new Set(
-				[...iafNotMeasured, ...maxNotMeasured, ...iafStale, ...maxStale].map((p) => p.brand),
+				[...iafNotMeasured, ...maxNotMeasured, ...iafStale, ...maxStale, ...iafTooFew].map(
+					(p) => p.brand,
+				),
 			),
 		]
 			.filter(Boolean)
@@ -76,6 +79,9 @@
 	);
 	let iafStaleShown = $derived(
 		extremaBrand ? iafStale.filter((p) => p.brand === extremaBrand) : iafStale,
+	);
+	let iafTooFewShown = $derived(
+		extremaBrand ? iafTooFew.filter((p) => p.brand === extremaBrand) : iafTooFew,
 	);
 	let maxStaleShown = $derived(
 		extremaBrand ? maxStale.filter((p) => p.brand === extremaBrand) : maxStale,
@@ -204,6 +210,17 @@
 			href: (p) => resolve('/entity/[entityId]', { entityId: p.sessionEntityId }),
 		},
 		{ key: 'date', label: 'Date', get: (p) => p.date, mono: true },
+	];
+	const iafTooFewCols: SortableColumn[] = [
+		{ key: 'brand', label: 'Brand', get: (p) => p.brand },
+		{
+			key: 'pen',
+			label: 'Pen',
+			get: (p) => p.penName,
+			href: (p) => resolve('/entity/[entityId]', { entityId: p.penEntityId }),
+		},
+		{ key: 'inventoryId', label: 'Inventory ID', get: (p) => p.inventoryId, mono: true },
+		{ key: 'count', label: 'Measurements', get: (p) => p.count, num: true },
 	];
 	const extremaStaleCols: SortableColumn[] = [
 		{ key: 'brand', label: 'Brand', get: (p) => p.brand },
@@ -399,6 +416,12 @@
 			category: 'Pressure Extrema',
 			label: 'MAX — Stale',
 			count: maxStale.length,
+		},
+		{
+			id: 'iaf-too-few',
+			category: 'Pressure Extrema',
+			label: 'IAF — Too Few Measurements',
+			count: iafTooFew.length,
 		},
 		{
 			id: 'tablet-release-dates',
@@ -860,6 +883,36 @@
 											p.lastDate,
 											p.daysAgo,
 										]),
+									)}
+							/>
+						{/if}
+					</section>
+				{/if}
+
+				{#if activeSection === 'iaf-too-few'}
+					<section class="section">
+						<SectionHeader title="IAF — Too Few Measurements" count={iafTooFewShown.length} />
+						<p class="description">
+							Pen units with IAF data but fewer than 3 measurements. Defective units are left out.
+						</p>
+						{@render brandFilter()}
+						{#if iafTooFewShown.length === 0}
+							<StatusMessage variant="good"
+								>Every {extremaBrand ? `${brandName(extremaBrand)} ` : ''}pen unit with IAF data has
+								at least 3 measurements.</StatusMessage
+							>
+						{:else}
+							<SortableTable
+								columns={iafTooFewCols}
+								rows={iafTooFewShown}
+								rowKey={(p) => p.inventoryId}
+								tableClass="compact"
+								onExport={() =>
+									openExport(
+										'Pen Units with Fewer than 3 IAF Measurements',
+										'data-quality-iaf-too-few',
+										['Brand', 'Pen', 'Inventory ID', 'Measurements'],
+										iafTooFewShown.map((p) => [p.brand, p.penName, p.inventoryId, p.count]),
 									)}
 							/>
 						{/if}

@@ -332,6 +332,37 @@ export function analyzeData(data: AnalysisInput) {
 		return out.sort((a, b) => b.daysAgo - a.daysAgo || a.inventoryId.localeCompare(b.inventoryId));
 	};
 	const iafStale = staleMeasured('IAF');
+
+	// Pen units with some IAF measurements but fewer than the policy minimum
+	// (Pressure Extrema). IAF only: MAX doesn't need repeat measurements.
+	const MIN_IAF_MEASUREMENTS = 3;
+	const iafCountByUnit = new Map<string, number>();
+	for (const m of pressureRange) {
+		if (m.Metric !== 'IAF') continue;
+		iafCountByUnit.set(m.PenInventoryId, (iafCountByUnit.get(m.PenInventoryId) ?? 0) + 1);
+	}
+	const iafTooFew = invPens
+		.filter((u) => u.InventoryId !== 'UNASSIGNED' && !(u.Defects?.length ?? 0))
+		.flatMap((u) => {
+			const count = iafCountByUnit.get(u.InventoryId) ?? 0;
+			if (count === 0 || count >= MIN_IAF_MEASUREMENTS) return [];
+			const pen = penByEntityId.get(u.PenEntityId);
+			return [
+				{
+					brand: pen?.Brand ?? '',
+					penEntityId: u.PenEntityId,
+					penName: pen ? `${pen.PenName} (${pen.PenId})` : u.PenEntityId,
+					inventoryId: u.InventoryId,
+					count,
+				},
+			];
+		})
+		.sort(
+			(a, b) =>
+				a.count - b.count ||
+				a.penName.localeCompare(b.penName) ||
+				a.inventoryId.localeCompare(b.inventoryId),
+		);
 	const maxStale = staleMeasured('MAX');
 
 	// Tablets whose Model.ReleaseDate isn't an exact YYYY-MM-DD, broken out by
@@ -425,6 +456,7 @@ export function analyzeData(data: AnalysisInput) {
 		iafNotMeasured,
 		maxNotMeasured,
 		iafStale,
+		iafTooFew,
 		maxStale,
 		tabletCompletion: computeFieldCompletion(ds.tablets, CORE_TABLET_FIELDS),
 		displayCompletion: computeFieldCompletion(displayTablets, DISPLAY_FIELDS),

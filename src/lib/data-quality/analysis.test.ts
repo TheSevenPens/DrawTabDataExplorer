@@ -118,6 +118,38 @@ describe('analyzeData — iafStale / maxStale', () => {
 	});
 });
 
+describe('analyzeData — iafTooFew', () => {
+	it('lists units with 1–2 IAF measurements; ignores MAX, unmeasured and defective units', () => {
+		const iaf = (id: string, n: number) =>
+			Array.from({ length: n }, (_, i) =>
+				meas({ PenInventoryId: id, Metric: 'IAF', _id: `${id}-${i}` }),
+			);
+		const input: AnalysisInput = {
+			...emptyInput(),
+			pens: [pen({})],
+			invPens: [
+				invPen({ InventoryId: 'WAP.A', _id: 'i1' }), // 1 IAF
+				invPen({ InventoryId: 'WAP.B', _id: 'i2' }), // 2 IAF
+				invPen({ InventoryId: 'WAP.C', _id: 'i3' }), // 3 IAF → ok
+				invPen({ InventoryId: 'WAP.D', _id: 'i4' }), // MAX only → not listed
+				invPen({ InventoryId: 'WAP.E', _id: 'i5', Defects: [{ Kind: 'broken', Notes: '' }] }),
+			],
+			pressureRange: [
+				...iaf('WAP.A', 1),
+				...iaf('WAP.B', 2),
+				...iaf('WAP.C', 3),
+				...iaf('WAP.E', 1),
+				meas({ PenInventoryId: 'WAP.D', Metric: 'MAX', _id: 'd' }),
+			],
+		};
+		const r = analyzeData(input);
+		expect(r.iafTooFew.map((x) => [x.inventoryId, x.count])).toEqual([
+			['WAP.A', 1],
+			['WAP.B', 2],
+		]);
+	});
+});
+
 const tabletWithDate = (id: string, releaseDate: string): Tablet =>
 	({
 		Meta: { EntityId: `wacom.tablet.${id.toLowerCase()}` },

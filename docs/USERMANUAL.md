@@ -214,8 +214,8 @@ force-vs-pressure sessions: non-monotonic curves, missing low-end
 samples, single-session and stale pens, and re-measure suggestions.
 **Pressure Extrema** covers IAF and MAX: the pen units that have no
 IAF or no MAX data yet, and the ones whose latest IAF or MAX data is
-more than a year old (with the days since). A Brand filter narrows all
-four lists.
+more than a year old (with the days since). An IAF-only list shows units
+with fewer than 3 IAF measurements. A Brand filter narrows every list.
 
 The CLI version of these checks runs via `npm run data-quality`; see
 [CLAUDE.md](../CLAUDE.md) for contributor details.
