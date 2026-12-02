@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { analyzeData, type AnalysisInput } from './analysis.js';
-import type { Pen, Tablet, PressureResponse, PressureRange } from '$data/lib/drawtab-loader.js';
+import type { Pen, Tablet, PressureRange } from '$data/lib/drawtab-loader.js';
 import type { InventoryPen } from '$data/lib/entities/inventory-pen-fields.js';
 
 // Minimal builders — only the fields the analyzer reads. Cast through unknown
@@ -39,26 +39,6 @@ const tablet = (id: string): Tablet =>
 		Model: { Brand: 'WACOM', Id: 'T', Name: 'T', Type: 'PENTABLET' },
 	}) as unknown as Tablet;
 
-const session = (over: Partial<PressureResponse>): PressureResponse =>
-	({
-		Brand: 'WACOM',
-		PenEntityId: 'wacom.pen.x',
-		PenFamily: '',
-		InventoryId: 'WAP.A',
-		Date: '2025-01-01',
-		User: '',
-		TabletEntityId: 'wacom.tablet.t',
-		Driver: '',
-		OS: '',
-		Notes: '',
-		Records: [
-			[3, 0],
-			[5, 50],
-		],
-		_id: 's',
-		...over,
-	}) as unknown as PressureResponse;
-
 const meas = (over: Partial<PressureRange>): PressureRange =>
 	({
 		Brand: 'WACOM',
@@ -85,50 +65,16 @@ const invPen = (over: Partial<InventoryPen>): InventoryPen =>
 		...over,
 	}) as unknown as InventoryPen;
 
-describe('analyzeData — iafEstimatedNoMeasurement', () => {
-	it('lists units with an estimate but no direct measurement; excludes measured and defective units', () => {
+describe('analyzeData — iafNotMeasured / maxNotMeasured', () => {
+	it('lists non-defective pen units with no measurement of that metric', () => {
 		const input: AnalysisInput = {
 			...emptyInput(),
 			pens: [pen({})],
 			invPens: [
-				invPen({ InventoryId: 'WAP.A', _id: 'i1' }),
-				invPen({ InventoryId: 'WAP.B', _id: 'i2' }),
-				invPen({ InventoryId: 'WAP.C', _id: 'i3', Defects: [{ Kind: 'broken', Notes: '' }] }),
-			],
-			pressureResponse: [
-				session({ InventoryId: 'WAP.A', _id: 's1' }), // estimate only
-				session({ InventoryId: 'WAP.B', _id: 's2' }), // also measured below
-				session({ InventoryId: 'WAP.C', _id: 's3' }), // defective → excluded
-			],
-			pressureRange: [meas({ PenInventoryId: 'WAP.B', Value: '5.0', _id: 'm1' })],
-		};
-		const r = analyzeData(input);
-		expect(r.iafEstimatedNoMeasurement.map((x) => x.inventoryId)).toEqual(['WAP.A']);
-		expect(r.iafEstimatedNoMeasurement[0].penName).toBe('Pen X (X)');
-	});
-});
-
-describe('analyzeData — maxEstimatedNoMeasurement', () => {
-	it('counts only MAX measurements; an IAF measurement does not cover MAX', () => {
-		// Reaches 100%, so each session has a MAX estimate as well as an IAF one.
-		const Records = [
-			[3, 0],
-			[5, 50],
-			[300, 99],
-			[400, 100],
-		] as PressureResponse['Records'];
-		const input: AnalysisInput = {
-			...emptyInput(),
-			pens: [pen({})],
-			invPens: [
-				invPen({ InventoryId: 'WAP.A', _id: 'i1' }),
-				invPen({ InventoryId: 'WAP.B', _id: 'i2' }),
-				invPen({ InventoryId: 'WAP.C', _id: 'i3', Defects: [{ Kind: 'broken', Notes: '' }] }),
-			],
-			pressureResponse: [
-				session({ InventoryId: 'WAP.A', _id: 's1', Records }), // only an IAF measurement below
-				session({ InventoryId: 'WAP.B', _id: 's2', Records }), // MAX measured below
-				session({ InventoryId: 'WAP.C', _id: 's3', Records }), // defective → excluded
+				invPen({ InventoryId: 'WAP.A', _id: 'i1' }), // IAF only
+				invPen({ InventoryId: 'WAP.B', _id: 'i2' }), // MAX only
+				invPen({ InventoryId: 'WAP.C', _id: 'i3' }), // nothing
+				invPen({ InventoryId: 'WAP.D', _id: 'i4', Defects: [{ Kind: 'broken', Notes: '' }] }),
 			],
 			pressureRange: [
 				meas({ PenInventoryId: 'WAP.A', Metric: 'IAF', Value: '3.0', _id: 'm1' }),
@@ -136,8 +82,9 @@ describe('analyzeData — maxEstimatedNoMeasurement', () => {
 			],
 		};
 		const r = analyzeData(input);
-		expect(r.maxEstimatedNoMeasurement.map((x) => x.inventoryId)).toEqual(['WAP.A']);
-		expect(r.iafEstimatedNoMeasurement.map((x) => x.inventoryId)).toEqual(['WAP.B']);
+		expect(r.iafNotMeasured.map((x) => x.inventoryId)).toEqual(['WAP.B', 'WAP.C']);
+		expect(r.maxNotMeasured.map((x) => x.inventoryId)).toEqual(['WAP.A', 'WAP.C']);
+		expect(r.iafNotMeasured[0].penName).toBe('Pen X (X)');
 	});
 });
 
