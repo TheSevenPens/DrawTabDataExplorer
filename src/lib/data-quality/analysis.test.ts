@@ -90,6 +90,34 @@ describe('analyzeData — iafNotMeasured / maxNotMeasured', () => {
 	});
 });
 
+describe('analyzeData — iafStale / maxStale', () => {
+	it('lists units whose latest measurement of that metric is over a year old', () => {
+		const input: AnalysisInput = {
+			...emptyInput(),
+			now: new Date('2026-12-01'),
+			pens: [pen({})],
+			invPens: [
+				invPen({ InventoryId: 'WAP.A', _id: 'i1' }), // old IAF, newer re-measure
+				invPen({ InventoryId: 'WAP.B', _id: 'i2' }), // old IAF and old MAX
+				invPen({ InventoryId: 'WAP.C', _id: 'i3' }), // never measured → not stale
+				invPen({ InventoryId: 'WAP.D', _id: 'i4', Defects: [{ Kind: 'broken', Notes: '' }] }),
+			],
+			pressureRange: [
+				meas({ PenInventoryId: 'WAP.A', Metric: 'IAF', Date: '2024-01-01', _id: 'm1' }),
+				meas({ PenInventoryId: 'WAP.A', Metric: 'IAF', Date: '2026-06-01', _id: 'm2' }),
+				meas({ PenInventoryId: 'WAP.B', Metric: 'IAF', Date: '2025-01-01', _id: 'm3' }),
+				meas({ PenInventoryId: 'WAP.B', Metric: 'MAX', Date: '2024-12-01', _id: 'm4' }),
+				meas({ PenInventoryId: 'WAP.D', Metric: 'IAF', Date: '2020-01-01', _id: 'm5' }),
+			],
+		};
+		const r = analyzeData(input);
+		expect(r.iafStale.map((x) => [x.inventoryId, x.lastDate, x.daysAgo])).toEqual([
+			['WAP.B', '2025-01-01', 699],
+		]);
+		expect(r.maxStale.map((x) => [x.inventoryId, x.daysAgo])).toEqual([['WAP.B', 730]]);
+	});
+});
+
 const tabletWithDate = (id: string, releaseDate: string): Tablet =>
 	({
 		Meta: { EntityId: `wacom.tablet.${id.toLowerCase()}` },

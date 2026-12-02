@@ -65,6 +65,8 @@ export interface AnalysisInput {
 	pressureRange: PressureRange[];
 	invPens: InventoryPen[];
 	invTablets: InventoryTablet[];
+	/** "Today" for age-based checks; defaults to the current time (tests pin it). */
+	now?: Date;
 }
 
 export function analyzeData(data: AnalysisInput) {
@@ -80,6 +82,7 @@ export function analyzeData(data: AnalysisInput) {
 		pressureRange,
 		invPens,
 		invTablets,
+		now = new Date(),
 	} = data;
 
 	const ds: DataBundle = {
@@ -295,6 +298,42 @@ export function analyzeData(data: AnalysisInput) {
 	const iafNotMeasured = notMeasured('IAF');
 	const maxNotMeasured = notMeasured('MAX');
 
+	// Pen units whose latest IAF / MAX measurement is more than a year old
+	// (Pressure Extrema). Same unit rules as the not-measured lists.
+	const STALE_DAYS = 365;
+	const DAY_MS = 1000 * 60 * 60 * 24;
+	const staleMeasured = (metric: RangeMetric) => {
+		const lastByUnit = new Map<string, string>();
+		for (const m of pressureRange) {
+			if (m.Metric !== metric || !m.Date) continue;
+			const prev = lastByUnit.get(m.PenInventoryId);
+			if (!prev || m.Date > prev) lastByUnit.set(m.PenInventoryId, m.Date);
+		}
+		const out = [];
+		for (const u of invPens) {
+			if (u.InventoryId === 'UNASSIGNED' || (u.Defects?.length ?? 0) > 0) continue;
+			const lastDate = lastByUnit.get(u.InventoryId);
+			if (!lastDate) continue;
+			const last = new Date(lastDate);
+			if (isNaN(last.getTime())) continue;
+			const daysAgo = Math.floor((now.getTime() - last.getTime()) / DAY_MS);
+			if (daysAgo <= STALE_DAYS) continue;
+			const pen = penByEntityId.get(u.PenEntityId);
+			out.push({
+				brand: pen?.Brand ?? '',
+				penEntityId: u.PenEntityId,
+				penName: pen ? `${pen.PenName} (${pen.PenId})` : u.PenEntityId,
+				inventoryId: u.InventoryId,
+				lastDate,
+				daysAgo,
+			});
+		}
+		// Oldest first.
+		return out.sort((a, b) => b.daysAgo - a.daysAgo || a.inventoryId.localeCompare(b.inventoryId));
+	};
+	const iafStale = staleMeasured('IAF');
+	const maxStale = staleMeasured('MAX');
+
 	// Tablets whose Model.ReleaseDate isn't an exact YYYY-MM-DD, broken out by
 	// how much precision is missing: none (no date), year-only (YYYY), or
 	// month-only (YYYY-MM). Exact dates pass.
@@ -385,6 +424,8 @@ export function analyzeData(data: AnalysisInput) {
 		remeasureRecommendations: findRecommendedForRemeasurement(ds.pressureResponse),
 		iafNotMeasured,
 		maxNotMeasured,
+		iafStale,
+		maxStale,
 		tabletCompletion: computeFieldCompletion(ds.tablets, CORE_TABLET_FIELDS),
 		displayCompletion: computeFieldCompletion(displayTablets, DISPLAY_FIELDS),
 		displayTabletCount: displayTablets.length,

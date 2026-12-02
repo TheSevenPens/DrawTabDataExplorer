@@ -54,17 +54,31 @@
 	let remeasureRecommendations = $derived(analysis.remeasureRecommendations);
 	let iafNotMeasured = $derived(analysis.iafNotMeasured);
 	let maxNotMeasured = $derived(analysis.maxNotMeasured);
-	// One brand filter shared by both Pressure Extrema pages, so it carries
-	// over when switching between IAF and MAX.
+	let iafStale = $derived(analysis.iafStale);
+	let maxStale = $derived(analysis.maxStale);
+	// One brand filter shared by every Pressure Extrema page, so it carries
+	// over when switching between them.
 	let extremaBrand = $state('');
 	let extremaBrands = $derived(
-		[...new Set([...iafNotMeasured, ...maxNotMeasured].map((p) => p.brand))].filter(Boolean).sort(),
+		[
+			...new Set(
+				[...iafNotMeasured, ...maxNotMeasured, ...iafStale, ...maxStale].map((p) => p.brand),
+			),
+		]
+			.filter(Boolean)
+			.sort(),
 	);
 	let iafNotMeasuredShown = $derived(
 		extremaBrand ? iafNotMeasured.filter((p) => p.brand === extremaBrand) : iafNotMeasured,
 	);
 	let maxNotMeasuredShown = $derived(
 		extremaBrand ? maxNotMeasured.filter((p) => p.brand === extremaBrand) : maxNotMeasured,
+	);
+	let iafStaleShown = $derived(
+		extremaBrand ? iafStale.filter((p) => p.brand === extremaBrand) : iafStale,
+	);
+	let maxStaleShown = $derived(
+		extremaBrand ? maxStale.filter((p) => p.brand === extremaBrand) : maxStale,
 	);
 	let tabletsMissingExactReleaseDate = $derived(analysis.tabletsMissingExactReleaseDate);
 	let lowDensityTablets = $derived(analysis.lowDensityTablets);
@@ -190,6 +204,18 @@
 			href: (p) => resolve('/entity/[entityId]', { entityId: p.sessionEntityId }),
 		},
 		{ key: 'date', label: 'Date', get: (p) => p.date, mono: true },
+	];
+	const extremaStaleCols: SortableColumn[] = [
+		{ key: 'brand', label: 'Brand', get: (p) => p.brand },
+		{
+			key: 'pen',
+			label: 'Pen',
+			get: (p) => p.penName,
+			href: (p) => resolve('/entity/[entityId]', { entityId: p.penEntityId }),
+		},
+		{ key: 'inventoryId', label: 'Inventory ID', get: (p) => p.inventoryId, mono: true },
+		{ key: 'lastDate', label: 'Last Measured', get: (p) => p.lastDate, mono: true },
+		{ key: 'daysAgo', label: 'Days Ago', get: (p) => p.daysAgo, num: true },
 	];
 	// IAF and MAX "not measured" tables share columns.
 	const notMeasuredCols: SortableColumn[] = [
@@ -361,6 +387,18 @@
 			category: 'Pressure Extrema',
 			label: 'MAX — Not Measured',
 			count: maxNotMeasured.length,
+		},
+		{
+			id: 'iaf-stale',
+			category: 'Pressure Extrema',
+			label: 'IAF — Stale',
+			count: iafStale.length,
+		},
+		{
+			id: 'max-stale',
+			category: 'Pressure Extrema',
+			label: 'MAX — Stale',
+			count: maxStale.length,
 		},
 		{
 			id: 'tablet-release-dates',
@@ -750,6 +788,78 @@
 										'data-quality-max-not-measured',
 										['Brand', 'Pen', 'Inventory ID'],
 										maxNotMeasuredShown.map((p) => [p.brand, p.penName, p.inventoryId]),
+									)}
+							/>
+						{/if}
+					</section>
+				{/if}
+
+				{#if activeSection === 'iaf-stale'}
+					<section class="section">
+						<SectionHeader title="IAF — Stale" count={iafStaleShown.length} />
+						<p class="description">
+							Pen units whose latest IAF data is more than a year old. Defective units are left out.
+						</p>
+						{@render brandFilter()}
+						{#if iafStaleShown.length === 0}
+							<StatusMessage variant="good"
+								>No {extremaBrand ? `${brandName(extremaBrand)} ` : ''}pen unit has IAF data older
+								than a year.</StatusMessage
+							>
+						{:else}
+							<SortableTable
+								columns={extremaStaleCols}
+								rows={iafStaleShown}
+								rowKey={(p) => p.inventoryId}
+								tableClass="compact"
+								onExport={() =>
+									openExport(
+										'Pen Units with Stale IAF Data',
+										'data-quality-iaf-stale',
+										['Brand', 'Pen', 'Inventory ID', 'Last Measured', 'Days Ago'],
+										iafStaleShown.map((p) => [
+											p.brand,
+											p.penName,
+											p.inventoryId,
+											p.lastDate,
+											p.daysAgo,
+										]),
+									)}
+							/>
+						{/if}
+					</section>
+				{/if}
+
+				{#if activeSection === 'max-stale'}
+					<section class="section">
+						<SectionHeader title="MAX — Stale" count={maxStaleShown.length} />
+						<p class="description">
+							Pen units whose latest MAX data is more than a year old. Defective units are left out.
+						</p>
+						{@render brandFilter()}
+						{#if maxStaleShown.length === 0}
+							<StatusMessage variant="good"
+								>No {extremaBrand ? `${brandName(extremaBrand)} ` : ''}pen unit has MAX data older
+								than a year.</StatusMessage
+							>
+						{:else}
+							<SortableTable
+								columns={extremaStaleCols}
+								rows={maxStaleShown}
+								rowKey={(p) => p.inventoryId}
+								tableClass="compact"
+								onExport={() =>
+									openExport(
+										'Pen Units with Stale MAX Data',
+										'data-quality-max-stale',
+										['Brand', 'Pen', 'Inventory ID', 'Last Measured', 'Days Ago'],
+										maxStaleShown.map((p) => [
+											p.brand,
+											p.penName,
+											p.inventoryId,
+											p.lastDate,
+											p.daysAgo,
+										]),
 									)}
 							/>
 						{/if}
