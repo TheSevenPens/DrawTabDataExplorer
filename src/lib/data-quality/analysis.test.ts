@@ -75,6 +75,8 @@ describe('analyzeData — iafNotMeasured / maxNotMeasured', () => {
 				invPen({ InventoryId: 'WAP.B', _id: 'i2' }), // MAX only
 				invPen({ InventoryId: 'WAP.C', _id: 'i3' }), // nothing
 				invPen({ InventoryId: 'WAP.D', _id: 'i4', Defects: [{ Kind: 'broken', Notes: '' }] }),
+				invPen({ InventoryId: 'UNASSIGNED', _id: 'i5' }), // placeholder → skipped
+				invPen({ InventoryId: 'UNASSIGNED', _id: 'i6' }),
 			],
 			pressureRange: [
 				meas({ PenInventoryId: 'WAP.A', Metric: 'IAF', Value: '3.0', _id: 'm1' }),

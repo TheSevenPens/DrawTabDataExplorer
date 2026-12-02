@@ -265,13 +265,20 @@ export function analyzeData(data: AnalysisInput) {
 	}
 
 	// Pen units with no IAF / MAX measurement (Pressure Extrema). Defective
-	// units are left out: they aren't going to be measured.
+	// units are left out: they aren't going to be measured. So are
+	// "UNASSIGNED" placeholders: a measurement is keyed by inventory id, so
+	// a unit without a real id could never be listed as measured.
 	const notMeasured = (metric: RangeMetric) => {
 		const measured = new Set(
 			pressureRange.filter((m) => m.Metric === metric).map((m) => m.PenInventoryId),
 		);
 		return invPens
-			.filter((u) => !(u.Defects?.length ?? 0) && !measured.has(u.InventoryId))
+			.filter(
+				(u) =>
+					u.InventoryId !== 'UNASSIGNED' &&
+					!(u.Defects?.length ?? 0) &&
+					!measured.has(u.InventoryId),
+			)
 			.map((u) => {
 				const pen = penByEntityId.get(u.PenEntityId);
 				return {
