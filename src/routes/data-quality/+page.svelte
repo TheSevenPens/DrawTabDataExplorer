@@ -2,6 +2,7 @@
 	import { createExportDialogHost } from '$lib/export-dialog-host.svelte.js';
 	import { resolve } from '$app/paths';
 	import { sessionEntityId } from '$data/lib/pressure/session-id.js';
+	import { brandName } from '$data/lib/drawtab-loader.js';
 	import ChromeLayout from '$lib/components/ChromeLayout.svelte';
 	import { dataSubNavTabs } from '$lib/nav/subnav-tabs.js';
 	import ExportDialog from '$lib/components/ExportDialog.svelte';
@@ -53,6 +54,18 @@
 	let remeasureRecommendations = $derived(analysis.remeasureRecommendations);
 	let iafNotMeasured = $derived(analysis.iafNotMeasured);
 	let maxNotMeasured = $derived(analysis.maxNotMeasured);
+	// One brand filter shared by both Pressure Extrema pages, so it carries
+	// over when switching between IAF and MAX.
+	let extremaBrand = $state('');
+	let extremaBrands = $derived(
+		[...new Set([...iafNotMeasured, ...maxNotMeasured].map((p) => p.brand))].filter(Boolean).sort(),
+	);
+	let iafNotMeasuredShown = $derived(
+		extremaBrand ? iafNotMeasured.filter((p) => p.brand === extremaBrand) : iafNotMeasured,
+	);
+	let maxNotMeasuredShown = $derived(
+		extremaBrand ? maxNotMeasured.filter((p) => p.brand === extremaBrand) : maxNotMeasured,
+	);
 	let tabletsMissingExactReleaseDate = $derived(analysis.tabletsMissingExactReleaseDate);
 	let lowDensityTablets = $derived(analysis.lowDensityTablets);
 	let tabletsWithReleaseYearDrift = $derived(analysis.tabletsWithReleaseYearDrift);
@@ -378,6 +391,18 @@
 	]);
 </script>
 
+{#snippet brandFilter()}
+	<label class="brand-filter">
+		Brand:
+		<select bind:value={extremaBrand}>
+			<option value="">All</option>
+			{#each extremaBrands as b (b)}
+				<option value={b}>{brandName(b)}</option>
+			{/each}
+		</select>
+	</label>
+{/snippet}
+
 <ChromeLayout subNavTabs={dataTabs}>
 	<h1 class="sr-only">Data Quality</h1>
 
@@ -679,14 +704,17 @@
 
 				{#if activeSection === 'iaf-not-measured'}
 					<section class="section">
-						<SectionHeader title="IAF — Not Measured" count={iafNotMeasured.length} />
+						<SectionHeader title="IAF — Not Measured" count={iafNotMeasuredShown.length} />
 						<p class="description">Pen units with no IAF data yet. Defective units are left out.</p>
-						{#if iafNotMeasured.length === 0}
-							<StatusMessage variant="good">Every pen unit has IAF data.</StatusMessage>
+						{@render brandFilter()}
+						{#if iafNotMeasuredShown.length === 0}
+							<StatusMessage variant="good"
+								>Every {extremaBrand ? `${brandName(extremaBrand)} ` : ''}pen unit has IAF data.</StatusMessage
+							>
 						{:else}
 							<SortableTable
 								columns={notMeasuredCols}
-								rows={iafNotMeasured}
+								rows={iafNotMeasuredShown}
 								rowKey={(p) => p.inventoryId}
 								tableClass="compact"
 								onExport={() =>
@@ -694,7 +722,7 @@
 										'Pen Units with No IAF Data',
 										'data-quality-iaf-not-measured',
 										['Brand', 'Pen', 'Inventory ID'],
-										iafNotMeasured.map((p) => [p.brand, p.penName, p.inventoryId]),
+										iafNotMeasuredShown.map((p) => [p.brand, p.penName, p.inventoryId]),
 									)}
 							/>
 						{/if}
@@ -703,14 +731,17 @@
 
 				{#if activeSection === 'max-not-measured'}
 					<section class="section">
-						<SectionHeader title="MAX — Not Measured" count={maxNotMeasured.length} />
+						<SectionHeader title="MAX — Not Measured" count={maxNotMeasuredShown.length} />
 						<p class="description">Pen units with no MAX data yet. Defective units are left out.</p>
-						{#if maxNotMeasured.length === 0}
-							<StatusMessage variant="good">Every pen unit has MAX data.</StatusMessage>
+						{@render brandFilter()}
+						{#if maxNotMeasuredShown.length === 0}
+							<StatusMessage variant="good"
+								>Every {extremaBrand ? `${brandName(extremaBrand)} ` : ''}pen unit has MAX data.</StatusMessage
+							>
 						{:else}
 							<SortableTable
 								columns={notMeasuredCols}
-								rows={maxNotMeasured}
+								rows={maxNotMeasuredShown}
 								rowKey={(p) => p.inventoryId}
 								tableClass="compact"
 								onExport={() =>
@@ -718,7 +749,7 @@
 										'Pen Units with No MAX Data',
 										'data-quality-max-not-measured',
 										['Brand', 'Pen', 'Inventory ID'],
-										maxNotMeasured.map((p) => [p.brand, p.penName, p.inventoryId]),
+										maxNotMeasuredShown.map((p) => [p.brand, p.penName, p.inventoryId]),
 									)}
 							/>
 						{/if}
@@ -1059,6 +1090,16 @@
 		font-size: 13px;
 		color: var(--text-muted);
 		margin-bottom: 8px;
+	}
+
+	.brand-filter {
+		display: inline-block;
+		font-size: 13px;
+		margin-bottom: 8px;
+	}
+
+	.brand-filter select {
+		margin-left: 6px;
 	}
 
 	.dq-filters {
