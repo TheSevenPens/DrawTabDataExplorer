@@ -151,11 +151,6 @@ any row for a detail page with:
   the raw data doesn't reach 0% / 100% exactly
 - A raw-records table
 
-A more featureful viewer with envelope mode, zoom presets, and
-named-group comparison still lives at
-<https://thesevenpens.github.io/PenPressureData/>; those features
-are being incrementally folded back into the Explorer.
-
 ## Pmax
 
 Every pen and pen-family detail page has a **Pmax** (Maximum Force) tab
