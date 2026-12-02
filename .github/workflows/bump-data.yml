@@ -1,0 +1,128 @@
+name: Bump data
+
+# Keeps the live site within about an hour of DrawTabData. The data is a git
+# submodule (data-repo), pinned to one commit until something moves the
+# pointer; this does it, twice an hour, and deploys when the checks pass.
+#
+#   prepare  Compare the pinned commit with the tip of the branch .gitmodules
+#            names. If they differ, commit a bump to a side branch
+#            (auto/data-<commit>), never to main.
+#   verify   The same checks as a pull request (verify.yml), run on that branch.
+#   promote  Fast-forward main to the branch, start deploy.yml (which verifies
+#            again and then deploys), delete the branch.
+#
+# A bump that fails verify never reaches main. Its branch stays, so the next
+# run skips that DrawTabData commit instead of failing every 30 minutes; the
+# next DrawTabData commit gets a fresh try. Delete the branch to retry the same one.
+#
+# Pushes made with GITHUB_TOKEN do not start other workflows, which is why
+# promote starts deploy.yml itself (workflow_dispatch is the exception).
+
+on:
+  schedule:
+    # Off the hour and half hour, when scheduled runs are most delayed.
+    - cron: '7,37 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One at a time; a run that is waiting behind another one is not cancelled.
+concurrency:
+  group: bump-data
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    outputs:
+      bump: ${{ steps.bump.outputs.bump }}
+      branch: ${{ steps.bump.outputs.branch }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+        # No submodules: the pointer is moved without fetching any data.
+
+      - name: Commit a bump to a side branch if DrawTabData has moved
+        id: bump
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          url=$(git config -f .gitmodules submodule.data-repo.url)
+          branch=$(git config -f .gitmodules submodule.data-repo.branch)
+          slug=$(echo "$url" | sed -E 's#^https://github.com/(.+)\.git$#\1#')
+          old=$(git rev-parse HEAD:data-repo)
+          new=$(git ls-remote "$url" "refs/heads/$branch" | cut -f1)
+          [ -n "$new" ] || { echo "::error::Could not read the tip of $branch in $url"; exit 1; }
+          echo "pinned: $old"
+          echo "tip of $branch: $new"
+          echo "bump=false" >> "$GITHUB_OUTPUT"
+
+          if [ "$old" = "$new" ]; then
+            echo "The data is current."
+            exit 0
+          fi
+
+          side="auto/data-${new:0:12}"
+          if git ls-remote --exit-code --heads origin "$side" > /dev/null; then
+            echo "$side already exists: this DrawTabData commit was tried and did not pass verify. Waiting for a newer one (delete the branch to retry)."
+            exit 0
+          fi
+
+          # What changed, for the commit message (a failed lookup only shortens it)
+          count=$(gh api "repos/$slug/compare/$old...$new" --jq '.total_commits' 2>/dev/null || echo "")
+          what=$(gh api "repos/$slug/compare/$old...$new" --jq '[.commits[] | select(.parents | length == 1) | .commit.message | split("\n")[0]] | .[0:3] | join("; ")' 2>/dev/null || echo "")
+          msg="chore: update data-repo submodule"
+          if [ -n "$count" ]; then msg="$msg ($count commits"; [ -n "$what" ] && msg="$msg: $what"; msg="$msg)"; fi
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -b "$side"
+          git update-index --cacheinfo "160000,$new,data-repo"
+          git commit -m "$msg" -m "Made by bump-data.yml. Not on main until verify passes."
+          git push origin "$side"
+          echo "bump=true" >> "$GITHUB_OUTPUT"
+          echo "branch=$side" >> "$GITHUB_OUTPUT"
+
+  verify:
+    needs: prepare
+    if: needs.prepare.outputs.bump == 'true'
+    uses: ./.github/workflows/verify.yml
+    with:
+      ref: ${{ needs.prepare.outputs.branch }}
+
+  promote:
+    needs: [prepare, verify]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      actions: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      SIDE: ${{ needs.prepare.outputs.branch }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - name: Fast-forward main, start the deploy
+        run: |
+          set -euo pipefail
+          git fetch origin "+refs/heads/$SIDE:refs/remotes/origin/$SIDE"
+          sha=$(git rev-parse "refs/remotes/origin/$SIDE")
+          # No --force: if main has moved on since the bump was made, this is refused.
+          if ! git push origin "refs/remotes/origin/$SIDE:refs/heads/main"; then
+            echo "::error::main moved while the bump was being verified. Deleting $SIDE so the next run makes a new one."
+            git push origin --delete "$SIDE"
+            exit 1
+          fi
+          # A push by GITHUB_TOKEN starts no workflow, so start the deploy here.
+          gh workflow run deploy.yml --ref main
+          git push origin --delete "$SIDE"
+          echo "main is at $sha and deploy.yml has been started."
