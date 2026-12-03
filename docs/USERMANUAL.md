@@ -151,11 +151,6 @@ any row for a detail page with:
   the raw data doesn't reach 0% / 100% exactly
 - A raw-records table
 
-A more featureful viewer with envelope mode, zoom presets, and
-named-group comparison still lives at
-<https://thesevenpens.github.io/PenPressureData/>; those features
-are being incrementally folded back into the Explorer.
-
 ## Pmax
 
 Every pen and pen-family detail page has a **Pmax** (Maximum Force) tab
@@ -213,6 +208,14 @@ A health dashboard for the underlying dataset. Schema-level issues
 cross-entity issues — orphaned compat references, orphaned family
 references, tablets with no compat coverage — and field-completion
 percentages per entity type. Each section has its own Export button.
+
+Pen pressure checks are split in two. **Pressure Response** covers the
+force-vs-pressure sessions: non-monotonic curves, missing low-end
+samples, single-session and stale pens, and re-measure suggestions.
+**Pressure Extrema** covers IAF and MAX: the pen units that have no
+IAF or no MAX data yet, and the ones whose latest IAF or MAX data is
+more than a year old (with the days since). An IAF-only list shows units
+with fewer than 3 IAF measurements. A Brand filter narrows every list.
 
 The CLI version of these checks runs via `npm run data-quality`; see
 [CLAUDE.md](../CLAUDE.md) for contributor details.

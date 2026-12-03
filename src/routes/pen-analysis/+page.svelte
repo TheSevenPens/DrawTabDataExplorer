@@ -16,7 +16,10 @@
 		PEN_LENGTH_BANDS,
 		type Band,
 	} from '$lib/bands.js';
-	import PressureBandsChart from '$lib/components/PressureBandsChart.svelte';
+	import PressureRankLanesChart, {
+		type RankLane,
+	} from '$lib/components/PressureRankLanesChart.svelte';
+	import SegmentedControl from '$lib/components/SegmentedControl.svelte';
 	import type { Pen, PressureResponse } from '$data/lib/drawtab-loader.js';
 	import { brandName } from '$data/lib/drawtab-loader.js';
 	import type { InventoryPen } from '$data/lib/entities/inventory-pen-fields.js';
@@ -112,6 +115,7 @@
 		penEntityId: string;
 		inventoryId: string;
 		source: 'measured' | 'estimated';
+		date?: string;
 	};
 	function flattenSamples(units: ResolvedRangeUnit[]): RankSample[] {
 		return units.flatMap((u) =>
@@ -120,6 +124,7 @@
 				penEntityId: u.penEntityId,
 				inventoryId: u.inventoryId,
 				source: s.source,
+				date: s.date,
 			})),
 		);
 	}
@@ -155,6 +160,8 @@
 		/** Datapoints behind min/median/max, split by source. */
 		measuredCount: number;
 		estimatedCount: number;
+		/** The datapoints themselves, for the readings chart. */
+		samples: RankSample[];
 	};
 
 	function stdDev(xs: number[]): number {
@@ -169,7 +176,7 @@
 		samples: RankSample[],
 	): Pick<
 		RankRow,
-		'min' | 'median' | 'max' | 'mean' | 'stdDev' | 'measuredCount' | 'estimatedCount'
+		'min' | 'median' | 'max' | 'mean' | 'stdDev' | 'measuredCount' | 'estimatedCount' | 'samples'
 	> {
 		const values = samples.map((s) => s.value);
 		return {
@@ -180,6 +187,7 @@
 			stdDev: stdDev(values),
 			measuredCount: samples.filter((s) => s.source === 'measured').length,
 			estimatedCount: samples.filter((s) => s.source === 'estimated').length,
+			samples,
 		};
 	}
 
@@ -261,9 +269,9 @@
 		brands: string[];
 		/** Show Mean (gf) and Std Dev (gf) columns. */
 		showStdDev?: boolean;
-		/** When set, render the standard band-segment chart below the table
-		 * with one marker line per row's median value. */
-		chart?: { bands: Band[]; axisMax: number; axisStep: number; showUnitInAxis: boolean };
+		/** When set, render the readings chart below the table: one lane per
+		 * row, a dot per pen unit or per sample. */
+		chart?: { bands: Band[]; axisMax: number; axisStep: number };
 	};
 
 	// Brands present in the measured (non-defective) sessions, sorted by
@@ -331,6 +339,50 @@
 		{ id: 'length', category: 'Dimensions', label: 'Length' },
 		{ id: 'ud-emr', category: 'Tags', label: 'UD EMR' },
 	];
+
+	// The ranking charts use the Compare page's IAF / MAX "Readings" chart:
+	// one lane per ranked row, a dot per pen unit (the median of its
+	// readings) or a dot per sample. One toggle shared by every ranking.
+	type ReadingsView = 'unit' | 'sample';
+	let readingsView = $state<ReadingsView>('unit');
+
+	function rankLanes(rows: RankRow[], view: ReadingsView): RankLane[] {
+		return rows.map((r) => {
+			if (view === 'sample') {
+				return {
+					label: r.label,
+					color: 'var(--accent)',
+					points: r.samples.map((s) => ({
+						value: s.value,
+						inventoryId: s.inventoryId,
+						date: s.date,
+						source: s.source,
+					})),
+				};
+			}
+			const byUnit = new Map<string, RankSample[]>();
+			for (const s of r.samples) {
+				const g = byUnit.get(s.inventoryId);
+				if (g) g.push(s);
+				else byUnit.set(s.inventoryId, [s]);
+			}
+			return {
+				label: r.label,
+				color: 'var(--accent)',
+				measurementCount: r.samples.length,
+				points: [...byUnit.entries()].map(([inventoryId, g]) => {
+					const source = g[0].source;
+					const kind = source === 'measured' ? 'measurement' : 'session';
+					return {
+						value: median(g.map((s) => s.value)),
+						inventoryId,
+						source,
+						note: g.length > 1 ? `median of ${g.length} ${kind}s` : `1 ${kind}`,
+					};
+				}),
+			};
+		});
+	}
 
 	const exportHost = createExportDialogHost();
 	const openExport = exportHost.open;
@@ -427,18 +479,30 @@
 		</table>
 		{#if p.chart}
 			{@const chart = p.chart}
+			{@const lanes = rankLanes(p.rows, readingsView)}
+			{@const dots = lanes.reduce((n, l) => n + l.points.length, 0)}
 			<div class="rank-chart">
-				<PressureBandsChart
+				<div class="readings-toggle">
+					<SegmentedControl
+						ariaLabel="Chart style"
+						bind:value={readingsView}
+						options={[
+							{ value: 'unit', label: 'Readings by unit' },
+							{ value: 'sample', label: 'Readings by sample' },
+						]}
+					/>
+				</div>
+				<PressureRankLanesChart
 					bands={chart.bands}
+					{lanes}
 					axisMax={chart.axisMax}
 					axisStep={chart.axisStep}
-					unit="gf"
-					showUnitInAxis={chart.showUnitInAxis}
 					axisTitle={chart.bands === PIAF_BANDS ? 'IAF (gf)' : 'MAX (gf)'}
-					showBandRanges={false}
-					title={p.filename}
 					heading={p.title}
-					markers={p.rows.map((r) => ({ value: Math.min(r.median, chart.axisMax), dashed: false }))}
+					subtitle={readingsView === 'unit'
+						? `one lane per row · a dot per pen unit (median of its readings) · ${dots} units`
+						: `one lane per row · a dot per sample · ${dots} samples`}
+					title="{p.filename}-readings-by-{readingsView}"
 				/>
 			</div>
 		{/if}
@@ -486,7 +550,7 @@
 						onBrandChange: (b) => (lowestPiafBrand = b),
 						brands: availableBrands,
 						showStdDev: true,
-						chart: { bands: PIAF_BANDS, axisMax: 15, axisStep: 1, showUnitInAxis: false },
+						chart: { bands: PIAF_BANDS, axisMax: 15, axisStep: 1 },
 					})}
 				</section>
 			{/if}
@@ -506,7 +570,7 @@
 						onBrandChange: (b) => (highestPiafBrand = b),
 						brands: availableBrands,
 						showStdDev: true,
-						chart: { bands: PIAF_BANDS, axisMax: 15, axisStep: 1, showUnitInAxis: false },
+						chart: { bands: PIAF_BANDS, axisMax: 15, axisStep: 1 },
 					})}
 				</section>
 			{/if}
@@ -531,7 +595,7 @@
 						onBrandChange: (b) => (highestPiafVarBrand = b),
 						brands: availableBrands,
 						showStdDev: true,
-						chart: { bands: PIAF_BANDS, axisMax: 15, axisStep: 1, showUnitInAxis: false },
+						chart: { bands: PIAF_BANDS, axisMax: 15, axisStep: 1 },
 					})}
 				</section>
 			{/if}
@@ -572,7 +636,7 @@
 						onBrandChange: (b) => (lowestMaxBrand = b),
 						brands: availableBrands,
 						showStdDev: true,
-						chart: { bands: PMAX_BANDS, axisMax: 1000, axisStep: 100, showUnitInAxis: false },
+						chart: { bands: PMAX_BANDS, axisMax: 1000, axisStep: 100 },
 					})}
 				</section>
 			{/if}
@@ -592,7 +656,7 @@
 						onBrandChange: (b) => (highestMaxBrand = b),
 						brands: availableBrands,
 						showStdDev: true,
-						chart: { bands: PMAX_BANDS, axisMax: 1000, axisStep: 100, showUnitInAxis: false },
+						chart: { bands: PMAX_BANDS, axisMax: 1000, axisStep: 100 },
 					})}
 				</section>
 			{/if}
@@ -771,6 +835,9 @@
 	}
 	.rank-chart {
 		margin-top: 20px;
+	}
+	.readings-toggle {
+		margin-bottom: 8px;
 	}
 	.show-count {
 		display: inline-flex;

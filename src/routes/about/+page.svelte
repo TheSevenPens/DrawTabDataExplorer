@@ -98,33 +98,13 @@
 	<ul class="link-list">
 		<li>
 			<a
-				href="https://thesevenpens.github.io/PenPressureData/"
+				href="https://thesevenpens.github.io/drawtab-recs-demo/"
 				target="_blank"
 				rel="noopener noreferrer"
 			>
-				Pen Pressure Data
+				Drawing Tablet Recommendations
 			</a>
-			— pen pressure response measurements and visualizations (Deprecated)
-		</li>
-		<li>
-			<a
-				href="https://thesevenpens.github.io/DrawTabInventory/"
-				target="_blank"
-				rel="noopener noreferrer"
-			>
-				DrawTab Inventory
-			</a>
-			— personal tablet and pen inventory tracker (Deprecated)
-		</li>
-		<li>
-			<a
-				href="https://thesevenpens.github.io/DrawTabPenCompat/"
-				target="_blank"
-				rel="noopener noreferrer"
-			>
-				DrawTab Pen Compat
-			</a>
-			— pen and tablet compatibility reference (Deprecated)
+			— Seven Pens' tablet, pen display and pen recommendations with specs inline (Preview)
 		</li>
 	</ul>
 </section>

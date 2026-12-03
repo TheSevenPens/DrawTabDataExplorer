@@ -19,8 +19,7 @@ import {
 	findStaleMeasurements,
 	findRecommendedForRemeasurement,
 } from '$data/lib/pressure/data-quality.js';
-import { resolveIafByUnit } from '$data/lib/pressure/range-resolve.js';
-import { buildInventoryDefects } from '$data/lib/pressure/defects.js';
+import type { RangeMetric } from '$data/lib/pressure/range-resolve.js';
 import {
 	checkRequired,
 	checkWhitespace,
@@ -66,6 +65,8 @@ export interface AnalysisInput {
 	pressureRange: PressureRange[];
 	invPens: InventoryPen[];
 	invTablets: InventoryTablet[];
+	/** "Today" for age-based checks; defaults to the current time (tests pin it). */
+	now?: Date;
 }
 
 export function analyzeData(data: AnalysisInput) {
@@ -81,6 +82,7 @@ export function analyzeData(data: AnalysisInput) {
 		pressureRange,
 		invPens,
 		invTablets,
+		now = new Date(),
 	} = data;
 
 	const ds: DataBundle = {
@@ -265,27 +267,103 @@ export function analyzeData(data: AnalysisInput) {
 		}
 	}
 
-	// Pen units with an estimated IAF (from pressure-response sessions) but no
-	// direct IAF measurement yet — candidates for direct measurement. Mirrors
-	// the IAF tab: defective units are excluded, and `source === 'estimated'`
-	// means the resolver found an estimate but no measurement for that unit.
-	const iafDefects = buildInventoryDefects(invPens);
-	const nonDefectiveForIaf = pressureResponse.filter((s) => !iafDefects.has(s.InventoryId));
-	const iafEstimatedNoMeasurement = resolveIafByUnit(nonDefectiveForIaf, pressureRange)
-		.filter((r) => r.source === 'estimated')
-		.map((r) => {
-			const pen = penByEntityId.get(r.penEntityId);
-			return {
+	// Pen units with no IAF / MAX measurement (Pressure Extrema). Defective
+	// units are left out: they aren't going to be measured. So are
+	// "UNASSIGNED" placeholders: a measurement is keyed by inventory id, so
+	// a unit without a real id could never be listed as measured.
+	const notMeasured = (metric: RangeMetric) => {
+		const measured = new Set(
+			pressureRange.filter((m) => m.Metric === metric).map((m) => m.PenInventoryId),
+		);
+		return invPens
+			.filter(
+				(u) =>
+					u.InventoryId !== 'UNASSIGNED' &&
+					!(u.Defects?.length ?? 0) &&
+					!measured.has(u.InventoryId),
+			)
+			.map((u) => {
+				const pen = penByEntityId.get(u.PenEntityId);
+				return {
+					brand: pen?.Brand ?? '',
+					penEntityId: u.PenEntityId,
+					penName: pen ? `${pen.PenName} (${pen.PenId})` : u.PenEntityId,
+					inventoryId: u.InventoryId,
+				};
+			})
+			.sort(
+				(a, b) => a.penName.localeCompare(b.penName) || a.inventoryId.localeCompare(b.inventoryId),
+			);
+	};
+	const iafNotMeasured = notMeasured('IAF');
+	const maxNotMeasured = notMeasured('MAX');
+
+	// Pen units whose latest IAF / MAX measurement is more than a year old
+	// (Pressure Extrema). Same unit rules as the not-measured lists.
+	const STALE_DAYS = 365;
+	const DAY_MS = 1000 * 60 * 60 * 24;
+	const staleMeasured = (metric: RangeMetric) => {
+		const lastByUnit = new Map<string, string>();
+		for (const m of pressureRange) {
+			if (m.Metric !== metric || !m.Date) continue;
+			const prev = lastByUnit.get(m.PenInventoryId);
+			if (!prev || m.Date > prev) lastByUnit.set(m.PenInventoryId, m.Date);
+		}
+		const out = [];
+		for (const u of invPens) {
+			if (u.InventoryId === 'UNASSIGNED' || (u.Defects?.length ?? 0) > 0) continue;
+			const lastDate = lastByUnit.get(u.InventoryId);
+			if (!lastDate) continue;
+			const last = new Date(lastDate);
+			if (isNaN(last.getTime())) continue;
+			const daysAgo = Math.floor((now.getTime() - last.getTime()) / DAY_MS);
+			if (daysAgo <= STALE_DAYS) continue;
+			const pen = penByEntityId.get(u.PenEntityId);
+			out.push({
 				brand: pen?.Brand ?? '',
-				penEntityId: r.penEntityId,
-				penName: pen ? `${pen.PenName} (${pen.PenId})` : r.penEntityId,
-				inventoryId: r.inventoryId,
-				estimate: r.value,
-			};
+				penEntityId: u.PenEntityId,
+				penName: pen ? `${pen.PenName} (${pen.PenId})` : u.PenEntityId,
+				inventoryId: u.InventoryId,
+				lastDate,
+				daysAgo,
+			});
+		}
+		// Oldest first.
+		return out.sort((a, b) => b.daysAgo - a.daysAgo || a.inventoryId.localeCompare(b.inventoryId));
+	};
+	const iafStale = staleMeasured('IAF');
+
+	// Pen units with some IAF measurements but fewer than the policy minimum
+	// (Pressure Extrema). IAF only: MAX doesn't need repeat measurements.
+	const MIN_IAF_MEASUREMENTS = 3;
+	const iafCountByUnit = new Map<string, number>();
+	for (const m of pressureRange) {
+		if (m.Metric !== 'IAF') continue;
+		iafCountByUnit.set(m.PenInventoryId, (iafCountByUnit.get(m.PenInventoryId) ?? 0) + 1);
+	}
+	const iafTooFew = invPens
+		.filter((u) => u.InventoryId !== 'UNASSIGNED' && !(u.Defects?.length ?? 0))
+		.flatMap((u) => {
+			const count = iafCountByUnit.get(u.InventoryId) ?? 0;
+			if (count === 0 || count >= MIN_IAF_MEASUREMENTS) return [];
+			const pen = penByEntityId.get(u.PenEntityId);
+			return [
+				{
+					brand: pen?.Brand ?? '',
+					penEntityId: u.PenEntityId,
+					penName: pen ? `${pen.PenName} (${pen.PenId})` : u.PenEntityId,
+					inventoryId: u.InventoryId,
+					count,
+				},
+			];
 		})
 		.sort(
-			(a, b) => a.penName.localeCompare(b.penName) || a.inventoryId.localeCompare(b.inventoryId),
+			(a, b) =>
+				a.count - b.count ||
+				a.penName.localeCompare(b.penName) ||
+				a.inventoryId.localeCompare(b.inventoryId),
 		);
+	const maxStale = staleMeasured('MAX');
 
 	// Tablets whose Model.ReleaseDate isn't an exact YYYY-MM-DD, broken out by
 	// how much precision is missing: none (no date), year-only (YYYY), or
@@ -375,7 +453,11 @@ export function analyzeData(data: AnalysisInput) {
 		singleSessionPens: findSingleSessionPens(ds.pressureResponse),
 		staleMeasurements: findStaleMeasurements(ds.pressureResponse),
 		remeasureRecommendations: findRecommendedForRemeasurement(ds.pressureResponse),
-		iafEstimatedNoMeasurement,
+		iafNotMeasured,
+		maxNotMeasured,
+		iafStale,
+		iafTooFew,
+		maxStale,
 		tabletCompletion: computeFieldCompletion(ds.tablets, CORE_TABLET_FIELDS),
 		displayCompletion: computeFieldCompletion(displayTablets, DISPLAY_FIELDS),
 		displayTabletCount: displayTablets.length,

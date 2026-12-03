@@ -2,6 +2,7 @@
 	import { createExportDialogHost } from '$lib/export-dialog-host.svelte.js';
 	import { resolve } from '$app/paths';
 	import { sessionEntityId } from '$data/lib/pressure/session-id.js';
+	import { brandName } from '$data/lib/drawtab-loader.js';
 	import ChromeLayout from '$lib/components/ChromeLayout.svelte';
 	import { dataSubNavTabs } from '$lib/nav/subnav-tabs.js';
 	import ExportDialog from '$lib/components/ExportDialog.svelte';
@@ -51,7 +52,40 @@
 	let singleSessionPens = $derived(analysis.singleSessionPens);
 	let staleMeasurements = $derived(analysis.staleMeasurements);
 	let remeasureRecommendations = $derived(analysis.remeasureRecommendations);
-	let iafEstimatedNoMeasurement = $derived(analysis.iafEstimatedNoMeasurement);
+	let iafNotMeasured = $derived(analysis.iafNotMeasured);
+	let maxNotMeasured = $derived(analysis.maxNotMeasured);
+	let iafStale = $derived(analysis.iafStale);
+	let iafTooFew = $derived(analysis.iafTooFew);
+	let maxStale = $derived(analysis.maxStale);
+	// One brand filter shared by every Pressure Extrema page, so it carries
+	// over when switching between them.
+	let extremaBrand = $state('');
+	let extremaBrands = $derived(
+		[
+			...new Set(
+				[...iafNotMeasured, ...maxNotMeasured, ...iafStale, ...maxStale, ...iafTooFew].map(
+					(p) => p.brand,
+				),
+			),
+		]
+			.filter(Boolean)
+			.sort(),
+	);
+	let iafNotMeasuredShown = $derived(
+		extremaBrand ? iafNotMeasured.filter((p) => p.brand === extremaBrand) : iafNotMeasured,
+	);
+	let maxNotMeasuredShown = $derived(
+		extremaBrand ? maxNotMeasured.filter((p) => p.brand === extremaBrand) : maxNotMeasured,
+	);
+	let iafStaleShown = $derived(
+		extremaBrand ? iafStale.filter((p) => p.brand === extremaBrand) : iafStale,
+	);
+	let iafTooFewShown = $derived(
+		extremaBrand ? iafTooFew.filter((p) => p.brand === extremaBrand) : iafTooFew,
+	);
+	let maxStaleShown = $derived(
+		extremaBrand ? maxStale.filter((p) => p.brand === extremaBrand) : maxStale,
+	);
 	let tabletsMissingExactReleaseDate = $derived(analysis.tabletsMissingExactReleaseDate);
 	let lowDensityTablets = $derived(analysis.lowDensityTablets);
 	let tabletsWithReleaseYearDrift = $derived(analysis.tabletsWithReleaseYearDrift);
@@ -177,7 +211,7 @@
 		},
 		{ key: 'date', label: 'Date', get: (p) => p.date, mono: true },
 	];
-	const iafNotMeasuredCols: SortableColumn[] = [
+	const iafTooFewCols: SortableColumn[] = [
 		{ key: 'brand', label: 'Brand', get: (p) => p.brand },
 		{
 			key: 'pen',
@@ -186,14 +220,30 @@
 			href: (p) => resolve('/entity/[entityId]', { entityId: p.penEntityId }),
 		},
 		{ key: 'inventoryId', label: 'Inventory ID', get: (p) => p.inventoryId, mono: true },
+		{ key: 'count', label: 'Measurements', get: (p) => p.count, num: true },
+	];
+	const extremaStaleCols: SortableColumn[] = [
+		{ key: 'brand', label: 'Brand', get: (p) => p.brand },
 		{
-			key: 'estimate',
-			label: 'Estimated IAF (gf)',
-			get: (p) => p.estimate.toFixed(1),
-			sortValue: (p) => p.estimate,
-			num: true,
-			mono: true,
+			key: 'pen',
+			label: 'Pen',
+			get: (p) => p.penName,
+			href: (p) => resolve('/entity/[entityId]', { entityId: p.penEntityId }),
 		},
+		{ key: 'inventoryId', label: 'Inventory ID', get: (p) => p.inventoryId, mono: true },
+		{ key: 'lastDate', label: 'Last Measured', get: (p) => p.lastDate, mono: true },
+		{ key: 'daysAgo', label: 'Days Ago', get: (p) => p.daysAgo, num: true },
+	];
+	// IAF and MAX "not measured" tables share columns.
+	const notMeasuredCols: SortableColumn[] = [
+		{ key: 'brand', label: 'Brand', get: (p) => p.brand },
+		{
+			key: 'pen',
+			label: 'Pen',
+			get: (p) => p.penName,
+			href: (p) => resolve('/entity/[entityId]', { entityId: p.penEntityId }),
+		},
+		{ key: 'inventoryId', label: 'Inventory ID', get: (p) => p.inventoryId, mono: true },
 	];
 	const lowDensityCols: SortableColumn[] = [
 		{ key: 'brand', label: 'Brand', get: (t) => t.brand },
@@ -345,9 +395,33 @@
 		},
 		{
 			id: 'iaf-not-measured',
-			category: 'Pressure Response',
+			category: 'Pressure Extrema',
 			label: 'IAF — Not Measured',
-			count: iafEstimatedNoMeasurement.length,
+			count: iafNotMeasured.length,
+		},
+		{
+			id: 'max-not-measured',
+			category: 'Pressure Extrema',
+			label: 'MAX — Not Measured',
+			count: maxNotMeasured.length,
+		},
+		{
+			id: 'iaf-stale',
+			category: 'Pressure Extrema',
+			label: 'IAF — Stale',
+			count: iafStale.length,
+		},
+		{
+			id: 'max-stale',
+			category: 'Pressure Extrema',
+			label: 'MAX — Stale',
+			count: maxStale.length,
+		},
+		{
+			id: 'iaf-too-few',
+			category: 'Pressure Extrema',
+			label: 'IAF — Too Few Measurements',
+			count: iafTooFew.length,
 		},
 		{
 			id: 'tablet-release-dates',
@@ -377,6 +451,18 @@
 		{ id: 'completion-inv-tablet', category: 'Field Completion', label: 'Inventory Tablets' },
 	]);
 </script>
+
+{#snippet brandFilter()}
+	<label class="brand-filter">
+		Brand:
+		<select bind:value={extremaBrand}>
+			<option value="">All</option>
+			{#each extremaBrands as b (b)}
+				<option value={b}>{brandName(b)}</option>
+			{/each}
+		</select>
+	</label>
+{/snippet}
 
 <ChromeLayout subNavTabs={dataTabs}>
 	<h1 class="sr-only">Data Quality</h1>
@@ -679,35 +765,154 @@
 
 				{#if activeSection === 'iaf-not-measured'}
 					<section class="section">
-						<SectionHeader
-							title="IAF — Estimated, Not Measured"
-							count={iafEstimatedNoMeasurement.length}
-						/>
-						<p class="description">
-							Pen units with an estimated IAF (from pressure-response sessions) but no direct IAF
-							measurement yet — prime candidates for measuring directly.
-						</p>
-						{#if iafEstimatedNoMeasurement.length === 0}
+						<SectionHeader title="IAF — Not Measured" count={iafNotMeasuredShown.length} />
+						<p class="description">Pen units with no IAF data yet. Defective units are left out.</p>
+						{@render brandFilter()}
+						{#if iafNotMeasuredShown.length === 0}
 							<StatusMessage variant="good"
-								>Every unit with an IAF estimate also has a direct measurement.</StatusMessage
+								>Every {extremaBrand ? `${brandName(extremaBrand)} ` : ''}pen unit has IAF data.</StatusMessage
 							>
 						{:else}
 							<SortableTable
-								columns={iafNotMeasuredCols}
-								rows={iafEstimatedNoMeasurement}
+								columns={notMeasuredCols}
+								rows={iafNotMeasuredShown}
 								rowKey={(p) => p.inventoryId}
 								tableClass="compact"
 								onExport={() =>
 									openExport(
-										'Pen Units with an Estimated IAF but No Direct Measurement',
+										'Pen Units with No IAF Data',
 										'data-quality-iaf-not-measured',
-										['Brand', 'Pen', 'Inventory ID', 'Estimated IAF (gf)'],
-										iafEstimatedNoMeasurement.map((p) => [
+										['Brand', 'Pen', 'Inventory ID'],
+										iafNotMeasuredShown.map((p) => [p.brand, p.penName, p.inventoryId]),
+									)}
+							/>
+						{/if}
+					</section>
+				{/if}
+
+				{#if activeSection === 'max-not-measured'}
+					<section class="section">
+						<SectionHeader title="MAX — Not Measured" count={maxNotMeasuredShown.length} />
+						<p class="description">Pen units with no MAX data yet. Defective units are left out.</p>
+						{@render brandFilter()}
+						{#if maxNotMeasuredShown.length === 0}
+							<StatusMessage variant="good"
+								>Every {extremaBrand ? `${brandName(extremaBrand)} ` : ''}pen unit has MAX data.</StatusMessage
+							>
+						{:else}
+							<SortableTable
+								columns={notMeasuredCols}
+								rows={maxNotMeasuredShown}
+								rowKey={(p) => p.inventoryId}
+								tableClass="compact"
+								onExport={() =>
+									openExport(
+										'Pen Units with No MAX Data',
+										'data-quality-max-not-measured',
+										['Brand', 'Pen', 'Inventory ID'],
+										maxNotMeasuredShown.map((p) => [p.brand, p.penName, p.inventoryId]),
+									)}
+							/>
+						{/if}
+					</section>
+				{/if}
+
+				{#if activeSection === 'iaf-stale'}
+					<section class="section">
+						<SectionHeader title="IAF — Stale" count={iafStaleShown.length} />
+						<p class="description">
+							Pen units whose latest IAF data is more than a year old. Defective units are left out.
+						</p>
+						{@render brandFilter()}
+						{#if iafStaleShown.length === 0}
+							<StatusMessage variant="good"
+								>No {extremaBrand ? `${brandName(extremaBrand)} ` : ''}pen unit has IAF data older
+								than a year.</StatusMessage
+							>
+						{:else}
+							<SortableTable
+								columns={extremaStaleCols}
+								rows={iafStaleShown}
+								rowKey={(p) => p.inventoryId}
+								tableClass="compact"
+								onExport={() =>
+									openExport(
+										'Pen Units with Stale IAF Data',
+										'data-quality-iaf-stale',
+										['Brand', 'Pen', 'Inventory ID', 'Last Measured', 'Days Ago'],
+										iafStaleShown.map((p) => [
 											p.brand,
 											p.penName,
 											p.inventoryId,
-											p.estimate.toFixed(1),
+											p.lastDate,
+											p.daysAgo,
 										]),
+									)}
+							/>
+						{/if}
+					</section>
+				{/if}
+
+				{#if activeSection === 'max-stale'}
+					<section class="section">
+						<SectionHeader title="MAX — Stale" count={maxStaleShown.length} />
+						<p class="description">
+							Pen units whose latest MAX data is more than a year old. Defective units are left out.
+						</p>
+						{@render brandFilter()}
+						{#if maxStaleShown.length === 0}
+							<StatusMessage variant="good"
+								>No {extremaBrand ? `${brandName(extremaBrand)} ` : ''}pen unit has MAX data older
+								than a year.</StatusMessage
+							>
+						{:else}
+							<SortableTable
+								columns={extremaStaleCols}
+								rows={maxStaleShown}
+								rowKey={(p) => p.inventoryId}
+								tableClass="compact"
+								onExport={() =>
+									openExport(
+										'Pen Units with Stale MAX Data',
+										'data-quality-max-stale',
+										['Brand', 'Pen', 'Inventory ID', 'Last Measured', 'Days Ago'],
+										maxStaleShown.map((p) => [
+											p.brand,
+											p.penName,
+											p.inventoryId,
+											p.lastDate,
+											p.daysAgo,
+										]),
+									)}
+							/>
+						{/if}
+					</section>
+				{/if}
+
+				{#if activeSection === 'iaf-too-few'}
+					<section class="section">
+						<SectionHeader title="IAF — Too Few Measurements" count={iafTooFewShown.length} />
+						<p class="description">
+							Pen units with IAF data but fewer than 3 measurements. Defective units are left out.
+						</p>
+						{@render brandFilter()}
+						{#if iafTooFewShown.length === 0}
+							<StatusMessage variant="good"
+								>Every {extremaBrand ? `${brandName(extremaBrand)} ` : ''}pen unit with IAF data has
+								at least 3 measurements.</StatusMessage
+							>
+						{:else}
+							<SortableTable
+								columns={iafTooFewCols}
+								rows={iafTooFewShown}
+								rowKey={(p) => p.inventoryId}
+								tableClass="compact"
+								onExport={() =>
+									openExport(
+										'Pen Units with Fewer than 3 IAF Measurements',
+										'data-quality-iaf-too-few',
+										['Brand', 'Pen', 'Inventory ID', 'Measurements'],
+										iafTooFewShown.map((p) => [p.brand, p.penName, p.inventoryId, p.count]),
 									)}
 							/>
 						{/if}
@@ -1048,6 +1253,16 @@
 		font-size: 13px;
 		color: var(--text-muted);
 		margin-bottom: 8px;
+	}
+
+	.brand-filter {
+		display: inline-block;
+		font-size: 13px;
+		margin-bottom: 8px;
+	}
+
+	.brand-filter select {
+		margin-left: 6px;
 	}
 
 	.dq-filters {
