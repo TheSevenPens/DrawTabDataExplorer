@@ -6,7 +6,6 @@
 	// goes through the pure operations in model.ts via the per-kind store.
 	import type { Snippet } from 'svelte';
 	import type { FieldDisplayDef } from '@thesevenpens/queriton';
-	import { resolve } from '$app/paths';
 	import Nav from '$lib/components/Nav.svelte';
 	import Tabs from '$lib/components/Tabs.svelte';
 	import Button from '$lib/components/Button.svelte';
@@ -198,12 +197,6 @@
 <h1 class="sr-only">Compare {kindNoun}</h1>
 
 <div class="toolbar">
-	<nav class="kind-switch" aria-label="What to compare">
-		<a href={resolve('/compare/tablets')} aria-current={kind === 'tablets' ? 'page' : undefined}
-			>tablets</a
-		>
-		<a href={resolve('/compare/pens')} aria-current={kind === 'pens' ? 'page' : undefined}>pens</a>
-	</nav>
 	<span class="count"
 		>{comparison.columns.length} of {MAX_COLUMNS} columns · {flatMembers.length} {kindNoun}</span
 	>
@@ -324,30 +317,6 @@
 		gap: 14px;
 		flex-wrap: wrap;
 		margin: 4px 0 16px 0;
-	}
-
-	.kind-switch {
-		display: flex;
-		gap: 18px;
-	}
-
-	.kind-switch a {
-		font-size: var(--type-subhead);
-		letter-spacing: var(--track-tight);
-		text-transform: lowercase;
-		color: var(--text-dim);
-		text-decoration: none;
-		padding-bottom: 2px;
-		border-bottom: 2px solid transparent;
-	}
-
-	.kind-switch a:hover {
-		color: var(--text-muted);
-	}
-
-	.kind-switch a[aria-current='page'] {
-		color: var(--text);
-		border-bottom-color: var(--accent);
 	}
 
 	.count {

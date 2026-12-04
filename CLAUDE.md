@@ -656,8 +656,9 @@ resolved by the same per-unit rule (`columnRangeValues`).
 
 ## Compare workspace (#373)
 
-`/compare/tablets` and `/compare/pens` (top-level nav word "compare";
-`/compare`, `/tablet-compare` and `/pen-compare` redirect there) hold **one
+`/compare/tablets` and `/compare/pens` (two top-level nav words, "compare
+tablets" and "compare pens"; `/compare` and `/tablet-compare` redirect to
+tablets, `/pen-compare` to pens) hold **one
 working comparison per kind**, kept in the browser
 ([`src/lib/compare/store.ts`](src/lib/compare/store.ts)). A comparison is
 up to `MAX_COLUMNS` (8) columns; a column holds refs to models, families
