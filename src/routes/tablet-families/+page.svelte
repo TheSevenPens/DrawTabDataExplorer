@@ -6,6 +6,7 @@
 		TABLET_FAMILY_DEFAULT_VIEW,
 	} from '$data/lib/entities/tablet-family-fields.js';
 	import EntityListLayout from '$lib/components/EntityListLayout.svelte';
+	import { TABLET_FAMILY_FILTER_PRESETS } from '$lib/filter-presets.js';
 	import { flaggedCount } from '$lib/flagged-store.js';
 	import { tabletSubNavTabs } from '$lib/nav/subnav-tabs.js';
 
@@ -28,5 +29,6 @@
 	linkField="FamilyName"
 	detailBasePath="/entity"
 	defaultFilterField="FamilyName"
-	quickFilterFields={['Brand']}
+	quickFilterFields={['Brand', 'ModelType']}
+	filterPresets={TABLET_FAMILY_FILTER_PRESETS}
 />

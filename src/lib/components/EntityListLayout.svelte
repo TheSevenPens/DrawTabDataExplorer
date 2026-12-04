@@ -10,6 +10,7 @@
 	import type { SubNavTab } from '$lib/nav/subnav-tabs.js';
 	import type { AnyFieldDisplayDef, Step } from '@thesevenpens/queriton';
 	import type { CompareKind, MemberType } from '$lib/compare/model';
+	import type { FilterPreset } from '$lib/filter-presets.js';
 
 	// eslint-disable-next-line @typescript-eslint/no-explicit-any
 	type CellLinkFn = (item: any) => { label: string; href: string }[];
@@ -30,6 +31,7 @@
 		linkField?: string;
 		cellLinks?: Record<string, CellLinkFn>;
 		quickFilterFields?: string[];
+		filterPresets?: FilterPreset[];
 		defaultFilterField?: string;
 		alwaysSearchFields?: string[];
 		flaggedIds?: Set<string>;

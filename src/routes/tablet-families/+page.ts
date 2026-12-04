@@ -1,4 +1,5 @@
 import type { TabletFamily } from '$data/lib/entities/tablet-family-fields.js';
+import { sharedValue } from '$lib/shared-value.js';
 
 export async function load({ parent }) {
 	const { ds } = await parent();
@@ -11,10 +12,12 @@ export async function load({ parent }) {
 	// Build lookup: EntityId → { count, earliestYear } and tablet EntityId → Family.
 	const familyStats = new Map<string, { count: number; earliestYear: number }>();
 	const familyByTabletEntityId = new Map<string, string>();
+	const typesByFamily = new Map<string, string[]>();
 	for (const t of tablets) {
 		if (t.Model.Family) familyByTabletEntityId.set(t.Meta.EntityId, t.Model.Family);
 		const fid = t.Model.Family;
 		if (!fid) continue;
+		typesByFamily.set(fid, [...(typesByFamily.get(fid) ?? []), t.Model.Type]);
 		const year = parseInt(t.Model.ReleaseYear ?? '');
 		const existing = familyStats.get(fid);
 		if (!existing) {
@@ -38,6 +41,7 @@ export async function load({ parent }) {
 		return {
 			...f,
 			_tabletCount: stats?.count ?? 0,
+			_tabletType: sharedValue(typesByFamily.get(f.EntityId) ?? []),
 			_inventoryCount: inventoryCounts.get(f.EntityId) ?? 0,
 			_earliestYear: stats && stats.earliestYear !== Infinity ? String(stats.earliestYear) : '',
 		};

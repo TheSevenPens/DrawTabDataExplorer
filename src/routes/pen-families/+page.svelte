@@ -6,6 +6,7 @@
 		PEN_FAMILY_DEFAULT_VIEW,
 	} from '$data/lib/entities/pen-family-fields.js';
 	import EntityListLayout from '$lib/components/EntityListLayout.svelte';
+	import { PEN_FAMILY_FILTER_PRESETS } from '$lib/filter-presets.js';
 	import { flaggedPenTotalCount } from '$lib/flagged-store.js';
 	import { penSubNavTabs } from '$lib/nav/subnav-tabs.js';
 
@@ -29,4 +30,5 @@
 	detailBasePath="/entity"
 	defaultFilterField="EntityId"
 	quickFilterFields={['Brand']}
+	filterPresets={PEN_FAMILY_FILTER_PRESETS}
 />
