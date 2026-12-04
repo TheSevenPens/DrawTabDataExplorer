@@ -14,8 +14,8 @@ export function tabletSubNavTabs(opts: { flaggedCount?: number } = {}): SubNavTa
 		{ href: '/tablet-families', label: 'Tablet families' },
 		{ href: '/tablet-analysis', label: 'Analysis' },
 		{ href: '/tablet-inventory', label: 'Inventory' },
-		// Flags are an inbox for the top-level Compare (#373); comparing
-		// itself lives at /compare, reached from the main nav.
+		// Flags are an inbox for Compare Tablets (#373); comparing
+		// itself lives at /compare/tablets, reached from the main nav.
 		{ href: '/tablet-flagged', label: 'Flagged', badge: opts.flaggedCount },
 	];
 }

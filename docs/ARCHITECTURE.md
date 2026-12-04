@@ -202,8 +202,9 @@ should also mark the link as active:
   `/` redirects to `/tablets`)
 - **Pens** (`/pens`) — also active on `/pen-families`, `/pen-analysis`,
   `/pen-inventory`, `/pen-flagged`, `/pressure-response`
-- **Compare** (`/compare`) — also active on `/compare/tablets`,
-  `/compare/pens`
+- **Compare Tablets** (`/compare/tablets`) — also active on `/compare`
+  (which redirects here)
+- **Compare Pens** (`/compare/pens`)
 - **Data** (`/reference`) — also active on `/data-dictionary`,
   `/api-explorer`, `/data-quality`, `/pen-compat`, `/wacom-driver-compat`
 

@@ -258,6 +258,20 @@ test.describe('Compare workflow', () => {
 		await expect(page).toHaveURL(/\/compare\/tablets$/);
 		await page.goto('/pen-compare');
 		await expect(page).toHaveURL(/\/compare\/pens$/);
+		await page.goto('/compare');
+		await expect(page).toHaveURL(/\/compare\/tablets$/);
+	});
+
+	test('the nav has one compare word per kind', async ({ page }) => {
+		await page.goto('/compare/pens', { waitUntil: 'networkidle' });
+		const nav = page.locator('nav').first();
+		const pens = nav.getByRole('link', { name: 'Compare Pens' });
+		const tablets = nav.getByRole('link', { name: 'Compare Tablets' });
+		await expect(pens).toHaveClass(/active/);
+		await expect(tablets).not.toHaveClass(/active/);
+		await tablets.click();
+		await expect(page).toHaveURL(/\/compare\/tablets$/);
+		await expect(tablets).toHaveClass(/active/);
 	});
 
 	test('search, add and group from the rail', async ({ page }) => {
