@@ -10,8 +10,8 @@ export interface SubNavTab {
 
 export function tabletSubNavTabs(opts: { flaggedCount?: number } = {}): SubNavTab[] {
 	return [
-		{ href: '/tablets', label: 'Tablet models' },
-		{ href: '/tablet-families', label: 'Tablet families' },
+		{ href: '/tablets', label: 'Tablets' },
+		{ href: '/tablet-families', label: 'Families' },
 		{ href: '/tablet-analysis', label: 'Analysis' },
 		{ href: '/tablet-inventory', label: 'Inventory' },
 		// The tablet comparison (#373); flags are its inbox.
@@ -34,8 +34,8 @@ export function dataSubNavTabs(): SubNavTab[] {
 
 export function penSubNavTabs(opts: { flaggedPenCount?: number } = {}): SubNavTab[] {
 	return [
-		{ href: '/pens', label: 'Pen models' },
-		{ href: '/pen-families', label: 'Pen families' },
+		{ href: '/pens', label: 'Pens' },
+		{ href: '/pen-families', label: 'Families' },
 		{ href: '/pen-analysis', label: 'Analysis' },
 		{ href: '/pen-inventory', label: 'Inventory' },
 		{ href: '/compare/pens', label: 'Compare' },
