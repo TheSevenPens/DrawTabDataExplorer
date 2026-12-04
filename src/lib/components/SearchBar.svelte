@@ -69,10 +69,10 @@
 </div>
 
 <style>
+	/* Its controls join the toolbar's filter row directly, so they wrap
+	   one at a time on narrow screens instead of overflowing as a block. */
 	.search-bar {
-		display: flex;
-		gap: 6px;
-		align-items: center;
+		display: contents;
 	}
 
 	.input-wrap {

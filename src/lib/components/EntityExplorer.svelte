@@ -260,10 +260,7 @@
 	}
 </script>
 
-<div class="title-row">
-	<h1 class="sr-only">{title}</h1>
-	<span class="results-count">Showing {result.data.length} of {data.length} {entityLabel}</span>
-</div>
+<h1 class="sr-only">{title}</h1>
 
 {#if showExport}
 	<ExportDialog
@@ -277,13 +274,6 @@
 {/if}
 
 <div class="top-bar">
-	<SearchBar
-		bind:searchText
-		bind:quickFilters
-		{quickFilterOptions}
-		bind:ownedOnly
-		ownedOnlyLabel={ownedOnlyFilter?.label}
-	/>
 	<QueryPipelineBar
 		bind:filters
 		bind:sorts
@@ -296,22 +286,35 @@
 		{entityType}
 		{defaultView}
 		onload={loadView}
-	/>
-	<button class="export-btn" onclick={() => (showExport = true)} title="Export data">
-		<svg
-			width="14"
-			height="14"
-			viewBox="0 0 16 16"
-			fill="none"
-			stroke="currentColor"
-			stroke-width="1.8"
-			stroke-linecap="round"
-			stroke-linejoin="round"
-		>
-			<path d="M8 2v8M5 7l3 3 3-3M2 11v2a1 1 0 001 1h10a1 1 0 001-1v-2" />
-		</svg>
-		Export
-	</button>
+	>
+		{#snippet filterRowStart()}
+			<SearchBar
+				bind:searchText
+				bind:quickFilters
+				{quickFilterOptions}
+				bind:ownedOnly
+				ownedOnlyLabel={ownedOnlyFilter?.label}
+			/>
+		{/snippet}
+		{#snippet viewRowEnd()}
+			<span class="results-count">Showing {result.data.length} of {data.length} {entityLabel}</span>
+			<button class="export-btn" onclick={() => (showExport = true)} title="Export data">
+				<svg
+					width="14"
+					height="14"
+					viewBox="0 0 16 16"
+					fill="none"
+					stroke="currentColor"
+					stroke-width="1.8"
+					stroke-linecap="round"
+					stroke-linejoin="round"
+				>
+					<path d="M8 2v8M5 7l3 3 3-3M2 11v2a1 1 0 001 1h10a1 1 0 001-1v-2" />
+				</svg>
+				Export
+			</button>
+		{/snippet}
+	</QueryPipelineBar>
 </div>
 
 <ResultsTable
@@ -347,15 +350,10 @@
 		height: 64px;
 	}
 
-	/* The h1 is .sr-only, so this row paints only the count. */
-	.title-row {
-		display: flex;
-		align-items: baseline;
-		gap: 16px;
-		margin-bottom: 10px;
-	}
-
+	/* Sits on the view row, just before Export. */
 	.results-count {
+		margin-left: auto;
+		padding-right: 4px;
 		font-size: var(--type-caption);
 		color: var(--text-dim);
 		text-transform: uppercase;
@@ -364,7 +362,6 @@
 	}
 
 	.export-btn {
-		margin-left: auto;
 		display: inline-flex;
 		align-items: center;
 		gap: 5px;
@@ -384,10 +381,6 @@
 	}
 
 	.top-bar {
-		display: flex;
-		align-items: center;
-		gap: 8px;
-		flex-wrap: wrap;
 		margin-bottom: 12px;
 	}
 </style>

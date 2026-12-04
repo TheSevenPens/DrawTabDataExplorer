@@ -131,7 +131,7 @@
 		display: flex;
 		align-items: baseline;
 		justify-content: space-between;
-		margin: -24px -24px 22px;
+		margin: -24px -24px 11px;
 		padding: 11px 24px 10px;
 		background: var(--chrome-bg);
 		flex-wrap: wrap;

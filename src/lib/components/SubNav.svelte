@@ -24,13 +24,13 @@
 	.sub-nav {
 		display: flex;
 		gap: 20px;
-		margin: 0 -24px 22px;
+		margin: 0 -24px 11px;
 		padding: 9px 24px 11px;
 		background: var(--chrome-sub-bg);
 		flex-wrap: wrap;
 	}
 	:global(nav) + .sub-nav {
-		margin-top: -22px;
+		margin-top: -11px;
 	}
 	a {
 		padding: 0;
