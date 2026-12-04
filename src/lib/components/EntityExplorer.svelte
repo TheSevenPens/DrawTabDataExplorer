@@ -374,7 +374,7 @@
 		letter-spacing: var(--track-wide);
 		border: 1px solid var(--border);
 		border-radius: var(--radius);
-		background: transparent;
+		background: var(--bg-input);
 		color: var(--text-muted);
 		cursor: pointer;
 	}

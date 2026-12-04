@@ -152,7 +152,7 @@
 		font-size: 14px;
 		border: 1px solid var(--border);
 		border-radius: var(--radius);
-		background: transparent;
+		background: var(--bg-input);
 		color: var(--text);
 		margin-bottom: 16px;
 	}

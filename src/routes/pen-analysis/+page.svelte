@@ -851,7 +851,7 @@
 		padding: 3px 6px;
 		border: 1px solid var(--border);
 		border-radius: 4px;
-		background: var(--bg-card);
+		background: var(--bg-input);
 		color: var(--text);
 	}
 	.rank-table {

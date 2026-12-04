@@ -331,7 +331,7 @@
 		padding: 3px 6px;
 		border: 1px solid var(--border);
 		border-radius: 4px;
-		background: var(--bg-card);
+		background: var(--bg-input);
 		color: var(--text);
 	}
 
@@ -342,7 +342,7 @@
 		padding: 10px 12px;
 		border: 1px solid var(--border);
 		border-radius: 4px;
-		background: var(--bg-card);
+		background: var(--bg-input);
 		color: var(--text);
 		resize: vertical;
 		min-height: 200px;

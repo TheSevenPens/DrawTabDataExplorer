@@ -647,7 +647,7 @@
 		border-radius: 4px;
 		padding: 8px;
 		box-sizing: border-box;
-		background: var(--bg-card);
+		background: var(--bg-input);
 		color: var(--text);
 		resize: vertical;
 	}

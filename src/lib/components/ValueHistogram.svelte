@@ -505,7 +505,7 @@
 		padding: 2px 6px;
 		border: 1px solid var(--border);
 		border-radius: var(--radius);
-		background: transparent;
+		background: var(--bg-input);
 		color: var(--text);
 	}
 </style>

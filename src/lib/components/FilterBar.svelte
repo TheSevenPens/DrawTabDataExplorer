@@ -375,7 +375,7 @@
 		min-height: 28px;
 		border: 1px solid var(--border);
 		border-radius: var(--radius);
-		background: transparent;
+		background: var(--bg-input);
 		color: var(--text-muted);
 		cursor: pointer;
 		white-space: nowrap;
@@ -516,7 +516,7 @@
 		font-size: 13px;
 		border: 1px solid var(--border);
 		border-radius: var(--radius);
-		background: transparent;
+		background: var(--bg-input);
 		color: var(--text);
 	}
 	.editor select:focus,
