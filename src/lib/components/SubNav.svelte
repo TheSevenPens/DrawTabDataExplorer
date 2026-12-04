@@ -18,12 +18,19 @@
 
 <style>
 	/* The Nav word list one step down the scale: same brightness-not-chrome
-	   rule for active state, with the accent reserved for the badge. */
+	   rule for active state, with the accent reserved for the badge. It
+	   sits on its own full-bleed band, one step lighter than the Nav's;
+	   directly after the Nav it cancels the Nav's bottom margin to join it. */
 	.sub-nav {
 		display: flex;
 		gap: 20px;
-		margin-bottom: 22px;
+		margin: 0 -24px 22px;
+		padding: 10px 24px 12px;
+		background: var(--chrome-sub-bg);
 		flex-wrap: wrap;
+	}
+	:global(nav) + .sub-nav {
+		margin-top: -22px;
 	}
 	a {
 		padding: 0;
@@ -31,16 +38,16 @@
 		font-weight: 400;
 		letter-spacing: var(--track-tight);
 		text-transform: lowercase;
-		color: var(--text-dim);
+		color: var(--chrome-text-dim);
 		text-decoration: none;
 		background: transparent;
 		transition: color 120ms ease-out;
 	}
 	a:hover {
-		color: var(--text-muted);
+		color: var(--chrome-text-muted);
 	}
 	a.active {
-		color: var(--text);
+		color: var(--chrome-text);
 	}
 	.badge {
 		display: inline-block;

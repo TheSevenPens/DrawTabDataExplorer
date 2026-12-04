@@ -148,7 +148,8 @@
 		font-weight: 600;
 		text-transform: uppercase;
 		letter-spacing: var(--track-wide);
-		margin: -24px -24px 16px -24px;
+		/* 24px bottom cancels the Nav band's -24px top, so they abut. */
+		margin: -24px -24px 24px -24px;
 	}
 
 	.local-data-banner.active {
@@ -258,6 +259,14 @@
 		--pill-col-border: #d0d0d0;
 		--pill-col-hover: #e0e0e0;
 		--separator-color: #d8d8d8;
+		/* Chrome band: Nav on --chrome-bg, the first SubNav row one step
+		   lighter on --chrome-sub-bg. Light ink on dark gray in both themes;
+		   the text tokens are tuned to clear WCAG AA (4.5:1) on both rows. */
+		--chrome-bg: #2e2e2e;
+		--chrome-sub-bg: #424242;
+		--chrome-text: #fff;
+		--chrome-text-muted: #e0e0e0;
+		--chrome-text-dim: #bdbdbd;
 	}
 
 	:global([data-theme='dark']) {
@@ -293,6 +302,12 @@
 		--pill-col-border: #444;
 		--pill-col-hover: #333;
 		--separator-color: #3d3d3d;
+		/* Darker than the #222 ground so the band still reads as one. */
+		--chrome-bg: #0f0f0f;
+		--chrome-sub-bg: #191919;
+		--chrome-text: #fff;
+		--chrome-text-muted: #d6d6d6;
+		--chrome-text-dim: #9e9e9e;
 	}
 
 	:global(*) {
