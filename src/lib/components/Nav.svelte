@@ -120,15 +120,20 @@
 
 <style>
 	/*
-	 * Metro word-list nav: no tab chrome, no rules, no fills. The active
-	 * section is simply the bright word among dim ones — brightness and
-	 * scale carry the state that a tab outline used to.
+	 * Metro word-list nav on a full-bleed dark gray band (--chrome-bg):
+	 * no tab chrome, no rules. The active section is simply the bright
+	 * word among dim ones — brightness and scale carry the state that a
+	 * tab outline used to. The negative margins undo the body's 24px
+	 * padding so the band runs edge to edge; a SubNav directly after it
+	 * joins the band (see SubNav.svelte).
 	 */
 	nav {
 		display: flex;
 		align-items: baseline;
 		justify-content: space-between;
-		margin-bottom: 10px;
+		margin: -24px -24px 22px;
+		padding: 14px 24px 12px;
+		background: var(--chrome-bg);
 		flex-wrap: wrap;
 		gap: 0;
 	}
@@ -146,7 +151,7 @@
 		font-weight: var(--weight-display);
 		letter-spacing: var(--track-display);
 		text-transform: lowercase;
-		color: var(--text-dim);
+		color: var(--chrome-text-dim);
 		text-decoration: none;
 		background: transparent;
 		transition:
@@ -155,14 +160,14 @@
 	}
 
 	a:hover {
-		color: var(--text-muted);
+		color: var(--chrome-text-muted);
 	}
 
 	/* Active = the bright word among dim ones, nothing more. Alternatives
 	   for making it more distinct (weight, accent marker, …) were explored
 	   and deferred — see GitHub issue on nav active-state options. */
 	a.active {
-		color: var(--text);
+		color: var(--chrome-text);
 	}
 
 	.nav-toggles {
@@ -185,13 +190,13 @@
 		border: none;
 		border-radius: var(--radius);
 		background: transparent;
-		color: var(--text-dim);
+		color: var(--chrome-text-dim);
 		cursor: pointer;
 		padding: 0;
 	}
 
 	.settings-btn:hover {
-		color: var(--accent);
+		color: var(--chrome-text);
 	}
 
 	.settings-dropdown {

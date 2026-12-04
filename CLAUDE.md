@@ -293,14 +293,15 @@ root cause in `TabletFamilyDetail`, `SectionedPage`, `CompletionSection`,
 `data-dictionary`, and `api-explorer`/`query-builder`. If you find
 yourself writing a hex, you are probably re-creating one of those bugs.
 
-| Token group       | Tokens                                                                     |
-| ----------------- | -------------------------------------------------------------------------- |
-| Emphasis          | `--accent`, `--accent-hover`, `--accent-contrast`, `--accent-wash`         |
-| Status            | `--good`, `--warning`, `--danger`, `--danger-wash`                         |
-| Type scale        | `--type-display/title/heading/subhead/body/caption/micro`                  |
-| Tracking / weight | `--track-display`, `--track-tight`, `--track-wide`, `--weight-display`     |
-| Shape             | `--radius` (0 — Metro is square)                                           |
-| Ink & surfaces    | `--text`, `--text-muted`, `--text-dim`, `--bg`, `--bg-card`, `--border`, … |
+| Token group       | Tokens                                                                                        |
+| ----------------- | --------------------------------------------------------------------------------------------- |
+| Emphasis          | `--accent`, `--accent-hover`, `--accent-contrast`, `--accent-wash`                            |
+| Status            | `--good`, `--warning`, `--danger`, `--danger-wash`                                            |
+| Type scale        | `--type-display/title/heading/subhead/body/caption/micro`                                     |
+| Tracking / weight | `--track-display`, `--track-tight`, `--track-wide`, `--weight-display`                        |
+| Shape             | `--radius` (0 — Metro is square)                                                              |
+| Ink & surfaces    | `--text`, `--text-muted`, `--text-dim`, `--bg`, `--bg-card`, `--border`, …                    |
+| Nav band          | `--chrome-bg`, `--chrome-sub-bg`, `--chrome-text`, `--chrome-text-muted`, `--chrome-text-dim` |
 
 Rules that follow from the design, in rough order of how often they bite:
 

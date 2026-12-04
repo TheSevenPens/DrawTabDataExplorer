@@ -191,7 +191,9 @@ instead of the browser's default serif fallback.
 
 **Nav** — Top-level navigation as a Zune word list: display-size
 lowercase words, no tab chrome, the active section simply the bright
-word among dim ones. On routes without a SubNav the nav word _is_ the
+word among dim ones. Nav and the SubNav row under it sit on a
+full-bleed dark gray band (`--chrome-bg`, then `--chrome-sub-bg` one
+step lighter) with light ink (`--chrome-text*`) in both themes. On routes without a SubNav the nav word _is_ the
 page title, which is why `EntityExplorer`'s h1 is `.sr-only`. Related
 routes are collapsed under a single parent link via the
 `LinkSpec.altActive` array, which lists additional pathnames that
