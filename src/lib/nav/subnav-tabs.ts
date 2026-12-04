@@ -14,8 +14,8 @@ export function tabletSubNavTabs(opts: { flaggedCount?: number } = {}): SubNavTa
 		{ href: '/tablet-families', label: 'Tablet families' },
 		{ href: '/tablet-analysis', label: 'Analysis' },
 		{ href: '/tablet-inventory', label: 'Inventory' },
-		// Flags are an inbox for Compare Tablets (#373); comparing
-		// itself lives at /compare/tablets, reached from the main nav.
+		// The tablet comparison (#373); flags are its inbox.
+		{ href: '/compare/tablets', label: 'Compare' },
 		{ href: '/tablet-flagged', label: 'Flagged', badge: opts.flaggedCount },
 	];
 }
@@ -38,6 +38,7 @@ export function penSubNavTabs(opts: { flaggedPenCount?: number } = {}): SubNavTa
 		{ href: '/pen-families', label: 'Pen families' },
 		{ href: '/pen-analysis', label: 'Analysis' },
 		{ href: '/pen-inventory', label: 'Inventory' },
+		{ href: '/compare/pens', label: 'Compare' },
 		{ href: '/pen-flagged', label: 'Flagged', badge: opts.flaggedPenCount },
 	];
 }

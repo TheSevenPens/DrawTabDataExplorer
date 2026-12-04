@@ -16,17 +16,25 @@
 		{
 			href: '/tablets',
 			label: 'Tablets',
-			altActive: ['/tablet-families', '/tablet-analysis', '/tablet-inventory', '/tablet-flagged'],
+			altActive: [
+				'/tablet-families',
+				'/tablet-analysis',
+				'/tablet-inventory',
+				'/compare/tablets',
+				'/tablet-flagged',
+			],
 		},
 		{
 			href: '/pens',
 			label: 'Pens',
-			altActive: ['/pen-families', '/pen-analysis', '/pen-inventory', '/pen-flagged'],
+			altActive: [
+				'/pen-families',
+				'/pen-analysis',
+				'/pen-inventory',
+				'/compare/pens',
+				'/pen-flagged',
+			],
 		},
-		// Two compare words, one per kind (they hold separate comparisons).
-		// /compare itself redirects to the tablets comparison.
-		{ href: '/compare/tablets', label: 'Compare Tablets', altActive: ['/compare'] },
-		{ href: '/compare/pens', label: 'Compare Pens' },
 		{ href: '/drivers', label: 'Drivers' },
 		{
 			href: '/reference',

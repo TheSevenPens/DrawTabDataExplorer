@@ -198,13 +198,11 @@ routes are collapsed under a single parent link via the
 should also mark the link as active:
 
 - **Tablets** (`/tablets`) — also active on `/tablet-families`,
-  `/tablet-analysis`, `/tablet-inventory`, `/tablet-flagged` (the bare
-  `/` redirects to `/tablets`)
+  `/tablet-analysis`, `/tablet-inventory`, `/compare/tablets`,
+  `/tablet-flagged` (the bare `/` redirects to `/tablets`, `/compare` to
+  `/compare/tablets`)
 - **Pens** (`/pens`) — also active on `/pen-families`, `/pen-analysis`,
-  `/pen-inventory`, `/pen-flagged`, `/pressure-response`
-- **Compare Tablets** (`/compare/tablets`) — also active on `/compare`
-  (which redirects here)
-- **Compare Pens** (`/compare/pens`)
+  `/pen-inventory`, `/compare/pens`, `/pen-flagged`, `/pressure-response`
 - **Data** (`/reference`) — also active on `/data-dictionary`,
   `/api-explorer`, `/data-quality`, `/pen-compat`, `/wacom-driver-compat`
 
@@ -215,12 +213,12 @@ the alt-units toggle, and the theme toggle.
 that shares a top-level entry. Takes a `tabs: { href, label, badge? }[]`
 prop and highlights the entry whose href matches the current pathname.
 Optional `badge` shows a small count chip next to the label (used for
-the flagged-tablets count on the Tablets ▸ Compare sub-tab).
+the flagged counts on the Tablets ▸ Flagged and Pens ▸ Flagged sub-tabs).
 
 The sub-tab sets per parent:
 
-- **Tablets** (5 tabs): _Tablet models_ / _Tablet families_ / _Analysis_ / _Inventory_ / _Compare_
-- **Pens** (7 tabs): _Pen models_ / _Pen families_ / _Analysis_ / _Inventory_ / _Flagged_ / _Compare_ / _Pressure Response_
+- **Tablets** (6 tabs): _Tablet models_ / _Tablet families_ / _Analysis_ / _Inventory_ / _Compare_ (`/compare/tablets`) / _Flagged_
+- **Pens** (6 tabs): _Pen models_ / _Pen families_ / _Analysis_ / _Inventory_ / _Compare_ (`/compare/pens`) / _Flagged_
 - **Data** (6 tabs): _Reference_ / _Data Dictionary_ / _API Explorer_ / _Data Quality_ / _Pen Compat_ / _Driver Compat_
 
 Tablets / Pens sub-tabs are centralised in

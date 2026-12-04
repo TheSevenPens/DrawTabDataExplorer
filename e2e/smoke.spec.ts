@@ -262,16 +262,22 @@ test.describe('Compare workflow', () => {
 		await expect(page).toHaveURL(/\/compare\/tablets$/);
 	});
 
-	test('the nav has one compare word per kind', async ({ page }) => {
+	test('compare is a sub-tab of Tablets and of Pens', async ({ page }) => {
 		await page.goto('/compare/pens', { waitUntil: 'networkidle' });
 		const nav = page.locator('nav').first();
-		const pens = nav.getByRole('link', { name: 'Compare Pens' });
-		const tablets = nav.getByRole('link', { name: 'Compare Tablets' });
-		await expect(pens).toHaveClass(/active/);
-		await expect(tablets).not.toHaveClass(/active/);
-		await tablets.click();
+		await expect(nav.getByRole('link', { name: /compare/i })).toHaveCount(0);
+		await expect(nav.getByRole('link', { name: 'Pens', exact: true })).toHaveClass(/active/);
+		const subNav = page.locator('.sub-nav');
+		await expect(subNav.getByRole('link', { name: 'Compare' })).toHaveClass(/active/);
+		await expect(subNav.getByRole('link', { name: 'Pen models' })).toBeVisible();
+
+		await page.goto('/tablets', { waitUntil: 'networkidle' });
+		await page.locator('.sub-nav').getByRole('link', { name: 'Compare' }).click();
 		await expect(page).toHaveURL(/\/compare\/tablets$/);
-		await expect(tablets).toHaveClass(/active/);
+		await expect(nav.getByRole('link', { name: 'Tablets', exact: true })).toHaveClass(/active/);
+		await expect(page.locator('.sub-nav').getByRole('link', { name: 'Compare' })).toHaveClass(
+			/active/,
+		);
 	});
 
 	test('search, add and group from the rail', async ({ page }) => {

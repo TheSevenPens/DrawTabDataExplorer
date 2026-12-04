@@ -656,8 +656,8 @@ resolved by the same per-unit rule (`columnRangeValues`).
 
 ## Compare workspace (#373)
 
-`/compare/tablets` and `/compare/pens` (two top-level nav words, "compare
-tablets" and "compare pens"; `/compare` and `/tablet-compare` redirect to
+`/compare/tablets` and `/compare/pens` (the "compare" sub-tab under the
+Tablets and the Pens nav words; `/compare` and `/tablet-compare` redirect to
 tablets, `/pen-compare` to pens) hold **one
 working comparison per kind**, kept in the browser
 ([`src/lib/compare/store.ts`](src/lib/compare/store.ts)). A comparison is
