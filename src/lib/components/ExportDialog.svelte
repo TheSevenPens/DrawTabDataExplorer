@@ -309,7 +309,9 @@
 		background: var(--bg-card);
 		border: 1px solid var(--border);
 		border-radius: var(--radius);
-		width: 360px;
+		/* Wide enough for the five format buttons on one line; on a narrow
+		   screen the row wraps instead of running past the border. */
+		width: 440px;
 		max-width: calc(100vw - 32px);
 		display: flex;
 		flex-direction: column;
@@ -419,11 +421,13 @@
 	/* Format as a button-row */
 	.format-row {
 		display: flex;
+		flex-wrap: wrap;
 		gap: 6px;
 	}
 
 	.format-opt {
-		flex: 1;
+		position: relative;
+		flex: 1 1 auto;
 		justify-content: center;
 		padding: 5px 8px;
 		border: 1px solid var(--border);
@@ -432,23 +436,34 @@
 		font-weight: 600;
 		text-transform: uppercase;
 		letter-spacing: var(--track-wide);
-		background: transparent;
+		background: var(--bg-input);
 		color: var(--text-muted);
 		transition:
 			border-color 0.1s,
 			color 0.1s;
 	}
+	/* Visually hidden, not display:none, so the radios stay reachable by
+	   Tab and arrow keys; the label shows their focus. */
 	.format-opt input {
-		display: none;
+		position: absolute;
+		opacity: 0;
+		width: 1px;
+		height: 1px;
+		pointer-events: none;
 	}
-	.format-opt:hover {
+	.format-opt:focus-within {
+		outline: 2px solid var(--accent);
+		outline-offset: 1px;
+	}
+	.format-opt:not(.selected):hover {
 		border-color: var(--text-dim);
 		color: var(--text);
 	}
+	/* Same selected look as SegmentedControl: a solid inverted block. */
 	.format-opt.selected {
-		border-color: var(--accent);
-		color: var(--accent);
-		background: transparent;
+		border-color: var(--selected-bg);
+		color: var(--selected-text);
+		background: var(--selected-bg);
 	}
 
 	.dialog-footer {

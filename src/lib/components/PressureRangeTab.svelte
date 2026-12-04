@@ -1,5 +1,6 @@
 <script lang="ts">
 	import EmptyState from '$lib/components/EmptyState.svelte';
+	import SegmentedControl from '$lib/components/SegmentedControl.svelte';
 	import EntityLink from '$lib/components/EntityLink.svelte';
 	import PressureRankLanesChart from '$lib/components/PressureRankLanesChart.svelte';
 	import PressureDistributionChart from '$lib/components/PressureDistributionChart.svelte';
@@ -150,6 +151,28 @@
 	// min / median / max and by-unit tables, Distribution by sample the
 	// by-sample table.
 	type View = 'dist' | 'distSample' | 'lanes' | 'unitLanes';
+	const VIEW_OPTIONS: { value: View; label: string; title: string }[] = [
+		{
+			value: 'dist',
+			label: 'Distribution by unit',
+			title: 'A smoothed distribution of the per-unit values, with the median called out',
+		},
+		{
+			value: 'distSample',
+			label: 'Distribution by sample',
+			title: 'A smoothed distribution of every sample, with the median called out',
+		},
+		{
+			value: 'unitLanes',
+			label: 'Readings by unit',
+			title: "Readings with one dot per pen unit: the median of that unit's measurements",
+		},
+		{
+			value: 'lanes',
+			label: 'Readings by sample',
+			title: 'One dot per sample on the shaded rank bands (the 7P Demos ranking-page style)',
+		},
+	];
 	let view = $state<View>('dist');
 
 	let viewWord = $derived(
@@ -266,39 +289,8 @@
 </script>
 
 {#if stats}
-	<div class="view-toggle" role="group" aria-label="View">
-		<button
-			type="button"
-			class:active={view === 'dist'}
-			onclick={() => (view = 'dist')}
-			aria-pressed={view === 'dist'}
-			title="A smoothed distribution of the per-unit values, with the median called out"
-			>Distribution by unit</button
-		>
-		<button
-			type="button"
-			class:active={view === 'distSample'}
-			onclick={() => (view = 'distSample')}
-			aria-pressed={view === 'distSample'}
-			title="A smoothed distribution of every sample, with the median called out"
-			>Distribution by sample</button
-		>
-		<button
-			type="button"
-			class:active={view === 'unitLanes'}
-			onclick={() => (view = 'unitLanes')}
-			aria-pressed={view === 'unitLanes'}
-			title="Readings with one dot per pen unit: the median of that unit's measurements"
-			>Readings by unit</button
-		>
-		<button
-			type="button"
-			class:active={view === 'lanes'}
-			onclick={() => (view = 'lanes')}
-			aria-pressed={view === 'lanes'}
-			title="One dot per sample on the shaded rank bands (the 7P Demos ranking-page style)"
-			>Readings by sample</button
-		>
+	<div class="view-toggle">
+		<SegmentedControl ariaLabel="View" options={VIEW_OPTIONS} bind:value={view} />
 	</div>
 {/if}
 
@@ -502,33 +494,7 @@
 
 <style>
 	.view-toggle {
-		display: inline-flex;
-		gap: 0;
 		margin: 0 0 8px;
-		border: 1px solid var(--border);
-		border-radius: 6px;
-		overflow: hidden;
-	}
-	.view-toggle button {
-		appearance: none;
-		border: none;
-		background: var(--bg-card);
-		color: var(--text-muted);
-		padding: 5px 12px;
-		font-size: 12px;
-		cursor: pointer;
-		border-right: 1px solid var(--border);
-	}
-	.view-toggle button:last-child {
-		border-right: none;
-	}
-	.view-toggle button:hover {
-		color: var(--text);
-	}
-	.view-toggle button.active {
-		background: var(--bg);
-		color: var(--text);
-		font-weight: 600;
 	}
 
 	.table-block {

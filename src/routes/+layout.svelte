@@ -270,6 +270,12 @@
 		--chrome-text: #fff;
 		--chrome-text-muted: #e0e0e0;
 		--chrome-text-dim: #bdbdbd;
+		/* Selected option of a switch (SegmentedControl, export format):
+		   inverted ink, so the picked option is a solid block among white
+		   (--bg-input) options. Neutral, not accent: accent stays scarce.
+		   Light #111 on #fff / dark #fff on #333 both clear AA by far. */
+		--selected-bg: var(--text);
+		--selected-text: var(--bg-input);
 	}
 
 	:global([data-theme='dark']) {
@@ -312,6 +318,9 @@
 		--chrome-text: #fff;
 		--chrome-text-muted: #d6d6d6;
 		--chrome-text-dim: #9e9e9e;
+		/* Re-resolved against the dark --text / --bg-input. */
+		--selected-bg: var(--text);
+		--selected-text: var(--bg-input);
 	}
 
 	:global(*) {
