@@ -25,7 +25,7 @@
 		display: flex;
 		gap: 20px;
 		margin: 0 -24px 22px;
-		padding: 10px 24px 12px;
+		padding: 9px 24px 11px;
 		background: var(--chrome-sub-bg);
 		flex-wrap: wrap;
 	}

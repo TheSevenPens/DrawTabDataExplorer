@@ -132,7 +132,7 @@
 		align-items: baseline;
 		justify-content: space-between;
 		margin: -24px -24px 22px;
-		padding: 14px 24px 12px;
+		padding: 11px 24px 10px;
 		background: var(--chrome-bg);
 		flex-wrap: wrap;
 		gap: 0;
