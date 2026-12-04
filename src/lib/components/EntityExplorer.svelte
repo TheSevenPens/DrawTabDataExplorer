@@ -1,5 +1,6 @@
 <!-- Agent note: list pages use EntityExplorer + queriton executePipeline; data from +page.ts only. -->
 <script lang="ts">
+	import type { FilterPreset } from '$lib/filter-presets.js';
 	import {
 		type Step,
 		type FilterStep as FilterStepType,
@@ -25,11 +26,7 @@
 		type FilterItem,
 		type SortItem,
 	} from '$lib/entity-explorer/view-state.js';
-	import {
-		applyQuickFilters,
-		applyOwnedOnly,
-		applyTextSearch,
-	} from '$lib/entity-explorer/search.js';
+	import { applyQuickFilters, applyTextSearch } from '$lib/entity-explorer/search.js';
 	import { cellText } from '$lib/cell-text.js';
 	import { strippedCandidates } from '$lib/search-match.js';
 	import { migrateFilterValue } from '$lib/filter-value-migrations.js';
@@ -51,7 +48,7 @@
 		quickFilterFields = [],
 		defaultFilterField,
 		alwaysSearchFields = [],
-		ownedOnlyFilter,
+		filterPresets = [],
 		flaggedIds,
 		onToggleFlag,
 		compareAs,
@@ -80,11 +77,9 @@
 		/** Field keys to always include in text search even when not in
 		 * the user's visible columns (e.g. AlternateNames on tablets). */
 		alwaysSearchFields?: string[];
-		/** When provided, renders an "owned only" checkbox in the SearchBar
-		 * that hides rows where the named field's numeric value is 0 or
-		 * empty. Used on /tablets and /pens to scope the list to models
-		 * we own at least one unit of. */
-		ownedOnlyFilter?: { field: string; label: string };
+		/** Ready-made filters offered in the Filters panel ("Quick filters").
+		 * Picking one appends ordinary filter steps — see $lib/filter-presets. */
+		filterPresets?: FilterPreset[];
 		flaggedIds?: Set<string>;
 		onToggleFlag?: (entityId: string) => void;
 		/** Turns on row selection with a Compare action bar (#379): which
@@ -138,7 +133,6 @@
 	let tick = $state(0);
 	let searchText = $state('');
 	let quickFilters: Record<string, string> = $state({});
-	let ownedOnly = $state(false);
 	let showExport = $state(false);
 
 	// SvelteKit reuses this component when query parameters change. Treat an
@@ -157,7 +151,6 @@
 		selectedColumns = getInitialColumns();
 		searchText = '';
 		quickFilters = {};
-		ownedOnly = false;
 		selectedIds = new Set();
 	});
 
@@ -208,14 +201,6 @@
 		let filtered = r.data;
 
 		filtered = applyQuickFilters(filtered, quickFilters, fields);
-
-		// "Owned only" toggle — keep rows whose configured counter field is > 0.
-		if (ownedOnly && ownedOnlyFilter) {
-			filtered = applyOwnedOnly(
-				filtered,
-				fields.find((f) => f.key === ownedOnlyFilter.field),
-			);
-		}
 
 		// Search across visible fields plus any always-search fields the parent
 		// flagged (force-included even when their column is hidden).
@@ -281,6 +266,7 @@
 		{fields}
 		{fieldGroups}
 		{defaultFilterField}
+		{filterPresets}
 		onchange={refresh}
 		steps={allSteps}
 		{entityType}
@@ -288,13 +274,7 @@
 		onload={loadView}
 	>
 		{#snippet filterRowStart()}
-			<SearchBar
-				bind:searchText
-				bind:quickFilters
-				{quickFilterOptions}
-				bind:ownedOnly
-				ownedOnlyLabel={ownedOnlyFilter?.label}
-			/>
+			<SearchBar bind:searchText bind:quickFilters {quickFilterOptions} />
 		{/snippet}
 		{#snippet viewRowEnd()}
 			<span class="results-count">Showing {result.data.length} of {data.length} {entityLabel}</span>

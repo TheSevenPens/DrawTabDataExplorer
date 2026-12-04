@@ -6,6 +6,7 @@
 	import ColumnBar from '$lib/components/ColumnBar.svelte';
 	import SavedViews from '$lib/components/SavedViews.svelte';
 	import { BUILTIN_VIEW_NAME } from '$lib/views.js';
+	import type { FilterPreset } from '$lib/filter-presets.js';
 
 	interface FilterItem {
 		field: string;
@@ -26,6 +27,7 @@
 		fields,
 		fieldGroups,
 		defaultFilterField,
+		filterPresets = [],
 		onchange,
 		steps,
 		entityType,
@@ -40,6 +42,7 @@
 		fields: AnyFieldDisplayDef[];
 		fieldGroups: string[];
 		defaultFilterField?: string;
+		filterPresets?: FilterPreset[];
 		onchange: () => void;
 		steps: Step[];
 		entityType: string;
@@ -78,6 +81,7 @@
 			{fields}
 			{fieldGroups}
 			{defaultFilterField}
+			presets={filterPresets}
 			isOpen={openPanel === 'filter'}
 			{onchange}
 			ontoggle={() => toggle('filter')}

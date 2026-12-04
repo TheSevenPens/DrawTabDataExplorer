@@ -8,6 +8,7 @@
 	import PopoverMenu from '$lib/components/PopoverMenu.svelte';
 	import { fieldOptionLabelForKey } from '$lib/field-option-label.js';
 	import Button from './Button.svelte';
+	import { type FilterPreset, applyFilterPreset, isPresetApplied } from '$lib/filter-presets.js';
 	import {
 		type PipelineSection,
 		setPipelineFieldDragData,
@@ -35,6 +36,7 @@
 		pipelineSection,
 		enableCrossSectionDrag = false,
 		onCrossSectionDrop,
+		presets = [],
 		onchange,
 		ontoggle,
 	}: {
@@ -48,6 +50,8 @@
 		pipelineSection?: PipelineSection;
 		enableCrossSectionDrag?: boolean;
 		onCrossSectionDrop?: (field: string, source: PipelineSection) => void;
+		/** Ready-made filters offered at the top of the panel (see $lib/filter-presets). */
+		presets?: FilterPreset[];
 		onchange: () => void;
 		ontoggle: () => void;
 	} = $props();
@@ -106,6 +110,12 @@
 		filters.push({ field: key, operator: ops[0]?.value ?? '==', value: '' });
 		editingIndex = filters.length - 1;
 		showAddPicker = false;
+		onchange();
+	}
+
+	function addPreset(preset: FilterPreset) {
+		filters = applyFilterPreset(filters, preset);
+		editingIndex = null;
 		onchange();
 	}
 
@@ -223,6 +233,22 @@
 			class:inline-panel={inline}
 			class:cross-drop-target={crossDropTarget}
 		>
+			{#if presets.length > 0}
+				<!-- Each preset just appends ordinary filters (pills below). -->
+				<div class="presets" role="group" aria-label="Quick filters">
+					<span class="presets-label">Quick filters</span>
+					{#each presets as preset (preset.id)}
+						{@const applied = isPresetApplied(filters, preset)}
+						<Button
+							variant="subtle"
+							pressed={applied}
+							disabled={applied}
+							disabledReason="Already in the filters below"
+							onclick={() => addPreset(preset)}>{applied ? '✓ ' : '+ '}{preset.label}</Button
+						>
+					{/each}
+				</div>
+			{/if}
 			<div
 				class="panel-pills"
 				ondragenter={onPanelDragEnter}
@@ -445,6 +471,21 @@
 		outline: 2px dashed var(--accent);
 		outline-offset: 4px;
 		border-radius: var(--radius);
+	}
+
+	.presets {
+		display: flex;
+		align-items: center;
+		flex-wrap: wrap;
+		gap: 4px;
+		margin-bottom: 10px;
+	}
+	.presets-label {
+		font-size: var(--type-micro);
+		text-transform: uppercase;
+		letter-spacing: var(--track-wide);
+		color: var(--text-dim);
+		margin-right: 4px;
 	}
 
 	.panel-pills {

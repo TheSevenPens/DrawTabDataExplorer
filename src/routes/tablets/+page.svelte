@@ -13,6 +13,7 @@
 	import { flaggedTablets, flaggedCount, toggleFlag } from '$lib/flagged-store.js';
 	import { buildPenNameMap } from '$lib/pen-helpers.js';
 	import { tabletSubNavTabs } from '$lib/nav/subnav-tabs.js';
+	import { TABLET_FILTER_PRESETS } from '$lib/filter-presets.js';
 
 	let { data } = $props();
 
@@ -48,7 +49,7 @@
 	defaultFilterField="Brand"
 	quickFilterFields={['Brand', 'ModelType', 'DigitizerSizeCategory']}
 	alwaysSearchFields={['AlternateNames']}
-	ownedOnlyFilter={{ field: 'UnitsInInventory', label: 'In inventory only' }}
+	filterPresets={TABLET_FILTER_PRESETS}
 	flaggedIds={flaggedSet}
 	onToggleFlag={toggleFlag}
 />

@@ -16,6 +16,7 @@
 		toggleFlaggedPenModel,
 	} from '$lib/flagged-store.js';
 	import { penSubNavTabs } from '$lib/nav/subnav-tabs.js';
+	import { PEN_FILTER_PRESETS } from '$lib/filter-presets.js';
 
 	let { data } = $props();
 
@@ -56,7 +57,7 @@
 	{cellLinks}
 	defaultFilterField="PenFamily"
 	quickFilterFields={['Brand']}
-	ownedOnlyFilter={{ field: 'UnitsInInventory', label: 'In inventory only' }}
+	filterPresets={PEN_FILTER_PRESETS}
 	flaggedIds={flaggedSet}
 	onToggleFlag={toggleFlaggedPenModel}
 />
