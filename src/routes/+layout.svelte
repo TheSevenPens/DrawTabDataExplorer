@@ -275,13 +275,16 @@
 		--pill-col-hover: #e0e0e0;
 		--separator-color: #d8d8d8;
 		/* Chrome band: Nav on --chrome-bg, the first SubNav row one step
-		   lighter on --chrome-sub-bg. Light ink on dark gray in both themes;
-		   the text tokens are tuned to clear WCAG AA (4.5:1) on both rows. */
-		--chrome-bg: #2e2e2e;
-		--chrome-sub-bg: #424242;
-		--chrome-text: #fff;
-		--chrome-text-muted: #e0e0e0;
-		--chrome-text-dim: #bdbdbd;
+		   lighter on --chrome-sub-bg. Both sit just a shade darker than the
+		   #efefef ground, so the band reads as part of the page in either
+		   theme rather than a dark slab; the ink follows the theme (dark here,
+		   light in dark mode). Every text token clears WCAG AA (4.5:1) on
+		   both rows: dim #575757 is 5.3:1 on the darker one. */
+		--chrome-bg: #dcdcdc;
+		--chrome-sub-bg: #e5e5e5;
+		--chrome-text: #222;
+		--chrome-text-muted: #333;
+		--chrome-text-dim: #575757;
 		/* Selected option of a switch (SegmentedControl, export format):
 		   inverted ink, so the picked option is a solid block among white
 		   (--bg-input) options. Neutral, not accent: accent stays scarce.
@@ -325,12 +328,12 @@
 		--pill-col-border: #444;
 		--pill-col-hover: #333;
 		--separator-color: #3d3d3d;
-		/* Darker than the #222 ground so the band still reads as one. */
-		--chrome-bg: #0f0f0f;
-		--chrome-sub-bg: #191919;
-		--chrome-text: #fff;
+		/* A shade darker than the #222 ground, same as light mode. */
+		--chrome-bg: #161616;
+		--chrome-sub-bg: #1b1b1b;
+		--chrome-text: #eee;
 		--chrome-text-muted: #d6d6d6;
-		--chrome-text-dim: #9e9e9e;
+		--chrome-text-dim: #a3a3a3;
 		/* Re-resolved against the dark --text / --bg-input. */
 		--selected-bg: var(--text);
 		--selected-text: var(--bg-input);
