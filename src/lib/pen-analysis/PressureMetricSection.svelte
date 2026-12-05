@@ -18,7 +18,6 @@
 
 	let {
 		title,
-		description,
 		bands,
 		axisMax,
 		binSize,
@@ -30,7 +29,6 @@
 	}: {
 		/** Section heading, e.g. "Piaf Distribution". */
 		title: string;
-		description: string;
 		bands: Band[];
 		axisMax: number;
 		binSize: number;
@@ -97,7 +95,6 @@
 </script>
 
 <h2>{title}</h2>
-<p class="description">{description}</p>
 
 {#if rows.length > 0 && bandStats}
 	<ValueHistogram
@@ -156,12 +153,6 @@
 {/if}
 
 <style>
-	.description {
-		font-size: 13px;
-		color: var(--text-dim);
-		margin-bottom: 8px;
-	}
-
 	.stat-tables {
 		display: flex;
 		flex-wrap: wrap;

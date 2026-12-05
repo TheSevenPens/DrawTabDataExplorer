@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { MIN_VARIATION_SAMPLES, rankBy } from '$lib/pen-analysis/ranking.js';
+	import { rankBy } from '$lib/pen-analysis/ranking.js';
 	import { createExportDialogHost } from '$lib/export-dialog-host.svelte.js';
 	import EmptyState from '$lib/components/EmptyState.svelte';
 	import { resolve } from '$app/paths';
@@ -63,7 +63,6 @@
 	let maxMeasurements = $derived(data.maxMeasurements ?? []);
 	let iafResolved = $derived(resolveRangeByUnit('IAF', nonDefectiveSessions, iafMeasurements));
 	let maxResolved = $derived(resolveRangeByUnit('MAX', nonDefectiveSessions, maxMeasurements));
-	let iafMeasuredCount = $derived(iafResolved.filter((r) => r.source === 'measured').length);
 
 	// Distribution sections: one resolved value per unit (the median of that
 	// unit's measured-or-estimated datapoints).
@@ -530,7 +529,6 @@
 				<section class="section">
 					<PressureMetricSection
 						title="IAF Distribution"
-						description={`Initial Activation Force per pen unit — direct measurement where available, otherwise estimated from pressure sessions. Lower is better — a lighter touch means more natural shading and less hand fatigue. ${iafMeasuredCount} of ${iafResolved.length} units measured directly.`}
 						bands={PIAF_BANDS}
 						axisMax={22}
 						binSize={0.5}
@@ -590,12 +588,6 @@
 			{#if activeSection === 'lowest-iaf-variation'}
 				<section class="section">
 					<h2>Lowest IAF Variation</h2>
-					<p class="description">
-						Pen models whose IAF datapoints agree most closely (sample standard deviation, gf) — low
-						variation means consistent activation force across a model's units and sessions. Only
-						rows with at least {MIN_VARIATION_SAMPLES} datapoints are ranked: one or two readings agree
-						by default, which says nothing about consistency.
-					</p>
 					{@render rankTable({
 						rows: lowestPiafVarRows,
 						title: 'Lowest IAF Variation',
@@ -616,11 +608,6 @@
 			{#if activeSection === 'highest-iaf-variation'}
 				<section class="section">
 					<h2>Highest IAF Variation</h2>
-					<p class="description">
-						Pen models whose IAF datapoints are the most spread out (sample standard deviation, gf)
-						— high variation flags inconsistent activation force across a model's units and
-						sessions.
-					</p>
 					{@render rankTable({
 						rows: highestPiafVarRows,
 						title: 'Highest IAF Variation',
@@ -642,7 +629,6 @@
 				<section class="section">
 					<PressureMetricSection
 						title="MAX Distribution"
-						description="Force needed to reach 100% logical pressure across all non-defective measurement sessions. Too low forces the user to push uncomfortably hard; too high reduces dynamic range."
 						bands={PMAX_BANDS}
 						axisMax={1000}
 						binSize={25}
@@ -703,7 +689,6 @@
 				<section class="section">
 					<PressureMetricSection
 						title="Diameter Distribution"
-						description="Barrel diameter across every pen model with a recorded value. Thicker barrels suit a relaxed grip; thinner ones a precise, pencil-like hold."
 						bands={PEN_DIAMETER_BANDS}
 						axisMax={34}
 						binSize={1}
@@ -726,7 +711,6 @@
 				<section class="section">
 					<PressureMetricSection
 						title="Weight Distribution"
-						description="Pen weight across every pen model with a recorded value. Heavier pens feel substantial but can fatigue over long sessions; lighter ones reduce strain."
 						bands={PEN_WEIGHT_BANDS}
 						axisMax={32}
 						binSize={1}
@@ -749,7 +733,6 @@
 				<section class="section">
 					<PressureMetricSection
 						title="Length Distribution"
-						description="Overall length across every pen model with a recorded value. Longer pens balance differently in the hand than shorter, stubbier ones."
 						bands={PEN_LENGTH_BANDS}
 						axisMax={180}
 						binSize={2}
