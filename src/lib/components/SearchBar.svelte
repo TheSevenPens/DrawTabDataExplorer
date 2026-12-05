@@ -38,7 +38,8 @@
 	</div>
 	{#each quickFilterOptions as qf (qf.fieldDef.key)}
 		<select bind:value={quickFilters[qf.fieldDef.key]}>
-			<option value="">All {qf.fieldDef.label}</option>
+			<!-- "Any brand", not "All Brand": the label is a singular field name. -->
+			<option value="">Any {qf.fieldDef.label.toLowerCase()}</option>
 			{#each qf.values as v (v.value)}
 				<option value={v.value}>{v.label}</option>
 			{/each}

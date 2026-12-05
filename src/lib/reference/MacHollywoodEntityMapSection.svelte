@@ -99,7 +99,7 @@
 				<option value="pen">Pens</option>
 			</select>
 			<select bind:value={match} aria-label="Filter by match kind">
-				<option value="">All matches</option>
+				<option value="">Any match</option>
 				{#each MATCH_KINDS as k (k)}
 					<option value={k}>{k}</option>
 				{/each}

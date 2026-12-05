@@ -33,7 +33,7 @@ export interface QuickFilterSpec {
 	field: string;
 	/** Default operator, used by any option that does not override it. */
 	operator: string;
-	/** Label for the empty selection, e.g. "All brands". */
+	/** Label for the empty selection, e.g. "Any brand". */
 	anyLabel: string;
 	/**
 	 * Explicit choices. Omit for an enum field to derive them from its
@@ -96,8 +96,8 @@ const INVENTORY_OPTIONS: QuickFilterOptionSpec[] = [
  */
 export const QUICK_FILTERS: Record<BuilderCollection, QuickFilterSpec[]> = {
 	Tablets: [
-		{ field: 'Brand', operator: '==', anyLabel: 'All brands' },
-		{ field: 'ModelType', operator: '==', anyLabel: 'All types' },
+		{ field: 'Brand', operator: '==', anyLabel: 'Any brand' },
+		{ field: 'ModelType', operator: '==', anyLabel: 'Any type' },
 		{
 			field: 'DigitizerSizeCategory',
 			operator: '==',
@@ -118,8 +118,8 @@ export const QUICK_FILTERS: Record<BuilderCollection, QuickFilterSpec[]> = {
 		},
 	],
 	Pens: [
-		{ field: 'Brand', operator: '==', anyLabel: 'All brands' },
-		{ field: 'PenTech', operator: '==', anyLabel: 'All technologies' },
+		{ field: 'Brand', operator: '==', anyLabel: 'Any brand' },
+		{ field: 'PenTech', operator: '==', anyLabel: 'Any technology' },
 		{
 			field: 'ReleaseYear',
 			operator: '>=',
@@ -128,14 +128,14 @@ export const QUICK_FILTERS: Record<BuilderCollection, QuickFilterSpec[]> = {
 		},
 	],
 	Drivers: [
-		{ field: 'Brand', operator: '==', anyLabel: 'All brands' },
-		{ field: 'OSFamily', operator: '==', anyLabel: 'All platforms' },
+		{ field: 'Brand', operator: '==', anyLabel: 'Any brand' },
+		{ field: 'OSFamily', operator: '==', anyLabel: 'Any platform' },
 	],
 	PressureResponse: [
-		{ field: 'Brand', operator: '==', anyLabel: 'All brands' },
+		{ field: 'Brand', operator: '==', anyLabel: 'Any brand' },
 		{ field: 'IsDefective', operator: '==', anyLabel: 'Any condition' },
 	],
-	PenCompat: [{ field: 'Brand', operator: '==', anyLabel: 'All brands' }],
+	PenCompat: [{ field: 'Brand', operator: '==', anyLabel: 'Any brand' }],
 };
 
 /** Choices for a spec: explicit when given, else the field's enum values. */

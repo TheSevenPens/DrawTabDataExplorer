@@ -164,13 +164,13 @@
 
 <div class="filters">
 	<select bind:value={filterBrand}>
-		<option value="">All Brands</option>
+		<option value="">Any brand</option>
 		{#each brands as b (b)}
 			<option value={b}>{brandName(b)}</option>
 		{/each}
 	</select>
 	<select bind:value={filterType}>
-		<option value="">All Types</option>
+		<option value="">Any type</option>
 		<option value="PENTABLET">Pen Tablet</option>
 		<option value="PENDISPLAY">Pen Display</option>
 		<option value="STANDALONE">Standalone</option>

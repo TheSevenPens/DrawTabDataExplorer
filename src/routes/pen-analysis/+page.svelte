@@ -397,7 +397,7 @@
 				<label class="show-count">
 					Brand
 					<select onchange={(e) => p.onBrandChange(e.currentTarget.value)}>
-						<option value="" selected={p.brand === ''}>All brands</option>
+						<option value="" selected={p.brand === ''}>Any brand</option>
 						{#each p.brands as b (b)}
 							<option value={b} selected={p.brand === b}>{brandName(b)}</option>
 						{/each}

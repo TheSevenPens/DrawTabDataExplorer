@@ -84,13 +84,13 @@
 		<div class="ref-filters">
 			<input type="search" placeholder="Search tablet name…" bind:value={search} />
 			<select bind:value={brand} aria-label="Filter by brand">
-				<option value="">All brands</option>
+				<option value="">Any brand</option>
 				{#each brands as [code, label] (code)}
 					<option value={code}>{label}</option>
 				{/each}
 			</select>
 			<select bind:value={type} aria-label="Filter by type">
-				<option value="">All types</option>
+				<option value="">Any type</option>
 				{#each types as t (t)}
 					<option value={t}>{t}</option>
 				{/each}
