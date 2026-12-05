@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import type { AnyFieldDisplayDef } from '@thesevenpens/queriton';
-import { applyQuickFilters, applyOwnedOnly, applyTextSearch } from './search.js';
+import { applyQuickFilters, applyTextSearch } from './search.js';
 
 const field = (key: string): AnyFieldDisplayDef =>
 	({
@@ -25,15 +25,6 @@ describe('applyQuickFilters', () => {
 	});
 	it('ignores blank-valued filters (returns all)', () => {
 		expect(applyQuickFilters(rows, { Brand: '' }, [field('Brand')])).toHaveLength(3);
-	});
-});
-
-describe('applyOwnedOnly', () => {
-	it('keeps only rows whose counter field is > 0', () => {
-		expect(applyOwnedOnly(rows, field('Units')).map((r) => r.Name)).toEqual(['Pro Pen']);
-	});
-	it('is a no-op when the field is undefined', () => {
-		expect(applyOwnedOnly(rows, undefined)).toHaveLength(3);
 	});
 });
 

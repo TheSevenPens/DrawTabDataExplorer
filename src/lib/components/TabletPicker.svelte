@@ -140,7 +140,7 @@
 		font-size: 13px;
 		border: 1px solid var(--border);
 		border-radius: var(--radius);
-		background: transparent;
+		background: var(--bg-input);
 		color: var(--text);
 		min-width: 0;
 	}
@@ -155,7 +155,7 @@
 		font-size: 13px;
 		border: 1px solid var(--border);
 		border-radius: var(--radius);
-		background: transparent;
+		background: var(--bg-input);
 		color: var(--text);
 		flex-shrink: 0;
 	}

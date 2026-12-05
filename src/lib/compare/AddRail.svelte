@@ -184,7 +184,7 @@
 		font-size: var(--type-body);
 		padding: 7px 9px;
 		border: 1px solid var(--border);
-		background: var(--bg-card);
+		background: var(--bg-input);
 		color: var(--text);
 		border-radius: var(--radius);
 	}

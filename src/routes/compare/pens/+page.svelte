@@ -76,7 +76,9 @@
 	{display}
 	memberHeader={(p) => ({ id: p.EntityId, label: penBrandAndName(p) })}
 	extraTabs={[
-		{ id: 'pressure', label: 'Pressure Response' },
+		// Pressure Response tab hidden for now. To bring it back, restore:
+		// { id: 'pressure', label: 'Pressure Response' },
+		// (the {#if tab === 'pressure'} branch below is kept for that).
 		{ id: 'iaf', label: 'IAF' },
 		{ id: 'max', label: 'MAX' },
 	]}

@@ -909,7 +909,7 @@
 		padding: 6px 8px;
 		border: 1px solid var(--border);
 		border-radius: 6px;
-		background: var(--bg);
+		background: var(--bg-input);
 		color: var(--text);
 		font-size: 14px;
 	}

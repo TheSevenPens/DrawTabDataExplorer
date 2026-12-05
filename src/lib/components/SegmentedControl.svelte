@@ -6,6 +6,8 @@
 	interface Option {
 		value: T;
 		label: string;
+		/** Optional tooltip explaining the option. */
+		title?: string;
 	}
 
 	let {
@@ -33,6 +35,7 @@
 			type="button"
 			class:active={value === opt.value}
 			aria-pressed={value === opt.value}
+			title={opt.title}
 			onclick={() => select(opt.value)}>{opt.label}</button
 		>
 	{/each}
@@ -49,7 +52,7 @@
 	.segmented button {
 		appearance: none;
 		border: none;
-		background: var(--bg-card);
+		background: var(--bg-input);
 		color: var(--text-muted);
 		padding: 2px 10px;
 		font-size: 12px;
@@ -62,13 +65,25 @@
 		border-right: none;
 	}
 
-	.segmented button:hover {
+	.segmented button:not(.active):hover {
 		color: var(--text);
 	}
 
+	/* The selected option is a solid inverted block (see --selected-bg in
+	   +layout.svelte); bold alone was too faint to spot. */
 	.segmented button.active {
-		background: var(--bg);
-		color: var(--text);
+		background: var(--selected-bg);
+		color: var(--selected-text);
 		font-weight: 600;
+	}
+
+	/* Inset so the group's overflow: hidden can't clip it; on the filled
+	   option the ring takes the fill's ink so it stays visible. */
+	.segmented button:focus-visible {
+		outline: 2px solid var(--accent);
+		outline-offset: -3px;
+	}
+	.segmented button.active:focus-visible {
+		outline-color: var(--selected-text);
 	}
 </style>

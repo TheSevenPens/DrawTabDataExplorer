@@ -1,10 +1,12 @@
 <script lang="ts">
+	import type { Snippet } from 'svelte';
 	import { type AnyFieldDisplayDef, type Step } from '@thesevenpens/queriton';
 	import FilterBar from '$lib/components/FilterBar.svelte';
 	import SortBar from '$lib/components/SortBar.svelte';
 	import ColumnBar from '$lib/components/ColumnBar.svelte';
 	import SavedViews from '$lib/components/SavedViews.svelte';
 	import { BUILTIN_VIEW_NAME } from '$lib/views.js';
+	import type { FilterPreset } from '$lib/filter-presets.js';
 
 	interface FilterItem {
 		field: string;
@@ -25,11 +27,14 @@
 		fields,
 		fieldGroups,
 		defaultFilterField,
+		filterPresets = [],
 		onchange,
 		steps,
 		entityType,
 		defaultView,
 		onload,
+		filterRowStart,
+		viewRowEnd,
 	}: {
 		filters: FilterItem[];
 		sorts: SortItem[];
@@ -37,11 +42,16 @@
 		fields: AnyFieldDisplayDef[];
 		fieldGroups: string[];
 		defaultFilterField?: string;
+		filterPresets?: FilterPreset[];
 		onchange: () => void;
 		steps: Step[];
 		entityType: string;
 		defaultView: Step[];
 		onload: (steps: Step[]) => void;
+		/** Row 1 (what's in the result): drawn before the Filters control — the search box and quick filters. */
+		filterRowStart?: Snippet;
+		/** Row 2 (how it's shown): drawn after Views — the result count and Export. */
+		viewRowEnd?: Snippet;
 	} = $props();
 
 	let openPanel: 'filter' | 'sort' | 'columns' | 'views' | null = $state(null);
@@ -59,67 +69,89 @@
 
 <svelte:window onclick={closeAll} />
 
+<!-- Two rows: row 1 narrows what's in the result (search, quick filters,
+     Filters); row 2 controls how it's shown (Sort, Columns, Views) and ends
+     with the count and Export. One wrapper so a click anywhere in either row
+     doesn't close an open panel. -->
 <div class="toolbar" role="none" onclick={(e) => e.stopPropagation()}>
-	<FilterBar
-		bind:filters
-		{fields}
-		{fieldGroups}
-		{defaultFilterField}
-		isOpen={openPanel === 'filter'}
-		{onchange}
-		ontoggle={() => toggle('filter')}
-	/>
+	<div class="toolbar-row filter-row">
+		{@render filterRowStart?.()}
+		<FilterBar
+			bind:filters
+			{fields}
+			{fieldGroups}
+			{defaultFilterField}
+			presets={filterPresets}
+			isOpen={openPanel === 'filter'}
+			{onchange}
+			ontoggle={() => toggle('filter')}
+		/>
+	</div>
 
-	<SortBar
-		bind:sorts
-		{fields}
-		{fieldGroups}
-		isOpen={openPanel === 'sort'}
-		{onchange}
-		ontoggle={() => toggle('sort')}
-	/>
+	<div class="toolbar-row view-row">
+		<SortBar
+			bind:sorts
+			{fields}
+			{fieldGroups}
+			isOpen={openPanel === 'sort'}
+			{onchange}
+			ontoggle={() => toggle('sort')}
+		/>
 
-	<ColumnBar
-		bind:columns
-		{fields}
-		{fieldGroups}
-		isOpen={openPanel === 'columns'}
-		{onchange}
-		ontoggle={() => toggle('columns')}
-	/>
+		<ColumnBar
+			bind:columns
+			{fields}
+			{fieldGroups}
+			isOpen={openPanel === 'columns'}
+			{onchange}
+			ontoggle={() => toggle('columns')}
+		/>
 
-	<!-- Views -->
-	<div class="toolbar-item views-item">
-		<button
-			class="toolbar-btn views-btn"
-			class:open={openPanel === 'views'}
-			onclick={() => toggle('views')}
-		>
-			Views
-		</button>
-		{#if openPanel === 'views'}
-			<div class="panel views-panel">
-				<SavedViews
-					bind:selectedName={selectedViewName}
-					{steps}
-					{entityType}
-					{defaultView}
-					onload={(s) => {
-						onload(s);
-						openPanel = null;
-					}}
-				/>
-			</div>
-		{/if}
+		<!-- Views -->
+		<div class="toolbar-item views-item">
+			<button
+				class="toolbar-btn views-btn"
+				class:open={openPanel === 'views'}
+				onclick={() => toggle('views')}
+			>
+				Views
+			</button>
+			{#if openPanel === 'views'}
+				<div class="panel views-panel">
+					<SavedViews
+						bind:selectedName={selectedViewName}
+						{steps}
+						{entityType}
+						{defaultView}
+						onload={(s) => {
+							onload(s);
+							openPanel = null;
+						}}
+					/>
+				</div>
+			{/if}
+		</div>
+		{@render viewRowEnd?.()}
 	</div>
 </div>
 
 <style>
 	.toolbar {
 		display: flex;
+		flex-direction: column;
+		gap: 8px;
+	}
+
+	.toolbar-row {
+		display: flex;
 		align-items: center;
 		gap: 4px;
 		flex-wrap: wrap;
+	}
+
+	/* The search box and quick filters keep their own spacing from Filters. */
+	.filter-row {
+		gap: 8px;
 	}
 
 	.toolbar-item {
@@ -135,7 +167,7 @@
 		min-height: 28px;
 		border: 1px solid var(--border);
 		border-radius: 4px;
-		background: var(--bg-card);
+		background: var(--bg-input);
 		color: var(--text-muted);
 		cursor: pointer;
 		white-space: nowrap;

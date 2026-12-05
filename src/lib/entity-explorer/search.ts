@@ -24,17 +24,6 @@ export function applyQuickFilters<T>(
 	);
 }
 
-/** Keep rows whose `field` value parses to a number > 0 (the "owned only"
- * toggle, where the field is a counter — "0" / "" / non-numeric read as not
- * owned). A no-op when `field` is undefined. */
-export function applyOwnedOnly<T>(rows: T[], field: AnyFieldDisplayDef | undefined): T[] {
-	if (!field) return rows;
-	return rows.filter((row) => {
-		const n = Number(field.getValue(row));
-		return Number.isFinite(n) && n > 0;
-	});
-}
-
 /**
  * Free-text search over rows. **What you see is what you search:** a row
  * matches when the query appears in the text a column actually draws, and

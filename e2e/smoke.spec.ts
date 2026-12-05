@@ -60,7 +60,7 @@ test('filter links reset list state during same-route navigation and Back', asyn
 	const filteredCount = (await count.textContent())!.trim();
 	await page.getByRole('textbox', { name: 'Search...' }).fill('no-such-tablet-xyz');
 	await expect(count).toContainText('Showing 0 of');
-	await page.getByRole('link', { name: 'Tablet models', exact: true }).click();
+	await page.locator('.sub-nav').getByRole('link', { name: 'Tablets', exact: true }).click();
 	await expect(page).toHaveURL(/\/tablets$/);
 	await expect(page.getByRole('textbox', { name: 'Search...' })).toHaveValue('');
 	const allCount = (await count.textContent())!.trim();
@@ -87,7 +87,7 @@ test('ranked list links restore area ordering and columns through Back', async (
 	expect(areas.length).toBeGreaterThan(1);
 	expect(areas.every((area) => Number.isFinite(area) && area > 0)).toBe(true);
 	expect(areas).toEqual([...areas].sort((a, b) => b - a));
-	await page.getByRole('link', { name: 'Tablet models', exact: true }).click();
+	await page.locator('.sub-nav').getByRole('link', { name: 'Tablets', exact: true }).click();
 	await expect(
 		page.getByRole('columnheader', { name: 'Active Area (cm²)', exact: true }),
 	).toHaveCount(0);
@@ -269,7 +269,7 @@ test.describe('Compare workflow', () => {
 		await expect(nav.getByRole('link', { name: 'Pens', exact: true })).toHaveClass(/active/);
 		const subNav = page.locator('.sub-nav');
 		await expect(subNav.getByRole('link', { name: 'Compare' })).toHaveClass(/active/);
-		await expect(subNav.getByRole('link', { name: 'Pen models' })).toBeVisible();
+		await expect(subNav.getByRole('link', { name: 'Pens', exact: true })).toBeVisible();
 
 		await page.goto('/tablets', { waitUntil: 'networkidle' });
 		await page.locator('.sub-nav').getByRole('link', { name: 'Compare' }).click();
@@ -627,17 +627,16 @@ test.describe('API Explorer runs queries in a stoppable worker', () => {
 	});
 });
 
-test.describe('Tablet inventory timeline (#80)', () => {
-	test('lists every unit by order date, undated ones included', async ({ page }) => {
+// The Timeline view (#80) was removed; Units is the only view, and an old
+// #timeline link still lands on it.
+test.describe('Tablet inventory', () => {
+	test('shows the units table with no view switcher, even from an old #timeline link', async ({
+		page,
+	}) => {
 		const errors = await watchConsoleErrors(page);
-		await page.goto('/tablet-inventory', { waitUntil: 'networkidle' });
-		const units = await page.locator('table tbody tr').count();
-		await page.getByRole('tab', { name: /timeline/i }).click();
-		await expect(page).toHaveURL(/#timeline$/);
-		await expect(page.locator('.timeline .unit').first()).toBeVisible();
-		// Nothing is dropped: dated plus "Order date unknown" = the Units tab.
-		await expect(page.locator('.timeline .unit')).toHaveCount(units);
-		await expect(page.locator('.timeline h2').first()).toHaveText(/^\d{4}/);
+		await page.goto('/tablet-inventory#timeline', { waitUntil: 'networkidle' });
+		await expect(page.locator('table tbody tr').first()).toBeVisible();
+		await expect(page.getByRole('tab', { name: /timeline/i })).toHaveCount(0);
 		expect(errors).toEqual([]);
 	});
 });

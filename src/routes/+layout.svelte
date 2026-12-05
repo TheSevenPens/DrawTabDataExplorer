@@ -240,6 +240,9 @@
 		--danger-wash: #f9e8e6;
 		--bg: #efefef;
 		--bg-card: #fafafa;
+		/* Form fields and outlined toolbar buttons: white so they stand off
+		   the gray ground instead of taking it on. */
+		--bg-input: #fff;
 		--text: #111;
 		--text-muted: #5c5c5c;
 		--text-dim: #868686;
@@ -267,6 +270,12 @@
 		--chrome-text: #fff;
 		--chrome-text-muted: #e0e0e0;
 		--chrome-text-dim: #bdbdbd;
+		/* Selected option of a switch (SegmentedControl, export format):
+		   inverted ink, so the picked option is a solid block among white
+		   (--bg-input) options. Neutral, not accent: accent stays scarce.
+		   Light #111 on #fff / dark #fff on #333 both clear AA by far. */
+		--selected-bg: var(--text);
+		--selected-text: var(--bg-input);
 	}
 
 	:global([data-theme='dark']) {
@@ -283,6 +292,7 @@
 		--danger-wash: #3a2320;
 		--bg: #222222;
 		--bg-card: #2b2b2b;
+		--bg-input: #333333;
 		--text: #fff;
 		--text-muted: #9a9a9a;
 		--text-dim: #6c6c6c;
@@ -308,6 +318,9 @@
 		--chrome-text: #fff;
 		--chrome-text-muted: #d6d6d6;
 		--chrome-text-dim: #9e9e9e;
+		/* Re-resolved against the dark --text / --bg-input. */
+		--selected-bg: var(--text);
+		--selected-text: var(--bg-input);
 	}
 
 	:global(*) {
@@ -315,6 +328,13 @@
 		margin: 0;
 		padding: 0;
 		font-family: inherit;
+	}
+
+	/* Default ground for form fields no component styles. :where() keeps
+	   it at zero specificity so any component rule still wins. */
+	:global(:where(input:not([type='checkbox'], [type='radio'], [type='range']), select, textarea)) {
+		background-color: var(--bg-input);
+		color: var(--text);
 	}
 
 	:global(body) {
@@ -367,7 +387,7 @@
 		font-size: 13px;
 		border: 1px solid var(--border);
 		border-radius: 4px;
-		background: var(--bg-card);
+		background: var(--bg-input);
 		color: var(--text);
 	}
 
@@ -421,7 +441,7 @@
 		font-size: var(--type-caption);
 		border: 1px solid var(--border);
 		border-radius: var(--radius);
-		background: var(--bg-card);
+		background: var(--bg-input);
 		color: var(--text);
 	}
 	:global(.ref-filters input) {

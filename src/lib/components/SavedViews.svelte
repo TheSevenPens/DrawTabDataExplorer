@@ -177,7 +177,7 @@
 		border: 1px solid var(--border);
 		border-radius: var(--radius);
 		min-width: 180px;
-		background: transparent;
+		background: var(--bg-input);
 		color: var(--text);
 	}
 
@@ -186,7 +186,7 @@
 		font-size: 13px;
 		border: 1px solid var(--border);
 		border-radius: var(--radius);
-		background: transparent;
+		background: var(--bg-input);
 		color: var(--text);
 		width: 160px;
 	}
