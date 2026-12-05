@@ -14,7 +14,6 @@
 
 	let {
 		title,
-		description,
 		histogramTitle,
 		tablets,
 		values,
@@ -27,7 +26,6 @@
 		headless = false,
 	}: {
 		title: string;
-		description: string;
 		histogramTitle: string;
 		tablets: Tablet[];
 		values: number[];
@@ -55,7 +53,6 @@
 		</select>
 	</label>
 </div>
-<p class="description">{description}</p>
 {#if values.length > 0}
 	<ValueHistogram
 		title={histogramTitle}

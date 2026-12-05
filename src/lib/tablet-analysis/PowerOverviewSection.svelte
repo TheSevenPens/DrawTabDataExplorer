@@ -13,8 +13,6 @@
 		penDisplayCount,
 		penTabletSources,
 		penDisplaySources,
-		standaloneWithPower,
-		standaloneCount,
 		onExport,
 	}: {
 		coverage: PowerCoverageRow[];
@@ -22,8 +20,6 @@
 		penDisplayCount: number;
 		penTabletSources: Row[];
 		penDisplaySources: Row[];
-		standaloneWithPower: number;
-		standaloneCount: number;
 		onExport: () => void;
 	} = $props();
 
@@ -33,17 +29,6 @@
 </script>
 
 <h2>Power Overview</h2>
-<p class="description">
-	Power specs as the manufacturer states them. Two kinds of number are kept apart throughout: the
-	<strong>input rating</strong> is what the tablet's power input accepts (e.g. 19 V 3.42 A, a 65 W
-	ceiling the supply must meet), while <strong>consumption</strong> is what the tablet actually draws.
-	A tablet's rating is usually well above its draw, so the two are never compared as one number.
-</p>
-<p class="description">
-	Coverage is partial: a blank below means the spec wasn't published or hasn't been recorded, not
-	zero. Standalones are left out of the Power sections ({standaloneWithPower} of {standaloneCount}
-	record any power data).
-</p>
 
 <AnalysisExportRow onclick={onExport} />
 <table class="rank-table">
@@ -68,10 +53,6 @@
 </table>
 
 <SectionHeader title="Input source" />
-<p class="description">
-	How the tablet's main input is powered: from its own power adapter, from the computer's USB-C
-	Power Delivery port, or from a plain USB port.
-</p>
 <div class="source-tables">
 	<div>
 		<h3>Pen tablets ({penTabletCount})</h3>

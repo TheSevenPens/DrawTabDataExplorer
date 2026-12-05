@@ -190,8 +190,6 @@
 		return { ...cfg, rows, brands: rankBrands(rows, brandName) };
 	}
 
-	const DISPLAYS_NOTE = 'Pen displays and standalones';
-
 	/** Active-area diagonal in the current unit, or null. */
 	function diagonalInUnit(t: Tablet): number | null {
 		const d = getDiagonal(t.Digitizer?.Dimensions);
@@ -207,8 +205,6 @@
 		'power-display-consumption': ranked(powerPenDisplays, maxConsumptionWatts, {
 			id: 'power-display-consumption',
 			title: 'Max Consumption',
-			description:
-				'Pen displays ranked by stated maximum power consumption: what the display draws at full brightness, as the manufacturer states it. This is draw, not the input rating.',
 			emptyText: 'No pen displays with a recorded maximum consumption.',
 			valueLabel: 'Max Consumption',
 			unit: 'W',
@@ -217,7 +213,6 @@
 		'power-display-standby': ranked(powerPenDisplays, standbyWatts, {
 			id: 'power-display-standby',
 			title: 'Standby Power',
-			description: 'Pen displays ranked by stated standby power. Lower is better.',
 			emptyText: 'No pen displays with a recorded standby power.',
 			valueLabel: 'Standby',
 			unit: 'W',
@@ -226,8 +221,6 @@
 		'power-display-input': ranked(powerPenDisplays, ratedInputWatts, {
 			id: 'power-display-input',
 			title: 'Rated Input',
-			description:
-				'Pen displays ranked by rated input power: the stated input watts, or input voltage × input current. This is what the power input accepts, a ceiling the supply must meet, not what the display draws. Displays with a voltage but no current have no rating and are not ranked.',
 			emptyText: 'No pen displays with a recorded input voltage and current.',
 			valueLabel: 'Rated Input',
 			unit: 'W',
@@ -236,8 +229,6 @@
 		'power-tablet-consumption': ranked(penTablets, consumptionWatts, {
 			id: 'power-tablet-consumption',
 			title: 'Consumption',
-			description:
-				'Pen tablets ranked by stated typical power consumption. This is draw, not the input rating.',
 			emptyText: 'No pen tablets with a recorded consumption.',
 			valueLabel: 'Consumption',
 			unit: 'W',
@@ -246,8 +237,6 @@
 		'power-tablet-input': ranked(penTablets, ratedInputWatts, {
 			id: 'power-tablet-input',
 			title: 'Rated Input',
-			description:
-				'Pen tablets ranked by rated input power: input voltage × input current. This is what the input accepts, not what the tablet draws.',
 			emptyText: 'No pen tablets with a recorded input voltage and current.',
 			valueLabel: 'Rated Input',
 			unit: 'W',
@@ -256,7 +245,6 @@
 	});
 
 	let powerCoverageRows = $derived(powerCoverage(penTablets, powerPenDisplays));
-	let standalones = $derived(allTablets.filter((t) => t.Model.Type === 'STANDALONE'));
 
 	function exportPowerCoverage() {
 		openExport(
@@ -278,8 +266,6 @@
 		'digitizer-density': ranked(allTablets, digitizerDensity, {
 			id: 'digitizer-density',
 			title: 'Digitizer Density',
-			description:
-				'Tablets ranked by digitizer density (lines per mm). Higher density gives finer positional resolution under the pen tip.',
 			emptyText: 'No tablets with a recorded digitizer density.',
 			valueLabel: 'Density',
 			unit: 'LPmm',
@@ -288,8 +274,6 @@
 		'digitizer-report-rate': ranked(allTablets, configNumber('digitizer-report-rate'), {
 			id: 'digitizer-report-rate',
 			title: 'Report Rate',
-			description:
-				'Tablets ranked by report rate: how many pen positions per second the digitizer sends. A higher rate tracks fast strokes more smoothly.',
 			emptyText: 'No tablets with a recorded report rate.',
 			types: TABLET_TYPE_OPTIONS,
 			valueLabel: 'Report Rate',
@@ -299,7 +283,6 @@
 		'display-brightness': ranked(penDisplays, configNumber('display-brightness'), {
 			id: 'display-brightness',
 			title: 'Brightness',
-			description: `${DISPLAYS_NOTE} ranked by rated panel brightness.`,
 			emptyText: 'No pen displays with a recorded brightness.',
 			types: DISPLAY_TYPE_OPTIONS,
 			valueLabel: 'Brightness',
@@ -309,7 +292,6 @@
 		'display-contrast': ranked(penDisplays, configNumber('display-contrast'), {
 			id: 'display-contrast',
 			title: 'Contrast',
-			description: `${DISPLAYS_NOTE} ranked by rated contrast ratio. OLED panels rated 100,000:1 fill the top of the Highest list.`,
 			emptyText: 'No pen displays with a recorded contrast ratio.',
 			types: DISPLAY_TYPE_OPTIONS,
 			valueLabel: 'Contrast',
@@ -319,7 +301,6 @@
 		'display-refresh-rate': ranked(penDisplays, configNumber('display-refresh-rate'), {
 			id: 'display-refresh-rate',
 			title: 'Refresh Rate',
-			description: `${DISPLAYS_NOTE} ranked by panel refresh rate.`,
 			emptyText: 'No pen displays with a recorded refresh rate.',
 			types: DISPLAY_TYPE_OPTIONS,
 			valueLabel: 'Refresh Rate',
@@ -329,7 +310,6 @@
 		'display-response-time': ranked(penDisplays, configNumber('display-response-time'), {
 			id: 'display-response-time',
 			title: 'Response Time',
-			description: `${DISPLAYS_NOTE} ranked by rated panel response time. Lower is faster, so the best panels are on the Lowest tab.`,
 			emptyText: 'No pen displays with a recorded response time.',
 			types: DISPLAY_TYPE_OPTIONS,
 			valueLabel: 'Response Time',
@@ -339,7 +319,6 @@
 		'display-bit-depth': ranked(penDisplays, configNumber('display-bit-depth'), {
 			id: 'display-bit-depth',
 			title: 'Bit Depth',
-			description: `${DISPLAYS_NOTE} ranked by native panel bit depth per colour channel (before any FRC dithering).`,
 			emptyText: 'No pen displays with a recorded bit depth.',
 			types: DISPLAY_TYPE_OPTIONS,
 			valueLabel: 'Bit Depth',
@@ -349,8 +328,6 @@
 		'display-pixel-density': ranked(penDisplays, displayPpi, {
 			id: 'display-pixel-density',
 			title: 'Pixel Density',
-			description:
-				'Pen displays and standalones ranked by pixel density: horizontal resolution over active-area width, in pixels per inch. Higher density gives sharper lines and text at the same viewing distance.',
 			emptyText: 'No pen displays with a recorded resolution and active-area width.',
 			types: DISPLAY_TYPE_OPTIONS,
 			valueLabel: 'Pixel Density',
@@ -363,8 +340,6 @@
 			lowLabel: 'Smallest',
 			highLabel: 'Largest',
 			filenameBase: 'analysis-pen-tablet-diagonal',
-			description:
-				'Pen tablets ranked by active-area diagonal, across every pen tablet with recorded dimensions.',
 			emptyText: 'No pen tablets with recorded active-area dimensions.',
 			valueLabel: 'Diagonal',
 			unit: isMetric ? 'cm' : 'in',
@@ -382,8 +357,6 @@
 				lowLabel: 'Smallest',
 				highLabel: 'Largest',
 				filenameBase: 'analysis-pen-display-diagonal',
-				description:
-					'Pen displays ranked by active-area diagonal, across every pen display with recorded dimensions. Standalone tablets are excluded, though the chart includes them.',
 				emptyText: 'No pen displays with recorded active-area dimensions.',
 				valueLabel: 'Diagonal',
 				unit: isMetric ? 'cm' : 'in',
@@ -590,7 +563,6 @@
 				<section class="section">
 					<AspectRatioCategorySection
 						title="Pen Tablets — by Category ({penTablets.length})"
-						description="Buckets each tablet’s digitizer aspect ratio into a popular ratio (16:9, 16:10, 3:2, 4:3, 5:4, 1:1) at one of three closeness tiers (EXACT ≤ 0.005, VERYCLOSE ≤ 0.02, CLOSE ≤ 0.05), or OTHER."
 						rows={ptARCat}
 						onExport={() => {
 							const total = ptARCat.reduce((s, r) => s + r.count, 0);
@@ -623,7 +595,6 @@
 				<section class="section">
 					<AspectRatioCategorySection
 						title="Pen Displays & Standalones — by Category ({penDisplays.length})"
-						description="Buckets each pen display’s (or standalone’s) aspect ratio into a popular ratio at one of three closeness tiers, or OTHER."
 						rows={pdARCat}
 						onExport={() => {
 							const total = pdARCat.reduce((s, r) => s + r.count, 0);
@@ -717,8 +688,6 @@
 						penDisplayCount={powerPenDisplays.length}
 						penTabletSources={inputSourceRows(penTablets)}
 						penDisplaySources={inputSourceRows(powerPenDisplays)}
-						standaloneWithPower={standalones.filter((t) => t.Power != null).length}
-						standaloneCount={standalones.length}
 						onExport={exportPowerCoverage}
 					/>
 				</section>
@@ -735,7 +704,6 @@
 							<TabletDiagonalSection
 								headless
 								title="Pen Tablet diagonal"
-								description="Distribution of pen-tablet active-area diagonals. Use the overlay control to project paper-size markers onto the chart."
 								histogramTitle="Pen tablet active area diagonal"
 								tablets={ptSizesTablets}
 								values={ptSizesValues}
@@ -762,7 +730,6 @@
 							<TabletDiagonalSection
 								headless
 								title="Pen Display diagonal"
-								description="Distribution of pen-display (and standalone) active-area diagonals. Use the overlay control to project paper-size markers onto the chart."
 								histogramTitle="Pen display active area diagonal"
 								tablets={pdSizesTablets}
 								values={pdSizesValues}

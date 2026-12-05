@@ -6,12 +6,10 @@
 
 	let {
 		title,
-		description,
 		rows,
 		onExport,
 	}: {
 		title: string;
-		description?: string;
 		rows: Row[];
 		onExport: () => void;
 	} = $props();
@@ -20,9 +18,6 @@
 </script>
 
 <h2>{title}</h2>
-{#if description}
-	<p class="description">{description}</p>
-{/if}
 <AnalysisExportRow disabled={rows.length === 0} onclick={onExport} />
 <table class="stat-table">
 	<thead><tr><th>Category</th><th>Count</th><th></th></tr></thead>
