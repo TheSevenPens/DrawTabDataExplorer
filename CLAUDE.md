@@ -675,12 +675,14 @@ one column per ref on load (`parseComparison`). Everything that changes a compar
   largest range by _stored_ value, ISO-date range, distinct values, "n of m
   recorded"). Blanks never count as a difference.
 - **The left rail is the column list.** An **add** button opens the add
-  picker (search + flagged inbox, `ComparePicker` around `AddRail`); each
+  picker (`ComparePicker` around `AddRail`): every model, family and (pens)
+  unit listed up front, families first, narrowed by the search box
+  (`filterCandidates`, `compileSearch`) and an Any / Flagged dropdown; each
   column is a card with ✕ and a drag handle (↑ / ↓ from the keyboard) that
   reorders it (`moveColumn`, `model.ts`). Rail order is column order
   everywhere — matrix, colours, charts.
-- **Flags are an inbox, not a precondition.** The add picker lists flagged
-  items as candidates; nothing requires flagging. Tablet families are
+- **Flags are an inbox, not a precondition.** The add picker's Flagged
+  view lists them (with "+ add all" and "clear all flags"); nothing requires flagging. Tablet families are
   flaggable (`flaggedTabletFamilies`); the tablet flag cap is gone.
 - **A ref appears at most once.** The same pen, family or unit can't be in
   two columns: "+ add" on something present is a no-op (the picker shows

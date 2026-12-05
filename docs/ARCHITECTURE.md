@@ -292,7 +292,7 @@ See [CLAUDE.md](../CLAUDE.md) § Compare workspace for the model. Files:
   inventory lists (`flaggedIds` + `onToggleFlag`), and each of those lists
   has a "Flagged" toggle (`rowToggles`, `$lib/entity-explorer/row-toggles.ts`;
   `?show=flagged` turns it on from a link). The old `/tablet-flagged` and
-  `/pen-flagged` pages redirect there. "Clear all flags" is in the add picker.
+  `/pen-flagged` pages redirect there. "Clear all flags" is in the add picker's Flagged view.
 
 ## Shared modules
 

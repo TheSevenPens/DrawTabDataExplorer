@@ -1,5 +1,5 @@
 /**
- * What the Compare add rail can offer (#373): models, families and, for pens,
+ * What the Compare add picker can offer (#373): models, families and, for pens,
  * inventory units — searched the same way the pickers search (compileSearch:
  * the drawn label plus separator-insensitive IDs), and annotated with where
  * each one already sits in the comparison.
@@ -25,24 +25,33 @@ export interface Candidate {
 
 const KIND_ORDER: Record<MemberRef['type'], number> = { family: 0, model: 1, unit: 2 };
 
+/** Families first, then models, then units; alphabetical within each. */
+export function sortCandidates(candidates: readonly Candidate[]): Candidate[] {
+	return [...candidates].sort(
+		(a, b) =>
+			KIND_ORDER[a.ref.type] - KIND_ORDER[b.ref.type] ||
+			a.label.localeCompare(b.label, undefined, { numeric: true }),
+	);
+}
+
 /**
- * Candidates matching `query`, families first. An empty query returns none —
- * the rail shows the flagged inbox instead of the whole catalog.
+ * The picker's list: every candidate, narrowed by `query` (compileSearch —
+ * the drawn label plus separator-insensitive ids) and, when `only` is given,
+ * to the candidates whose refKey it holds (the flagged view). An empty query
+ * keeps everything; order is the input's (sort once with sortCandidates).
  */
-export function searchCandidates(
+export function filterCandidates(
 	candidates: readonly Candidate[],
 	query: string,
-	limit = 40,
+	only?: ReadonlySet<string>,
 ): Candidate[] {
 	const search = compileSearch(query);
-	if (!search) return [];
-	return candidates
-		.filter((c) => {
-			const all = [c.label, c.detail ?? '', ...c.searchTexts];
-			return search.exact(all.join(' ')) || all.some((t) => t && search.stripped(t));
-		})
-		.sort((a, b) => KIND_ORDER[a.ref.type] - KIND_ORDER[b.ref.type])
-		.slice(0, limit);
+	return candidates.filter((c) => {
+		if (only && !only.has(refKey(c.ref))) return false;
+		if (!search) return true;
+		const all = [c.label, c.detail ?? '', ...c.searchTexts];
+		return search.exact(all.join(' ')) || all.some((t) => t && search.stripped(t));
+	});
 }
 
 /**

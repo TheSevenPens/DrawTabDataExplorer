@@ -1,7 +1,7 @@
 <script lang="ts">
-	// The Compare "add" picker: a dialog around the search + flagged inbox
+	// The Compare "add" picker: a dialog around the searchable list of everything
 	// (AddRail, embedded). Picking something adds it and closes the dialog;
-	// "+ add all" on the flagged inbox does the same for every flag.
+	// "+ add all" in the Flagged view does the same for every flag.
 	import type { ComponentProps } from 'svelte';
 	import { modalBehavior } from '$lib/modal-behavior.js';
 	import AddRail from './AddRail.svelte';

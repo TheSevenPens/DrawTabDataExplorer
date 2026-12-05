@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { presenceOf, searchCandidates, type Candidate } from './candidates';
+import { filterCandidates, presenceOf, sortCandidates, type Candidate } from './candidates';
+import { refKey } from './model';
 
 const cands: Candidate[] = [
 	{
@@ -26,18 +27,35 @@ const cands: Candidate[] = [
 	},
 ];
 
-describe('searchCandidates', () => {
-	it('matches labels and ids, separator-insensitively, families first', () => {
-		expect(searchCandidates(cands, 'intuos pro 2017').map((c) => c.ref.type)).toEqual([
-			'family',
-			'model',
+describe('filterCandidates', () => {
+	const sorted = sortCandidates(cands);
+	const names = (cs: Candidate[]) => cs.map((c) => c.detail ?? c.ref.type);
+
+	it('sorts families first, then models alphabetically', () => {
+		expect(names(sorted)).toEqual(['family', 'PTH-660', 'CTL-4100']);
+		expect(sorted.map((c) => c.label)).toEqual([
+			'Wacom Intuos Pro 2017 tablet series',
+			'Wacom Intuos Pro 2017 Medium',
+			'Wacom Intuos S',
 		]);
-		expect(searchCandidates(cands, 'pth660').map((c) => c.detail)).toEqual(['PTH-660']);
-		expect(searchCandidates(cands, 'ctl4100').map((c) => c.detail)).toEqual(['CTL-4100']);
 	});
 
-	it('an empty query offers nothing (the rail shows flagged items instead)', () => {
-		expect(searchCandidates(cands, '   ')).toEqual([]);
+	it('an empty query lists everything', () => {
+		expect(filterCandidates(sorted, '   ')).toHaveLength(3);
+	});
+
+	it('matches labels and ids, separator-insensitively, keeping the order', () => {
+		expect(names(filterCandidates(sorted, 'intuos pro 2017'))).toEqual(['family', 'PTH-660']);
+		expect(names(filterCandidates(sorted, 'pth660'))).toEqual(['PTH-660']);
+		expect(names(filterCandidates(sorted, 'ctl4100'))).toEqual(['CTL-4100']);
+	});
+
+	it('narrows to the given keys (the flagged view), with or without a query', () => {
+		const only = new Set([refKey(cands[0].ref), refKey(cands[1].ref)]);
+		expect(names(filterCandidates(sorted, '', only))).toEqual(['family', 'PTH-660']);
+		expect(names(filterCandidates(sorted, 'pth', only))).toEqual(['PTH-660']);
+		expect(filterCandidates(sorted, 'ctl', only)).toEqual([]);
+		expect(filterCandidates(sorted, '', new Set())).toEqual([]);
 	});
 });
 

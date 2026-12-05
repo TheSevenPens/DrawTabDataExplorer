@@ -263,11 +263,13 @@ test.describe('Compare workflow', () => {
 			timeout: 5_000,
 		});
 
-		// Flags are the compare inbox (#373): the add picker lists it, "+ add all"
-		// turns it into a column.
+		// Flags are the compare inbox (#373): the add picker's Flagged view lists
+		// them, "+ add all" turns them into columns.
 		await page.goto('/compare/tablets', { waitUntil: 'networkidle' });
 		await openPicker(page);
-		await expect(page.locator('.rail')).toContainText(/flagged · 1/i);
+		await page.locator('.rail select').selectOption('flagged');
+		await expect(page.locator('.rail .result-count')).toHaveText(/^1 item/);
+		await expect(page.getByRole('button', { name: 'clear all flags' })).toBeVisible();
 		await page.getByRole('button', { name: '+ add all' }).click();
 		await expect(page.locator('.count')).toContainText('1 of 8 columns');
 		await expect(page.locator('.col-head')).toHaveCount(1);
@@ -317,6 +319,16 @@ test.describe('Compare workflow', () => {
 	test('search and add from the add picker, one item per column', async ({ page }) => {
 		await page.goto('/compare/tablets', { waitUntil: 'networkidle' });
 		await openPicker(page);
+		// Everything is listed up front, families first; search narrows it.
+		const rows = page.locator('.rail li.res');
+		expect(await rows.count()).toBeGreaterThan(100);
+		await expect(rows.first().locator('.kind')).toContainText(/family/i);
+		// Arrow keys go from the search box into the list.
+		await expect(page.locator('.rail input[type="search"]')).toBeFocused();
+		await page.keyboard.press('ArrowDown');
+		await expect(page.locator('.rail li.res button.add').first()).toBeFocused();
+		await page.keyboard.press('ArrowUp');
+		await expect(page.locator('.rail input[type="search"]')).toBeFocused();
 		await page.locator('.rail input[type="search"]').fill('ctl4100');
 		await page.getByRole('button', { name: 'Add Wacom Intuos Small as its own column' }).click();
 		// Picking closes the picker and leaves a card in the rail.
