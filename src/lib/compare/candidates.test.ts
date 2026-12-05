@@ -14,6 +14,7 @@ const cands: Candidate[] = [
 	{
 		ref: { type: 'model', id: 'wacom.tablet.pth660' },
 		brand: 'WACOM',
+		releases: ['2017'],
 		kindLabel: 'tablet',
 		label: 'Wacom Intuos Pro 2017 Medium',
 		detail: 'PTH-660',
@@ -23,6 +24,7 @@ const cands: Candidate[] = [
 	{
 		ref: { type: 'family', id: 'wacom.tabletfamily.wacom_intuospro_2017' },
 		brand: 'WACOM',
+		releases: ['2017', '2017-03'],
 		kindLabel: 'family · 3 tablets',
 		label: 'Wacom Intuos Pro 2017 tablet series',
 		searchTexts: [],
@@ -30,6 +32,7 @@ const cands: Candidate[] = [
 	{
 		ref: { type: 'model', id: 'wacom.tablet.ctl4100' },
 		brand: 'WACOM',
+		releases: ['2018-10'],
 		kindLabel: 'tablet',
 		label: 'Wacom Intuos S',
 		detail: 'CTL-4100',
@@ -41,6 +44,7 @@ const cands: Candidate[] = [
 const huion: Candidate = {
 	ref: { type: 'model', id: 'huion.tablet.h610pro' },
 	brand: 'HUION',
+	releases: [],
 	kindLabel: 'pen tablet',
 	label: 'Huion H610 Pro',
 	modelId: 'huion.tablet.h610pro',
@@ -93,6 +97,14 @@ describe('picker filters and selection', () => {
 			),
 		).toEqual(['PTH-660', 'CTL-4100']);
 		expect(filterCandidates(all, 'intuos', { brand: 'HUION' })).toEqual([]);
+	});
+
+	it('filters by release, leaving out items with no date', () => {
+		expect(filterCandidates(all, '', { since: '2018-01-01' }).map((c) => c.detail)).toEqual([
+			'CTL-4100',
+		]);
+		expect(filterCandidates(all, '', { since: '2017-06-01' })).toHaveLength(3);
+		expect(filterCandidates(all, '', { since: '2019-01-01' })).toEqual([]);
 	});
 
 	it('lists each brand present once, by display name', () => {

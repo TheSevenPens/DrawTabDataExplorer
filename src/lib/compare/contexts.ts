@@ -44,20 +44,25 @@ function groupBy<T>(items: readonly T[], key: (t: T) => string): Map<string, T[]
 	return out;
 }
 
-function familyCandidates(
+function familyCandidates<T>(
 	families: readonly (TabletFamily | PenFamily)[],
-	members: Map<string, unknown[]>,
+	members: Map<string, T[]>,
+	released: (m: T) => string,
 	one: string,
 	many: string,
 ): Candidate[] {
 	return families.map((f) => ({
 		ref: { type: 'family' as const, id: lc(f.EntityId) },
 		brand: f.Brand,
+		releases: (members.get(lc(f.EntityId)) ?? []).map(released),
 		kindLabel: `family · ${plural(members.get(lc(f.EntityId))?.length ?? 0, one, many)}`,
 		label: f.FamilyName,
 		searchTexts: [],
 	}));
 }
+
+/** A tablet's release, as precisely as it's known: the date if recorded, else the year. */
+const tabletReleased = (t: Tablet) => t.Model.ReleaseDate || t.Model.ReleaseYear;
 
 export function tabletCompareData(
 	tablets: readonly Tablet[],
@@ -76,10 +81,11 @@ export function tabletCompareData(
 	};
 
 	const candidates: Candidate[] = [
-		...familyCandidates(families, members, 'tablet', 'tablets'),
+		...familyCandidates(families, members, tabletReleased, 'tablet', 'tablets'),
 		...tablets.map((t) => ({
 			ref: { type: 'model' as const, id: lc(t.Meta.EntityId) },
 			brand: t.Model.Brand,
+			releases: [tabletReleased(t)],
 			kindLabel: tabletTypeLabel(t.Model.Type),
 			label: tabletBrandAndName(t),
 			// The id only when the name doesn't already say it (same rule as
@@ -126,10 +132,11 @@ export function penCompareData(
 	};
 
 	const candidates: Candidate[] = [
-		...familyCandidates(families, members, 'pen', 'pens'),
+		...familyCandidates(families, members, (p) => p.ReleaseYear, 'pen', 'pens'),
 		...pens.map((p) => ({
 			ref: { type: 'model' as const, id: lc(p.EntityId) },
 			brand: p.Brand,
+			releases: [p.ReleaseYear],
 			kindLabel: 'pen',
 			label: penBrandAndName(p),
 			detail: penIdRedundantInName(p) ? undefined : p.PenId,
@@ -141,6 +148,7 @@ export function penCompareData(
 			return {
 				ref: { type: 'unit' as const, id: lc(u.InventoryId) },
 				brand: pen?.Brand ?? u.Brand,
+				releases: pen ? [pen.ReleaseYear] : [],
 				kindLabel: 'unit · its own sessions',
 				label: u.InventoryId,
 				detail: pen ? penBrandAndName(pen) : u.PenEntityId,

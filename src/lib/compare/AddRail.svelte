@@ -1,7 +1,7 @@
 <script lang="ts">
 	// The Compare add picker's body (#373), shown inside ComparePicker: every
 	// model, family and (pens) unit in one list, narrowed by the search box and
-	// the Brand / Kind / Show filters. Rows are checkboxes — pick several, then
+	// the Brand / Kind / Released / Show filters. Rows are checkboxes — pick several, then
 	// "Add N" adds them all as columns of their own, in the order picked.
 	// Items already in the comparison are shown checked and disabled.
 	import { brandName } from '$data/lib/drawtab-loader.js';
@@ -14,6 +14,7 @@
 		toggleSelected,
 		type Candidate,
 	} from './candidates';
+	import { RECENCY_OPTIONS, recencyCutoff, type Recency } from './recency';
 	import { MAX_COLUMNS, refKey, type MemberRef, type MemberType } from './model';
 
 	let {
@@ -55,6 +56,7 @@
 	let query = $state('');
 	let brand = $state('');
 	let kind = $state<'' | MemberType>('');
+	let released = $state<Recency>('');
 	let show = $state<'any' | 'flagged' | 'selected'>('any');
 	/** Picked refKeys, in the order picked. */
 	let selected = $state<string[]>([]);
@@ -73,6 +75,7 @@
 			only: show === 'flagged' ? flaggedKeys : show === 'selected' ? selectedSet : undefined,
 			brand: brand || undefined,
 			types: kind ? new Set([kind]) : undefined,
+			since: recencyCutoff(released, new Date()),
 		}),
 	);
 
@@ -156,6 +159,12 @@
 			<select bind:value={kind}>
 				<option value="">Any</option>
 				{#each kinds as t (t)}<option value={t}>{KIND_LABEL[t]}</option>{/each}
+			</select>
+		</label>
+		<label>
+			<span>Released</span>
+			<select bind:value={released}>
+				{#each RECENCY_OPTIONS as o (o.value)}<option value={o.value}>{o.label}</option>{/each}
 			</select>
 		</label>
 		<label>
@@ -274,13 +283,14 @@
 		color: var(--text-muted);
 	}
 
+	/* Two by two: four dropdowns in a row leave "Last 12 months" no room. */
 	.filters {
-		display: flex;
+		display: grid;
+		grid-template-columns: 1fr 1fr;
 		gap: 8px;
 	}
 
 	.filters label {
-		flex: 1 1 0;
 		min-width: 0;
 	}
 

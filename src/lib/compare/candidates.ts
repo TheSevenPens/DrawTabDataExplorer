@@ -6,6 +6,7 @@
  */
 
 import { compileSearch } from '$lib/search-match.js';
+import { releasedSince } from './recency';
 import type { MemberRef, MemberType } from './model';
 import { refKey } from './model';
 import type { ResolvedColumn } from './resolve';
@@ -14,6 +15,9 @@ export interface Candidate {
 	ref: MemberRef;
 	/** Brand code (`WACOM`, `XPPEN`) — the picker's Brand filter. */
 	brand: string;
+	/** Release dates ("YYYY", "YYYY-MM" or "YYYY-MM-DD") for the Released
+	 * filter: a model's own, a family's members', a unit's model's. */
+	releases: string[];
 	/** "family · 3 tablets", "pen", "unit" … */
 	kindLabel: string;
 	label: string;
@@ -43,6 +47,8 @@ export interface CandidateFilter {
 	brand?: string;
 	/** Only these kinds of ref (the Kind filter). */
 	types?: ReadonlySet<MemberType>;
+	/** Only items released on or after this ISO day (see recency.ts). */
+	since?: string;
 }
 
 /**
@@ -57,11 +63,12 @@ export function filterCandidates(
 	filter: CandidateFilter = {},
 ): Candidate[] {
 	const search = compileSearch(query);
-	const { only, brand, types } = filter;
+	const { only, brand, types, since } = filter;
 	return candidates.filter((c) => {
 		if (only && !only.has(refKey(c.ref))) return false;
 		if (brand && c.brand !== brand) return false;
 		if (types && !types.has(c.ref.type)) return false;
+		if (since && !releasedSince(c.releases, since)) return false;
 		if (!search) return true;
 		const all = [c.label, c.detail ?? '', ...c.searchTexts];
 		return search.exact(all.join(' ')) || all.some((t) => t && search.stripped(t));

@@ -331,6 +331,7 @@ test.describe('Compare workflow', () => {
 		await expect(page.locator('.rail li.res input[type="checkbox"]').first()).toBeFocused();
 		await page.keyboard.press('ArrowUp');
 		await expect(page.locator('.rail input[type="search"]')).toBeFocused();
+		const search = page.locator('.rail input[type="search"]');
 		// Brand and Kind narrow the list.
 		await page.getByLabel('Kind').selectOption('family');
 		await expect(page.locator('.rail li.res .kind').last()).toContainText(/family/i);
@@ -338,9 +339,15 @@ test.describe('Compare workflow', () => {
 		await page.getByLabel('Brand').selectOption('HUION');
 		await expect(page.locator('.rail li.res .label').first()).toContainText('Huion');
 		await page.getByLabel('Brand').selectOption('');
+		// Released narrows to recent items (no old Intuos 3 in the last 5 years).
+		await search.fill('ptz630');
+		await expect(page.locator('.rail li.res')).toHaveCount(1);
+		await page.getByLabel('Released').selectOption('5y');
+		await expect(page.locator('.rail li.res')).toHaveCount(0);
+		await page.getByLabel('Released').selectOption('');
+		await search.fill('');
 
 		// Pick two (the picker stays open), one with Enter from the keyboard.
-		const search = page.locator('.rail input[type="search"]');
 		await search.fill('ctl4100');
 		await page.getByRole('checkbox', { name: 'Select Wacom Intuos Small', exact: true }).check();
 		await search.fill('pth460');
