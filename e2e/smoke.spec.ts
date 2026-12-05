@@ -12,7 +12,6 @@ const ROUTES: { path: string; h1: RegExp }[] = [
 	{ path: '/measurements', h1: /Measurements/i },
 	{ path: '/pen-inventory', h1: /Pen Inventory/i },
 	{ path: '/tablet-inventory', h1: /Tablet Inventory/i },
-	{ path: '/timeline', h1: /Timeline/i },
 	{ path: '/compare/tablets', h1: /Compare/i },
 	{ path: '/compare/pens', h1: /Compare/i },
 	{ path: '/tablet-analysis', h1: /Analysis/i },

@@ -320,7 +320,7 @@ Rules that follow from the design, in rough order of how often they bite:
 - **No shadows, no radius, no glow.** Panels sit on the backdrop; focus is
   an accent edge, not a halo. Reach for `var(--radius)`, not `0`.
 - **Colour that restates adjacent text is redundant.** A type badge that
-  prints its own label doesn't also need a per-type hue; a timeline group
+  prints its own label doesn't also need a per-type hue; a group
   under a "Pens (n)" heading doesn't need a "pen" colour. Metro deletes
   the hue and keeps the word.
 

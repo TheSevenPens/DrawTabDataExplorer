@@ -27,13 +27,7 @@
 		{
 			href: '/reference',
 			label: 'Data',
-			altActive: [
-				'/data-dictionary',
-				'/timeline',
-				'/measurements',
-				'/api-explorer',
-				'/data-quality',
-			],
+			altActive: ['/data-dictionary', '/measurements', '/api-explorer', '/data-quality'],
 		},
 		{ href: '/about', label: 'About', altActive: ['/about/agents'] },
 	];

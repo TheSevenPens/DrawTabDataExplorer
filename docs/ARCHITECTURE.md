@@ -38,7 +38,7 @@ DrawTabDataExplorer/
 │   │   ├── pen-compare/          # Redirect → /compare/pens
 │   │   ├── tablet-flagged/       # Redirect → /tablets?show=flagged
 │   │   ├── pen-flagged/          # Redirect → /pens?show=flagged
-│   │   ├── timeline/             # Timeline of releases by year
+│   │   ├── timeline/             # Redirect → /reference (Timeline removed)
 │   │   ├── reference/            # Reference (tablet sizes, ISO paper sizes)
 │   │   ├── data-dictionary/      # Field dictionary (Data sub-tab)
 │   │   ├── api-explorer/         # queriton query playground (Data sub-tab)
