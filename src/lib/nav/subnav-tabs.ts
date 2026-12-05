@@ -10,7 +10,7 @@ export interface SubNavTab {
 
 export function tabletSubNavTabs(opts: { flaggedCount?: number } = {}): SubNavTab[] {
 	return [
-		{ href: '/tablets', label: 'Tablets' },
+		{ href: '/tablets', label: 'Models' },
 		{ href: '/tablet-families', label: 'Families' },
 		{ href: '/tablet-analysis', label: 'Analysis' },
 		{ href: '/tablet-inventory', label: 'Inventory' },
@@ -34,7 +34,7 @@ export function dataSubNavTabs(): SubNavTab[] {
 
 export function penSubNavTabs(opts: { flaggedPenCount?: number } = {}): SubNavTab[] {
 	return [
-		{ href: '/pens', label: 'Pens' },
+		{ href: '/pens', label: 'Models' },
 		{ href: '/pen-families', label: 'Families' },
 		{ href: '/pen-analysis', label: 'Analysis' },
 		{ href: '/pen-inventory', label: 'Inventory' },

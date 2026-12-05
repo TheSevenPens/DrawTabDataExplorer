@@ -60,7 +60,7 @@ test('filter links reset list state during same-route navigation and Back', asyn
 	const filteredCount = (await count.textContent())!.trim();
 	await page.getByRole('textbox', { name: 'Search...' }).fill('no-such-tablet-xyz');
 	await expect(count).toContainText('Showing 0 of');
-	await page.locator('.sub-nav').getByRole('link', { name: 'Tablets', exact: true }).click();
+	await page.locator('.sub-nav').getByRole('link', { name: 'Models', exact: true }).click();
 	await expect(page).toHaveURL(/\/tablets$/);
 	await expect(page.getByRole('textbox', { name: 'Search...' })).toHaveValue('');
 	const allCount = (await count.textContent())!.trim();
@@ -87,7 +87,7 @@ test('ranked list links restore area ordering and columns through Back', async (
 	expect(areas.length).toBeGreaterThan(1);
 	expect(areas.every((area) => Number.isFinite(area) && area > 0)).toBe(true);
 	expect(areas).toEqual([...areas].sort((a, b) => b - a));
-	await page.locator('.sub-nav').getByRole('link', { name: 'Tablets', exact: true }).click();
+	await page.locator('.sub-nav').getByRole('link', { name: 'Models', exact: true }).click();
 	await expect(
 		page.getByRole('columnheader', { name: 'Active Area (cm²)', exact: true }),
 	).toHaveCount(0);
@@ -269,7 +269,7 @@ test.describe('Compare workflow', () => {
 		await expect(nav.getByRole('link', { name: 'Pens', exact: true })).toHaveClass(/active/);
 		const subNav = page.locator('.sub-nav');
 		await expect(subNav.getByRole('link', { name: 'Compare' })).toHaveClass(/active/);
-		await expect(subNav.getByRole('link', { name: 'Pens', exact: true })).toBeVisible();
+		await expect(subNav.getByRole('link', { name: 'Models', exact: true })).toBeVisible();
 
 		await page.goto('/tablets', { waitUntil: 'networkidle' });
 		await page.locator('.sub-nav').getByRole('link', { name: 'Compare' }).click();
