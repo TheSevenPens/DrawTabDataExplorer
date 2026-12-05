@@ -30,7 +30,7 @@
 	import ComparePicker from './ComparePicker.svelte';
 	import { cardRows } from './rail-cards';
 	import CompareMatrix from './CompareMatrix.svelte';
-	import type { DragPayload, MemberHeader } from './dnd';
+	import type { MemberHeader } from './dnd';
 	import { presenceOf, type Candidate } from './candidates';
 	import { toMarkdownTable } from './markdown';
 	import {
@@ -39,15 +39,9 @@
 		emptyComparison,
 		holderOf,
 		isFull,
-		mergeColumns,
 		moveColumn,
-		moveRef,
-		newGroup,
-		nextGroupName,
 		refKey,
 		removeColumn,
-		removeRef,
-		renameColumn,
 		toggleExcluded,
 		type CompareKind,
 		type Comparison,
@@ -125,31 +119,6 @@
 	const presence = (c: Candidate) => presenceOf(c, resolved, ctx.modelId);
 
 	const update = (op: (c: Comparison) => Comparison) => updateComparison(kind, op);
-
-	// Adding into a column that is a single, unnamed model or family turns it
-	// into a named group — its name was the model's own, which no longer fits.
-	function intoGroup(c: Comparison, columnId: string): Comparison {
-		const col = c.columns.find((x) => x.id === columnId);
-		return col && col.refs.length === 1 && col.name === undefined
-			? renameColumn(c, columnId, nextGroupName(c))
-			: c;
-	}
-
-	function handleDrop(p: DragPayload, target: string | null) {
-		update((c) => {
-			if (p.kind === 'candidate')
-				return target ? addRef(intoGroup(c, target), p.ref, target) : addRef(c, p.ref);
-			if (p.kind === 'ref') return moveTo(c, p.from, target, p.ref);
-			return target ? mergeColumns(intoGroup(c, target), p.id, target) : c;
-		});
-	}
-
-	function moveTo(c: Comparison, from: string, to: string | null, ref: MemberRef): Comparison {
-		if (to) return moveRef(intoGroup(c, to), from, to, ref);
-		if (isFull(c)) return c;
-		const withGroup = newGroup(c, [ref]);
-		return removeRef(withGroup, from, ref);
-	}
 
 	// --- export: the visible matrix, as the export dialog's formats or Markdown ---
 
@@ -283,7 +252,6 @@
 						{memberGroups}
 						{memberHeaders}
 						{overlaps}
-						{full}
 						familyMembersOf={(columnId, familyId) => {
 							const excluded = comparison.columns.find((c) => c.id === columnId)?.excluded ?? [];
 							return ctx.familyMembers(familyId).map((m) => ({
@@ -291,14 +259,8 @@
 								included: !excluded.includes(ctx.modelId(m)),
 							}));
 						}}
-						ondrop={handleDrop}
 						onremovecolumn={(id) => update((c) => removeColumn(c, id))}
-						onremoveref={(id, ref) => update((c) => removeRef(c, id, ref))}
-						onrename={(id, name) => update((c) => renameColumn(c, id, name))}
-						onmoveref={(from, to, ref) => update((c) => moveTo(c, from, to, ref))}
-						onmerge={(from, to) => update((c) => mergeColumns(intoGroup(c, to), from, to))}
 						ontoggleexcluded={(id, modelId) => update((c) => toggleExcluded(c, id, modelId))}
-						onnewgroup={() => update((c) => newGroup(c))}
 					/>
 					{#if view === 'summary'}
 						<p class="legend">
@@ -323,7 +285,6 @@
 			onclose={() => (pickerOpen = false)}
 			{candidates}
 			{flagged}
-			columns={resolved.map((c) => ({ id: c.id, name: c.name }))}
 			{full}
 			searchLabel={kind === 'tablets'
 				? 'Search tablets and families'
@@ -336,7 +297,6 @@
 					: undefined;
 			}}
 			onadd={(ref) => update((c) => addRef(c, ref))}
-			onaddto={(ref, id) => update((c) => addRef(intoGroup(c, id), ref, id))}
 			onclearflags={() => {
 				if (kind === 'tablets') {
 					clearFlags();

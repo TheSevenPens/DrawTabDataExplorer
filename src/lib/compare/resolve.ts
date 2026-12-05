@@ -15,7 +15,7 @@
  * `findOverlaps` reports so the UI can say so.
  */
 
-import type { CompareColumn, MemberRef } from './model';
+import type { CompareColumn, MemberRef, MemberType } from './model';
 
 export interface ResolveContext<T> {
 	/** Look a model up by lowercase EntityId. */
@@ -31,7 +31,8 @@ export interface ResolveContext<T> {
 	modelLabel(m: T): string;
 }
 
-export type ColumnKind = 'model' | 'family' | 'unit' | 'group';
+/** What a column is: its one ref's type. */
+export type ColumnKind = MemberType;
 
 export interface ResolvedRef {
 	ref: MemberRef;
@@ -99,9 +100,8 @@ export function resolveColumn<T>(col: CompareColumn, ctx: ResolveContext<T>): Re
 		return { id, label: m ? ctx.modelLabel(m) : id };
 	});
 
-	const kind: ColumnKind =
-		col.refs.length === 1 && col.name === undefined ? col.refs[0].type : 'group';
-	const name = col.name ?? (kind === 'group' ? 'Group' : (refs[0]?.label ?? 'Empty'));
+	const kind: ColumnKind = col.refs[0]?.type ?? 'model';
+	const name = refs[0]?.label ?? 'Empty';
 
 	return {
 		id: col.id,

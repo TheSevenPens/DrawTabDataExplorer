@@ -662,10 +662,12 @@ Tablets and the Pens nav words; `/compare` and `/tablet-compare` redirect to
 tablets, `/pen-compare` to pens) hold **one
 working comparison per kind**, kept in the browser
 ([`src/lib/compare/store.ts`](src/lib/compare/store.ts)). A comparison is
-up to `MAX_COLUMNS` (8) columns; a column holds refs to models, families
-(expanded **live** from the data, minus excluded members) and, for pens,
-inventory units (the unit's model for specs, only its own sessions for
-pressure). Everything that changes a comparison is a pure function in
+up to `MAX_COLUMNS` (8) columns; each column is **one** model, family
+(expanded **live** from the data, minus excluded members) or, for pens,
+inventory unit (the unit's model for specs, only its own sessions for
+pressure). Grouping several refs into one column was removed for now (it
+will come back in a different form); saved group columns are split into
+one column per ref on load (`parseComparison`). Everything that changes a comparison is a pure function in
 [`compare/model.ts`](src/lib/compare/model.ts); the UI only calls them.
 
 - **Resolve, then summarise.** `resolveColumns` turns refs into records;
@@ -682,19 +684,15 @@ pressure). Everything that changes a comparison is a pure function in
   flaggable (`flaggedTabletFamilies`); the tablet flag cap is gone.
 - **A ref appears at most once.** The same pen, family or unit can't be in
   two columns: "+ add" on something present is a no-op (the picker shows
-  "added"), and adding it into a column moves it there (`holderOf`,
-  `model.ts`). Different refs may overlap on purpose — a pen beside its own
+  "added"; `holderOf`, `model.ts`). Different refs may overlap on purpose — a pen beside its own
   family — and `findOverlaps` reports it. Saved comparisons with duplicates
   keep each ref's first occurrence on load.
-- **Every drag has a menu path** (move / merge / remove / add to column),
-  so grouping never depends on a pointer.
 - **Entry points:** `CompareMenu` on tablet, pen, family and pen-unit
   detail pages (idempotent add, compare with its family / model, compare a
   family's members, start new).
 - **List pages** (`/tablets`, `/pens`, both family lists) pass `compareAs`
   to `EntityExplorer`: a select column (header box = the rows shown) and a
-  fixed `CompareSelectionBar` — compare these, add to comparison, add as
-  one group (#379). Selection helpers are in `src/lib/selection.ts`.
+  fixed `CompareSelectionBar` — compare these, add to comparison (#379). Selection helpers are in `src/lib/selection.ts`.
 - **Image export** ("image ▾"): `layoutMatrixImage` (`compare/matrix-image.ts`)
   lays the visible matrix out as positioned SVG text — widths estimated from
   the type scale, long values ellipsised — and `CompareMatrixImage` draws it

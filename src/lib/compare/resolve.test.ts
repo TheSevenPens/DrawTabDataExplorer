@@ -42,21 +42,14 @@ describe('resolveColumn', () => {
 		expect([f.kind, f.name, f.refs[0].count]).toEqual(['family', 'Pro Pen GEN3 ACP', 2]);
 	});
 
-	it('a group de-duplicates models reached twice and honours exclusions', () => {
-		const g = resolveColumn(
-			col({
-				name: 'Group 1',
-				refs: [
-					{ type: 'family', id: 'acp' },
-					{ type: 'model', id: 'wacom.pen.acp500' },
-				],
-				excluded: ['wacom.pen.acp700'],
-			}),
+	it('a family column honours its exclusions', () => {
+		const f = resolveColumn(
+			col({ refs: [{ type: 'family', id: 'acp' }], excluded: ['wacom.pen.acp700'] }),
 			ctx,
 		);
-		expect(g.kind).toBe('group');
-		expect(g.models.map((p) => p.id)).toEqual(['wacom.pen.acp500']);
-		expect(g.excluded).toEqual([{ id: 'wacom.pen.acp700', label: 'ACP700' }]);
+		expect(f.kind).toBe('family');
+		expect(f.models.map((p) => p.id)).toEqual(['wacom.pen.acp500']);
+		expect(f.excluded).toEqual([{ id: 'wacom.pen.acp700', label: 'ACP700' }]);
 	});
 
 	it("a unit contributes its model's specs but only its own sessions", () => {
@@ -91,20 +84,13 @@ describe('findOverlaps', () => {
 	it('reports a model that sits in more than one column, on each column', () => {
 		const cols = resolveColumns(
 			[
-				col({
-					id: 'a',
-					name: 'Group 1',
-					refs: [
-						{ type: 'model', id: 'wacom.pen.acp500' },
-						{ type: 'model', id: 'wacom.pen.cp923' },
-					],
-				}),
-				col({ id: 'b', name: 'Group 2', refs: [{ type: 'family', id: 'acp' }] }),
+				col({ id: 'a', refs: [{ type: 'model', id: 'wacom.pen.acp500' }] }),
+				col({ id: 'b', refs: [{ type: 'family', id: 'acp' }] }),
 			],
 			ctx,
 		);
 		const o = findOverlaps(cols, ctx);
-		expect(o.get('a')).toEqual([{ label: 'ACP500', others: ['Group 2'] }]);
-		expect(o.get('b')).toEqual([{ label: 'ACP500', others: ['Group 1'] }]);
+		expect(o.get('a')).toEqual([{ label: 'ACP500', others: ['Pro Pen GEN3 ACP'] }]);
+		expect(o.get('b')).toEqual([{ label: 'ACP500', others: ['ACP500'] }]);
 	});
 });

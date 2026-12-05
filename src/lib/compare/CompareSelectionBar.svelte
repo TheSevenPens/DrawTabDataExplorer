@@ -1,13 +1,13 @@
 <script lang="ts">
 	// The action bar for rows selected on a list page (#379): compare them,
-	// add them to the working comparison, or add them as one group. Fixed to
+	// or add them to the working comparison. Fixed to
 	// the bottom of the window while anything is selected, so it never
 	// shifts the table. Every action is a pure op from entry.ts / model.ts.
 	import { get } from 'svelte/store';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import Button from '$lib/components/Button.svelte';
-	import { addAsGroup, addMissing, startWith } from './entry';
+	import { addMissing, startWith } from './entry';
 	import { MAX_COLUMNS, type CompareKind, type Comparison, type MemberType } from './model';
 	import { comparisons, updateComparison } from './store';
 
@@ -64,14 +64,11 @@
 		<Button
 			variant="primary"
 			disabled={tooMany}
-			disabledReason="More than {MAX_COLUMNS} — add them as one group instead"
+			disabledReason="A comparison holds at most {MAX_COLUMNS} columns"
 			onclick={() => apply(() => startWith(kind, refs), true)}>compare these</Button
 		>
 		<Button variant="secondary" onclick={() => apply((c) => addMissing(c, refs), false)}
 			>add to comparison</Button
-		>
-		<Button variant="secondary" onclick={() => apply((c) => addAsGroup(c, refs), true)}
-			>add as one group</Button
 		>
 		<Button variant="subtle" onclick={onclear}>clear</Button>
 		{#if status}

@@ -8,11 +8,7 @@
 
 	type RailProps = ComponentProps<typeof AddRail>;
 
-	let {
-		title,
-		onclose,
-		...rail
-	}: { title: string; onclose: () => void } & Omit<RailProps, 'embedded'> = $props();
+	let { title, onclose, ...rail }: { title: string; onclose: () => void } & RailProps = $props();
 
 	let dialog: HTMLDivElement | undefined = $state();
 
@@ -49,13 +45,8 @@
 		<div class="dialog-body">
 			<AddRail
 				{...rail}
-				embedded
 				onadd={(ref) => {
 					rail.onadd(ref);
-					onclose();
-				}}
-				onaddto={(ref, id) => {
-					rail.onaddto(ref, id);
 					onclose();
 				}}
 			/>

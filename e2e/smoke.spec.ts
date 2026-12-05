@@ -314,7 +314,7 @@ test.describe('Compare workflow', () => {
 		);
 	});
 
-	test('search, add and group from the add picker', async ({ page }) => {
+	test('search and add from the add picker, one item per column', async ({ page }) => {
 		await page.goto('/compare/tablets', { waitUntil: 'networkidle' });
 		await openPicker(page);
 		await page.locator('.rail input[type="search"]').fill('ctl4100');
@@ -329,14 +329,10 @@ test.describe('Compare workflow', () => {
 		await expect(
 			page.getByRole('button', { name: 'Wacom Intuos Small is already in Wacom Intuos Small' }),
 		).toBeDisabled();
-		// The keyboard path for the drag: add the Bluetooth model into that column.
-		await page
-			.getByRole('button', { name: 'Add Wacom Intuos Small Bluetooth to a column' })
-			.click();
-		await page.getByRole('menuitem', { name: 'Add to Wacom Intuos Small' }).click();
-		// Still one column, now a named group of two.
-		await expect(page.locator('.count')).toContainText('1 of 8 columns · 2 tablets');
-		await expect(page.locator('.col-head input')).toHaveValue('Group 1');
+		// Columns are one item each: there is no grouping (into a column, or a new group).
+		await expect(page.getByRole('button', { name: /to a column/ })).toHaveCount(0);
+		await page.keyboard.press('Escape');
+		await expect(page.getByText('new group')).toHaveCount(0);
 	});
 
 	test('rail cards remove and reorder columns', async ({ page }) => {

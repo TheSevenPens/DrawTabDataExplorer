@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { cardRows } from './rail-cards';
 
-const col = (kind: 'model' | 'family' | 'unit' | 'group', refs: number, models: number) => ({
+const col = (kind: 'model' | 'family' | 'unit', refs: number, models: number) => ({
 	kind,
 	refs: Array(refs).fill(0),
 	models: Array(models).fill(0),
@@ -35,13 +35,10 @@ describe('cardRows', () => {
 		).toEqual({ kindLabel: 'pen unit' });
 	});
 
-	it('counts a family’s members and a group’s items, singular when one', () => {
+	it('counts a family’s members, singular when one', () => {
 		expect(cardRows(col('family', 1, 4), undefined, 'tablet')).toEqual({
 			kindLabel: 'family · 4 tablets',
 		});
 		expect(cardRows(col('family', 1, 1), undefined, 'pen').kindLabel).toBe('family · 1 pen');
-		expect(cardRows(col('group', 3, 7), undefined, 'tablet').kindLabel).toBe(
-			'group · 3 items · 7 tablets',
-		);
 	});
 });

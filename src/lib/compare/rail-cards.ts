@@ -9,7 +9,7 @@ export interface CardRows {
 	/** Second row: a model's number. Absent when it would restate the name
 	 * (same rule as the full-name formatters). */
 	detail?: string;
-	/** Third row: "pen display", "family · 4 tablets", "group · 3 items · 7 tablets" … */
+	/** Third row: "pen display", "family · 4 tablets" … */
 	kindLabel: string;
 }
 
@@ -31,7 +31,5 @@ export function cardRows(
 			return { kindLabel: `${noun} unit` };
 		case 'family':
 			return { kindLabel: `family · ${plural(n, noun)}` };
-		case 'group':
-			return { kindLabel: `group · ${plural(col.refs.length, 'item')} · ${plural(n, noun)}` };
 	}
 }

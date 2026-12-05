@@ -283,7 +283,7 @@ See [CLAUDE.md](../CLAUDE.md) § Compare workspace for the model. Files:
   (pressure data per column), `store.ts` (one comparison per kind in
   localStorage). Components: `CompareWorkspace` (frame), `ColumnRail` (column cards:
   remove, reorder), `ComparePicker` (the add dialog around `AddRail`),
-  `CompareMatrix` (summary / members views, grouping by drag or menu),
+  `CompareMatrix` (summary / members views; one model, family or unit per column),
   `TabletSizesView`, `PenPressureView`, `CompareMenu`.
 - **Routes** — `/compare/tablets`, `/compare/pens`; `/compare`,
   `/tablet-compare` and `/pen-compare` redirect.

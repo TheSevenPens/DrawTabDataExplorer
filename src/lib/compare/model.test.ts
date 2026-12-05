@@ -4,15 +4,9 @@ import {
 	addRef,
 	addRefs,
 	emptyComparison,
-	mergeColumns,
 	moveColumn,
-	moveRef,
-	newGroup,
-	nextGroupName,
 	parseComparison,
 	removeColumn,
-	removeRef,
-	renameColumn,
 	toggleExcluded,
 	type MemberRef,
 } from './model';
@@ -29,55 +23,19 @@ describe('comparison operations', () => {
 		expect(new Set(c.columns.map((col) => col.id)).size).toBe(MAX_COLUMNS);
 	});
 
-	it('adding into a column appends once, even when full, and un-excludes that model', () => {
+	it('removes a column', () => {
+		let c = addRefs(emptyComparison('pens'), [model('a'), model('b')]);
+		c = removeColumn(c, c.columns[0].id);
+		expect(c.columns.map((col) => col.refs[0].id)).toEqual(['b']);
+	});
+
+	it('excludes and restores a family member', () => {
 		let c = addRef(emptyComparison('pens'), family('wacom.penfamily.wacom_acp'));
 		const id = c.columns[0].id;
+		c = toggleExcluded(c, id, 'WACOM.PEN.ACP700');
+		expect(c.columns[0].excluded).toEqual(['wacom.pen.acp700']);
 		c = toggleExcluded(c, id, 'wacom.pen.acp700');
-		c = addRef(c, model('wacom.pen.acp700'), id);
-		c = addRef(c, model('wacom.pen.acp700'), id);
-		expect(c.columns[0].refs).toHaveLength(2);
 		expect(c.columns[0].excluded).toEqual([]);
-	});
-
-	it('new groups get the lowest free "Group N" name', () => {
-		let c = newGroup(emptyComparison('pens'));
-		c = newGroup(c);
-		expect(c.columns.map((col) => col.name)).toEqual(['Group 1', 'Group 2']);
-		c = removeColumn(c, c.columns[0].id);
-		expect(nextGroupName(c)).toBe('Group 1');
-	});
-
-	it('removing the last ref drops an unnamed column but keeps a named, empty group', () => {
-		let c = addRef(emptyComparison('pens'), model('wacom.pen.kp504e'));
-		c = removeRef(c, c.columns[0].id, model('wacom.pen.kp504e'));
-		expect(c.columns).toEqual([]);
-		c = newGroup(c, [model('wacom.pen.kp504e')]);
-		c = removeRef(c, c.columns[0].id, model('WACOM.PEN.KP504E'));
-		expect(c.columns).toHaveLength(1);
-		expect(c.columns[0].refs).toEqual([]);
-	});
-
-	it('moves a ref between columns and merges one column into another', () => {
-		let c = addRefs(emptyComparison('pens'), [
-			model('wacom.pen.kp504e'),
-			model('wacom.pen.acp500'),
-		]);
-		c = newGroup(c);
-		const [a, b, g] = c.columns.map((col) => col.id);
-		c = moveRef(c, a, g, model('wacom.pen.kp504e'));
-		expect(c.columns.map((col) => col.id)).toEqual([b, g]);
-		c = mergeColumns(c, b, g);
-		expect(c.columns).toHaveLength(1);
-		expect(c.columns[0].refs.map((r) => r.id)).toEqual(['wacom.pen.kp504e', 'wacom.pen.acp500']);
-	});
-
-	it('renames, and clearing the name falls back to the default', () => {
-		let c = newGroup(emptyComparison('tablets'));
-		const id = c.columns[0].id;
-		c = renameColumn(c, id, '  Mediums ');
-		expect(c.columns[0].name).toBe('Mediums');
-		c = renameColumn(c, id, '   ');
-		expect(c.columns[0].name).toBeUndefined();
 	});
 });
 
@@ -102,46 +60,53 @@ describe('parseComparison', () => {
 		};
 		expect(parseComparison(bad, 'pens').columns).toEqual([]);
 	});
+
+	it('splits a saved group into one column per ref, dropping its name', () => {
+		const saved = {
+			kind: 'pens',
+			seq: 4,
+			columns: [
+				{ id: 'c1', refs: [model('x')], excluded: [] },
+				{
+					id: 'c2',
+					name: 'Mediums',
+					refs: [family('f'), model('y')],
+					excluded: ['f.member'],
+				},
+				{ id: 'c3', name: 'Empty group', refs: [], excluded: [] },
+			],
+		};
+		const c = parseComparison(saved, 'pens');
+		expect(c.columns).toEqual([
+			{ id: 'c1', refs: [model('x')], excluded: [] },
+			{ id: 'c2', refs: [family('f')], excluded: ['f.member'] },
+			{ id: 'c2-1', refs: [model('y')], excluded: [] },
+		]);
+	});
+
+	it('stops splitting at MAX_COLUMNS', () => {
+		const saved = {
+			kind: 'tablets',
+			columns: [
+				{
+					id: 'g',
+					refs: Array.from({ length: MAX_COLUMNS + 3 }, (_, i) => model(`t${i}`)),
+					excluded: [],
+				},
+			],
+		};
+		expect(parseComparison(saved, 'tablets').columns).toHaveLength(MAX_COLUMNS);
+	});
 });
 
 describe('a ref appears at most once', () => {
 	const ids = (c: ReturnType<typeof emptyComparison>) =>
 		c.columns.map((col) => col.refs.map((r) => r.id));
 
-	it('adding something already present as its own column does nothing', () => {
+	it('adding something already present does nothing', () => {
 		const c = addRef(emptyComparison('pens'), model('kp504e'));
 		expect(addRef(c, model('KP504E'))).toBe(c);
 		expect(addRefs(c, [model('kp504e'), model('kp504e')]).columns).toHaveLength(1);
-	});
-
-	it('it still counts when the ref sits inside a group', () => {
-		let c = newGroup(emptyComparison('pens'), [model('a'), model('b')]);
-		c = addRef(c, model('b'));
-		expect(ids(c)).toEqual([['a', 'b']]);
-	});
-
-	it('adding into another column moves it there', () => {
-		let c = addRefs(emptyComparison('pens'), [model('a'), model('b')]);
-		const [colA, colB] = c.columns;
-		c = addRef(c, model('a'), colB.id);
-		// a's own (unnamed) column is gone; b's column now holds both.
-		expect(c.columns.map((col) => col.id)).toEqual([colB.id]);
-		expect(ids(c)).toEqual([['b', 'a']]);
-		expect(colA.id).not.toBe(colB.id);
-	});
-
-	it('a named group keeps its column when its last ref moves out', () => {
-		let c = newGroup(emptyComparison('pens'), [model('a')]);
-		c = addRef(c, model('b'));
-		c = addRef(c, model('a'), c.columns[1].id);
-		expect(c.columns[0].name).toBe('Group 1');
-		expect(ids(c)).toEqual([[], ['b', 'a']]);
-	});
-
-	it('a new group takes its refs from wherever they were, once each', () => {
-		let c = addRefs(emptyComparison('pens'), [model('a'), model('b'), model('c')]);
-		c = newGroup(c, [model('a'), model('b'), model('a')]);
-		expect(ids(c)).toEqual([['c'], ['a', 'b']]);
 	});
 
 	it('different refs may overlap on purpose: a pen beside its own family', () => {
@@ -157,15 +122,9 @@ describe('a ref appears at most once', () => {
 				{ id: 'c1', refs: [model('a')], excluded: [] },
 				{ id: 'c2', refs: [model('A'), model('b')], excluded: [] },
 				{ id: 'c3', refs: [model('b')], excluded: [] },
-				{ id: 'c4', name: 'Kept', refs: [model('a')], excluded: [] },
 			],
 		};
-		const c = parseComparison(saved, 'pens');
-		expect(c.columns.map((col) => [col.id, col.refs.map((r) => r.id)])).toEqual([
-			['c1', ['a']],
-			['c2', ['b']],
-			['c4', []],
-		]);
+		expect(ids(parseComparison(saved, 'pens'))).toEqual([['a'], ['b']]);
 	});
 });
 
