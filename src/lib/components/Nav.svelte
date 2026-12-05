@@ -30,7 +30,7 @@
 			altActive: [
 				'/data-dictionary',
 				'/timeline',
-				'/pressure-response',
+				'/measurements',
 				'/api-explorer',
 				'/data-quality',
 			],

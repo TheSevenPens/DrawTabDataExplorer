@@ -26,8 +26,9 @@ DrawTabDataExplorer/
 │   │   ├── tablet-families/      # Tablet families list + detail redirect
 │   │   ├── drivers/              # Drivers list + detail redirect
 │   │   ├── pen-compat/           # Pen compatibility list (Data sub-tab)
-│   │   ├── pressure-response/    # Sessions list (Pens sub-tab);
-│   │   │                         # detail at /entity/<brand>.session.<id>
+│   │   ├── measurements/         # Pressure Response sessions, IAF, MAX (Data sub-tab);
+│   │   │                         # session detail at /entity/<brand>.session.<id>
+│   │   ├── pressure-response/    # Redirect → /measurements
 │   │   ├── pen-inventory/        # Personal pen inventory (Pens sub-tab)
 │   │   ├── tablet-inventory/     # Personal tablet inventory (Tablets sub-tab)
 │   │   ├── tablet-analysis/      # Tablet distributions (Tablets sub-tab)
@@ -203,8 +204,8 @@ should also mark the link as active:
   `/tablet-analysis`, `/tablet-inventory`, `/compare/tablets` (the bare `/` redirects to `/tablets`, `/compare` to
   `/compare/tablets`)
 - **Pens** (`/pens`) — also active on `/pen-families`, `/pen-analysis`,
-  `/pen-inventory`, `/compare/pens`, `/pressure-response`
-- **Data** (`/reference`) — also active on `/data-dictionary`,
+  `/pen-inventory`, `/compare/pens`
+- **Data** (`/reference`) — also active on `/data-dictionary`, `/measurements`,
   `/api-explorer`, `/data-quality`, `/pen-compat`, `/wacom-driver-compat`
 
 The settings dropdown (gear icon) holds the metric/imperial toggle,

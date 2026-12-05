@@ -9,7 +9,7 @@ const ROUTES: { path: string; h1: RegExp }[] = [
 	{ path: '/pens', h1: /Pens/i },
 	{ path: '/pen-families', h1: /Pen Families/i },
 	{ path: '/drivers', h1: /Drivers/i },
-	{ path: '/pressure-response', h1: /Pressure Response/i },
+	{ path: '/measurements', h1: /Measurements/i },
 	{ path: '/pen-inventory', h1: /Pen Inventory/i },
 	{ path: '/tablet-inventory', h1: /Tablet Inventory/i },
 	{ path: '/timeline', h1: /Timeline/i },
@@ -185,9 +185,9 @@ test.describe('SectionedPage routes render their sections', () => {
 });
 
 test.describe('Session detail navigation', () => {
-	test('Pressure Response list → session detail page', async ({ page }) => {
+	test('Measurements › Pressure Response → session detail page', async ({ page }) => {
 		const errors = await watchConsoleErrors(page);
-		await page.goto('/pressure-response', { waitUntil: 'networkidle' });
+		await page.goto('/measurements', { waitUntil: 'networkidle' });
 		// Sessions table has /entity/<brand>.session.<id>_<date> links.
 		const firstSessionLink = page.locator('a[href*="/entity/"][href*=".session."]').first();
 		await expect(firstSessionLink).toBeVisible({ timeout: 10_000 });
@@ -227,6 +227,18 @@ test.describe('Compare workflow', () => {
 		await expect(page.locator('.results-count')).toContainText('Showing 1 of');
 		await page.goto('/pen-flagged', { waitUntil: 'networkidle' });
 		await expect(page).toHaveURL(/\/pens\?show=flagged$/);
+	});
+
+	test('Measurements lists IAF and MAX readings; the old URL lands there', async ({ page }) => {
+		const errors = await watchConsoleErrors(page);
+		await page.goto('/pressure-response', { waitUntil: 'networkidle' });
+		await expect(page).toHaveURL(/\/measurements$/);
+		for (const label of ['IAF', 'MAX']) {
+			await page.getByRole('button', { name: new RegExp(`^${label}\\b`) }).click();
+			await expect(page.getByRole('columnheader', { name: `${label} (gf)` })).toBeVisible();
+			await expect(page.locator('a[href*="/pen-inventory/"]').first()).toBeVisible();
+		}
+		expect(errors).toEqual([]);
 	});
 
 	test('flag a tablet from the list, then add it from the compare inbox', async ({ page }) => {

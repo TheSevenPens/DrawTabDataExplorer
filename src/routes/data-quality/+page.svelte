@@ -1197,7 +1197,7 @@
 							filename="data-quality-pressure-response-completion"
 							description={`How many of the ${ds.pressureResponse.length} sessions have each optional field populated.`}
 							stats={pressureResponseCompletion}
-							filterBase="/pressure-response"
+							filterBase="/measurements"
 							{openExport}
 						/>
 					</section>
