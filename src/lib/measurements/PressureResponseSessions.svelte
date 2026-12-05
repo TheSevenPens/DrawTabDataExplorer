@@ -3,19 +3,17 @@
 	import { brandName } from '$data/lib/drawtab-loader.js';
 	import { sessionEntityId } from '$data/lib/pressure/session-id.js';
 	import { buildInventoryDefects } from '$data/lib/pressure/defects.js';
-	import Nav from '$lib/components/Nav.svelte';
-	import SubNav from '$lib/components/SubNav.svelte';
 	import PressureResponseChart from '$lib/components/PressureResponseChart.svelte';
 	import SessionStats from '$lib/components/SessionStats.svelte';
-	import { dataSubNavTabs } from '$lib/nav/subnav-tabs.js';
 
-	let { data } = $props();
+	import type { PressureResponse, Pen } from '$data/lib/drawtab-loader.js';
+	import type { InventoryPen } from '$data/lib/entities/inventory-pen-fields.js';
 
-	const dataTabs = dataSubNavTabs();
-
-	let sessions = $derived(data.sessions);
-	let pens = $derived(data.pens);
-	let inventoryPens = $derived(data.inventoryPens);
+	let {
+		sessions,
+		pens,
+		inventoryPens,
+	}: { sessions: PressureResponse[]; pens: Pen[]; inventoryPens: InventoryPen[] } = $props();
 	let brandFilter = $state('');
 	let penFilter = $state('');
 	let selectedIds = $state(new Set<string>());
@@ -76,11 +74,7 @@
 	}
 </script>
 
-<Nav />
-<SubNav tabs={dataTabs} />
-
 <div class="header">
-	<h1 class="sr-only">Pressure Response</h1>
 	<p class="meta">
 		{sessions.length} measurement sessions across {allBrands.length} brands and {allPens.length} pens.
 	</p>

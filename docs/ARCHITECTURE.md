@@ -26,8 +26,9 @@ DrawTabDataExplorer/
 │   │   ├── tablet-families/      # Tablet families list + detail redirect
 │   │   ├── drivers/              # Drivers list + detail redirect
 │   │   ├── pen-compat/           # Pen compatibility list (Data sub-tab)
-│   │   ├── pressure-response/    # Sessions list (Pens sub-tab);
-│   │   │                         # detail at /entity/<brand>.session.<id>
+│   │   ├── measurements/         # Pressure Response sessions, IAF, MAX (Data sub-tab);
+│   │   │                         # session detail at /entity/<brand>.session.<id>
+│   │   ├── pressure-response/    # Redirect → /measurements
 │   │   ├── pen-inventory/        # Personal pen inventory (Pens sub-tab)
 │   │   ├── tablet-inventory/     # Personal tablet inventory (Tablets sub-tab)
 │   │   ├── tablet-analysis/      # Tablet distributions (Tablets sub-tab)
@@ -37,7 +38,7 @@ DrawTabDataExplorer/
 │   │   ├── pen-compare/          # Redirect → /compare/pens
 │   │   ├── tablet-flagged/       # Redirect → /tablets?show=flagged
 │   │   ├── pen-flagged/          # Redirect → /pens?show=flagged
-│   │   ├── timeline/             # Timeline of releases by year
+│   │   ├── timeline/             # Redirect → /reference (Timeline removed)
 │   │   ├── reference/            # Reference (tablet sizes, ISO paper sizes)
 │   │   ├── data-dictionary/      # Field dictionary (Data sub-tab)
 │   │   ├── api-explorer/         # queriton query playground (Data sub-tab)
@@ -192,8 +193,8 @@ instead of the browser's default serif fallback.
 **Nav** — Top-level navigation as a Zune word list: display-size
 lowercase words, no tab chrome, the active section simply the bright
 word among dim ones. Nav and the SubNav row under it sit on a
-full-bleed dark gray band (`--chrome-bg`, then `--chrome-sub-bg` one
-step lighter) with light ink (`--chrome-text*`) in both themes. On routes without a SubNav the nav word _is_ the
+full-bleed band a shade darker than the page (`--chrome-bg`, then `--chrome-sub-bg` one
+step lighter), with ink that follows the theme (`--chrome-text*`). On routes without a SubNav the nav word _is_ the
 page title, which is why `EntityExplorer`'s h1 is `.sr-only`. Related
 routes are collapsed under a single parent link via the
 `LinkSpec.altActive` array, which lists additional pathnames that
@@ -203,8 +204,8 @@ should also mark the link as active:
   `/tablet-analysis`, `/tablet-inventory`, `/compare/tablets` (the bare `/` redirects to `/tablets`, `/compare` to
   `/compare/tablets`)
 - **Pens** (`/pens`) — also active on `/pen-families`, `/pen-analysis`,
-  `/pen-inventory`, `/compare/pens`, `/pressure-response`
-- **Data** (`/reference`) — also active on `/data-dictionary`,
+  `/pen-inventory`, `/compare/pens`
+- **Data** (`/reference`) — also active on `/data-dictionary`, `/measurements`,
   `/api-explorer`, `/data-quality`, `/pen-compat`, `/wacom-driver-compat`
 
 The settings dropdown (gear icon) holds the metric/imperial toggle,
@@ -280,17 +281,18 @@ See [CLAUDE.md](../CLAUDE.md) § Compare workspace for the model. Files:
   summary cells), `candidates.ts` / `contexts.ts` (add-rail search and the
   per-kind lookups), `entry.ts` (detail-page menu actions), `pen-groups.ts`
   (pressure data per column), `store.ts` (one comparison per kind in
-  localStorage). Components: `CompareWorkspace` (frame), `AddRail`,
-  `CompareMatrix` (summary / members views, grouping by drag or menu),
+  localStorage). Components: `CompareWorkspace` (frame), `ColumnRail` (column cards:
+  remove, reorder), `ComparePicker` (the add dialog around `AddRail`),
+  `CompareMatrix` (summary / members views; one model, family or unit per column),
   `TabletSizesView`, `PenPressureView`, `CompareMenu`.
 - **Routes** — `/compare/tablets`, `/compare/pens`; `/compare`,
   `/tablet-compare` and `/pen-compare` redirect.
-- **Flags** — `src/lib/flagged-store.ts`: the inbox the add rail offers.
+- **Flags** — `src/lib/flagged-store.ts`: the inbox the add picker offers.
   `ResultsTable` renders the flag column on the model, family and pen
   inventory lists (`flaggedIds` + `onToggleFlag`), and each of those lists
   has a "Flagged" toggle (`rowToggles`, `$lib/entity-explorer/row-toggles.ts`;
   `?show=flagged` turns it on from a link). The old `/tablet-flagged` and
-  `/pen-flagged` pages redirect there. "Clear all flags" is in the add rail.
+  `/pen-flagged` pages redirect there. "Clear all flags" is in the add picker's Flagged view.
 
 ## Shared modules
 

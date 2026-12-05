@@ -26,25 +26,22 @@
 	import { buildCompareGroups, onlyDifferences } from '$lib/compare-matrix.js';
 	import { paletteColor } from '$lib/chart-palette.js';
 	import { theme } from '$lib/theme-store.js';
-	import AddRail from './AddRail.svelte';
+	import ColumnRail from './ColumnRail.svelte';
+	import ComparePicker from './ComparePicker.svelte';
+	import { cardRows } from './rail-cards';
 	import CompareMatrix from './CompareMatrix.svelte';
-	import type { DragPayload, MemberHeader } from './dnd';
+	import type { MemberHeader } from './dnd';
 	import { presenceOf, type Candidate } from './candidates';
 	import { toMarkdownTable } from './markdown';
 	import {
 		MAX_COLUMNS,
-		addRef,
+		addRefs,
 		emptyComparison,
 		holderOf,
 		isFull,
-		mergeColumns,
-		moveRef,
-		newGroup,
-		nextGroupName,
+		moveColumn,
 		refKey,
 		removeColumn,
-		removeRef,
-		renameColumn,
 		toggleExcluded,
 		type CompareKind,
 		type Comparison,
@@ -104,6 +101,7 @@
 	let view: 'summary' | 'members' = $state('summary');
 	let diffsOnly = $state(false);
 	let activeTab = $state('specs');
+	let pickerOpen = $state(false);
 
 	let allSummary = $derived(buildSummaryGroups(resolved, fields, groupOrder, display));
 	let summaryGroups = $derived(diffsOnly ? onlyDifferingRows(allSummary) : allSummary);
@@ -121,31 +119,6 @@
 	const presence = (c: Candidate) => presenceOf(c, resolved, ctx.modelId);
 
 	const update = (op: (c: Comparison) => Comparison) => updateComparison(kind, op);
-
-	// Adding into a column that is a single, unnamed model or family turns it
-	// into a named group — its name was the model's own, which no longer fits.
-	function intoGroup(c: Comparison, columnId: string): Comparison {
-		const col = c.columns.find((x) => x.id === columnId);
-		return col && col.refs.length === 1 && col.name === undefined
-			? renameColumn(c, columnId, nextGroupName(c))
-			: c;
-	}
-
-	function handleDrop(p: DragPayload, target: string | null) {
-		update((c) => {
-			if (p.kind === 'candidate')
-				return target ? addRef(intoGroup(c, target), p.ref, target) : addRef(c, p.ref);
-			if (p.kind === 'ref') return moveTo(c, p.from, target, p.ref);
-			return target ? mergeColumns(intoGroup(c, target), p.id, target) : c;
-		});
-	}
-
-	function moveTo(c: Comparison, from: string, to: string | null, ref: MemberRef): Comparison {
-		if (to) return moveRef(intoGroup(c, to), from, to, ref);
-		if (isFull(c)) return c;
-		const withGroup = newGroup(c, [ref]);
-		return removeRef(withGroup, from, ref);
-	}
 
 	// --- export: the visible matrix, as the export dialog's formats or Markdown ---
 
@@ -179,6 +152,19 @@
 
 	const kindNoun = $derived(kind === 'tablets' ? 'tablets' : 'pens');
 
+	let cards = $derived(
+		resolved.map((c, i) => ({
+			id: c.id,
+			name: c.name,
+			...cardRows(
+				c,
+				c.refs.length === 1 ? candidateByKey.get(refKey(c.refs[0].ref)) : undefined,
+				kind === 'tablets' ? 'tablet' : 'pen',
+			),
+			color: colors[i],
+		})),
+	);
+
 	// --- export as an image: what's on screen, drawn as SVG (#378) ---
 	let imageSvg: SVGSVGElement | undefined = $state();
 	let imageLayout = $derived.by(() => {
@@ -209,73 +195,55 @@
 <ChromeLayout {subNavTabs}>
 	<h1 class="sr-only">Compare {kindNoun}</h1>
 
-	<div class="toolbar">
-		<span class="count"
-			>{comparison.columns.length} of {MAX_COLUMNS} columns · {flatMembers.length} {kindNoun}</span
-		>
-		<span class="spacer"></span>
-		{#if activeTab === 'specs' && resolved.length > 0}
-			<SegmentedControl
-				ariaLabel="Group display"
-				options={[
-					{ value: 'summary', label: 'summary' },
-					{ value: 'members', label: 'members' },
-				]}
-				bind:value={view}
-			/>
-			<label class="diffs">
-				<input type="checkbox" bind:checked={diffsOnly} />
-				only differences{hiddenCount > 0 && view === 'summary' ? ` (hides ${hiddenCount})` : ''}
-			</label>
-			<Button variant="subtle" onclick={copyMarkdown}>{mdStatus || 'copy markdown'}</Button>
-			<Button variant="subtle" onclick={() => (showExport = true)}>export</Button>
-			<ChartExportButton
-				label="image ▾"
-				title="{kind === 'tablets' ? 'Tablet' : 'Pen'} comparison"
-				filename="{kind}-comparison"
-				getSvg={() => imageSvg}
-			/>
-		{/if}
-		{#if resolved.length > 0}
-			<Button variant="subtle" onclick={() => update(() => emptyComparison(kind))}>clear</Button>
-		{/if}
-	</div>
-
 	<div class="workspace">
-		<AddRail
-			{candidates}
-			{flagged}
-			columns={resolved.map((c) => ({ id: c.id, name: c.name }))}
+		<ColumnRail
+			{cards}
 			{full}
-			searchLabel={kind === 'tablets'
-				? 'Search tablets and families'
-				: 'Search pens, families and units'}
-			{presence}
-			heldIn={(c) => {
-				const col = holderOf(comparison, c.ref);
-				return col
-					? { id: col.id, name: resolved.find((r) => r.id === col.id)?.name ?? '' }
-					: undefined;
-			}}
-			onadd={(ref) => update((c) => addRef(c, ref))}
-			onaddto={(ref, id) => update((c) => addRef(intoGroup(c, id), ref, id))}
-			onclearflags={() => {
-				if (kind === 'tablets') {
-					clearFlags();
-					clearFlaggedTabletFamilies();
-				} else clearAllPenFlags();
-			}}
+			onadd={() => (pickerOpen = true)}
+			onremove={(id) => update((c) => removeColumn(c, id))}
+			onmove={(id, to) => update((c) => moveColumn(c, id, to))}
+			countLabel="{comparison.columns
+				.length} of {MAX_COLUMNS} columns · {flatMembers.length} {kindNoun}"
+			onclear={() => update(() => emptyComparison(kind))}
 		/>
 		<div class="main">
 			{#if resolved.length === 0}
 				<EmptyState>
-					Nothing to compare yet. Search on the left and add {kindNoun} or whole families — each becomes
-					a column — or use <strong>Compare</strong> on any {kind === 'tablets' ? 'tablet' : 'pen'} or
-					family page.
+					Nothing to compare yet. Use <strong>add</strong> on the left to pick {kindNoun} or whole families
+					— each becomes a column — or use <strong>Compare</strong> on any {kind === 'tablets'
+						? 'tablet'
+						: 'pen'} or family page.
 				</EmptyState>
 			{:else}
 				<Tabs tabs={[{ id: 'specs', label: 'Specs' }, ...extraTabs]} bind:active={activeTab} />
 				{#if activeTab === 'specs'}
+					<!-- The tab's own controls sit under the tabs, like the other
+					     tabs' controls inside their views. -->
+					<div class="toolbar">
+						<SegmentedControl
+							ariaLabel="Group display"
+							options={[
+								{ value: 'summary', label: 'summary' },
+								{ value: 'members', label: 'members' },
+							]}
+							bind:value={view}
+						/>
+						<label class="diffs">
+							<input type="checkbox" bind:checked={diffsOnly} />
+							only differences{hiddenCount > 0 && view === 'summary'
+								? ` (hides ${hiddenCount})`
+								: ''}
+						</label>
+						<span class="spacer"></span>
+						<Button variant="subtle" onclick={copyMarkdown}>{mdStatus || 'copy markdown'}</Button>
+						<Button variant="subtle" onclick={() => (showExport = true)}>export</Button>
+						<ChartExportButton
+							label="image ▾"
+							title="{kind === 'tablets' ? 'Tablet' : 'Pen'} comparison"
+							filename="{kind}-comparison"
+							getSvg={() => imageSvg}
+						/>
+					</div>
 					<CompareMatrix
 						columns={resolved}
 						{colors}
@@ -284,7 +252,6 @@
 						{memberGroups}
 						{memberHeaders}
 						{overlaps}
-						{full}
 						familyMembersOf={(columnId, familyId) => {
 							const excluded = comparison.columns.find((c) => c.id === columnId)?.excluded ?? [];
 							return ctx.familyMembers(familyId).map((m) => ({
@@ -292,14 +259,8 @@
 								included: !excluded.includes(ctx.modelId(m)),
 							}));
 						}}
-						ondrop={handleDrop}
 						onremovecolumn={(id) => update((c) => removeColumn(c, id))}
-						onremoveref={(id, ref) => update((c) => removeRef(c, id, ref))}
-						onrename={(id, name) => update((c) => renameColumn(c, id, name))}
-						onmoveref={(from, to, ref) => update((c) => moveTo(c, from, to, ref))}
-						onmerge={(from, to) => update((c) => mergeColumns(intoGroup(c, to), from, to))}
 						ontoggleexcluded={(id, modelId) => update((c) => toggleExcluded(c, id, modelId))}
-						onnewgroup={() => update((c) => newGroup(c))}
 					/>
 					{#if view === 'summary'}
 						<p class="legend">
@@ -316,6 +277,33 @@
 
 	{#if activeTab === 'specs' && resolved.length > 0}
 		<CompareMatrixImage layout={imageLayout} bind:svg={imageSvg} />
+	{/if}
+
+	{#if pickerOpen}
+		<ComparePicker
+			title="Add to the {kind === 'tablets' ? 'tablet' : 'pen'} comparison"
+			onclose={() => (pickerOpen = false)}
+			{candidates}
+			{flagged}
+			slotsLeft={MAX_COLUMNS - comparison.columns.length}
+			searchLabel={kind === 'tablets'
+				? 'Search tablets and families'
+				: 'Search pens, families and units'}
+			{presence}
+			heldIn={(c) => {
+				const col = holderOf(comparison, c.ref);
+				return col
+					? { id: col.id, name: resolved.find((r) => r.id === col.id)?.name ?? '' }
+					: undefined;
+			}}
+			onconfirm={(refs) => update((c) => addRefs(c, refs))}
+			onclearflags={() => {
+				if (kind === 'tablets') {
+					clearFlags();
+					clearFlaggedTabletFamilies();
+				} else clearAllPenFlags();
+			}}
+		/>
 	{/if}
 
 	{#if showExport}
@@ -337,11 +325,6 @@
 		gap: 14px;
 		flex-wrap: wrap;
 		margin: 4px 0 16px 0;
-	}
-
-	.count {
-		font-size: var(--type-caption);
-		color: var(--text-muted);
 	}
 
 	.spacer {

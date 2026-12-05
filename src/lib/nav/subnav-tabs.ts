@@ -24,8 +24,7 @@ export function dataSubNavTabs(): SubNavTab[] {
 	return [
 		{ href: '/reference', label: 'Reference' },
 		{ href: '/data-dictionary', label: 'Data Dictionary' },
-		{ href: '/timeline', label: 'Timeline' },
-		{ href: '/pressure-response', label: 'Pressure Response' },
+		{ href: '/measurements', label: 'Measurements' },
 		{ href: '/api-explorer', label: 'API Explorer' },
 		{ href: '/query-builder', label: 'Query Builder' },
 		{ href: '/data-quality', label: 'Data Quality' },

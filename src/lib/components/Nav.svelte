@@ -27,13 +27,7 @@
 		{
 			href: '/reference',
 			label: 'Data',
-			altActive: [
-				'/data-dictionary',
-				'/timeline',
-				'/pressure-response',
-				'/api-explorer',
-				'/data-quality',
-			],
+			altActive: ['/data-dictionary', '/measurements', '/api-explorer', '/data-quality'],
 		},
 		{ href: '/about', label: 'About', altActive: ['/about/agents'] },
 	];
@@ -108,7 +102,7 @@
 
 <style>
 	/*
-	 * Metro word-list nav on a full-bleed dark gray band (--chrome-bg):
+	 * Metro word-list nav on a full-bleed band (--chrome-bg):
 	 * no tab chrome, no rules. The active section is simply the bright
 	 * word among dim ones — brightness and scale carry the state that a
 	 * tab outline used to. The negative margins undo the body's 24px

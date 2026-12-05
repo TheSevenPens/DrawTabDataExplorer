@@ -9,10 +9,9 @@ const ROUTES: { path: string; h1: RegExp }[] = [
 	{ path: '/pens', h1: /Pens/i },
 	{ path: '/pen-families', h1: /Pen Families/i },
 	{ path: '/drivers', h1: /Drivers/i },
-	{ path: '/pressure-response', h1: /Pressure Response/i },
+	{ path: '/measurements', h1: /Measurements/i },
 	{ path: '/pen-inventory', h1: /Pen Inventory/i },
 	{ path: '/tablet-inventory', h1: /Tablet Inventory/i },
-	{ path: '/timeline', h1: /Timeline/i },
 	{ path: '/compare/tablets', h1: /Compare/i },
 	{ path: '/compare/pens', h1: /Compare/i },
 	{ path: '/tablet-analysis', h1: /Analysis/i },
@@ -26,6 +25,15 @@ const ROUTES: { path: string; h1: RegExp }[] = [
 // Console errors that aren't from our code and shouldn't fail the test
 // (third-party scripts, browser extensions, dev-only warnings).
 const IGNORED_ERROR_PATTERNS = [/favicon/i, /404 \(Not Found\)/i];
+
+/** Open the Compare "add" picker from the left rail. */
+async function openPicker(page: Page) {
+	await page
+		.getByRole('complementary', { name: 'Comparison columns' })
+		.getByRole('button', { name: 'add', exact: true })
+		.click();
+	await expect(page.getByRole('dialog')).toBeVisible();
+}
 
 async function watchConsoleErrors(page: Page): Promise<string[]> {
 	const errors: string[] = [];
@@ -185,9 +193,9 @@ test.describe('SectionedPage routes render their sections', () => {
 });
 
 test.describe('Session detail navigation', () => {
-	test('Pressure Response list → session detail page', async ({ page }) => {
+	test('Measurements › Pressure Response → session detail page', async ({ page }) => {
 		const errors = await watchConsoleErrors(page);
-		await page.goto('/pressure-response', { waitUntil: 'networkidle' });
+		await page.goto('/measurements', { waitUntil: 'networkidle' });
 		// Sessions table has /entity/<brand>.session.<id>_<date> links.
 		const firstSessionLink = page.locator('a[href*="/entity/"][href*=".session."]').first();
 		await expect(firstSessionLink).toBeVisible({ timeout: 10_000 });
@@ -229,6 +237,18 @@ test.describe('Compare workflow', () => {
 		await expect(page).toHaveURL(/\/pens\?show=flagged$/);
 	});
 
+	test('Measurements lists IAF and MAX readings; the old URL lands there', async ({ page }) => {
+		const errors = await watchConsoleErrors(page);
+		await page.goto('/pressure-response', { waitUntil: 'networkidle' });
+		await expect(page).toHaveURL(/\/measurements$/);
+		for (const label of ['IAF', 'MAX']) {
+			await page.getByRole('button', { name: new RegExp(`^${label}\\b`) }).click();
+			await expect(page.getByRole('columnheader', { name: `${label} (gf)` })).toBeVisible();
+			await expect(page.locator('a[href*="/pen-inventory/"]').first()).toBeVisible();
+		}
+		expect(errors).toEqual([]);
+	});
+
 	test('flag a tablet from the list, then add it from the compare inbox', async ({ page }) => {
 		await page.goto('/tablets', { waitUntil: 'networkidle' });
 
@@ -243,11 +263,16 @@ test.describe('Compare workflow', () => {
 			timeout: 5_000,
 		});
 
-		// Flags are the compare inbox (#373): the rail lists it, "+ add all"
-		// turns it into a column.
+		// Flags are the compare inbox (#373): the add picker's Flagged view lists
+		// them; "select all shown" then "Add" turns them into columns.
 		await page.goto('/compare/tablets', { waitUntil: 'networkidle' });
-		await expect(page.locator('.rail')).toContainText(/flagged · 1/i);
-		await page.getByRole('button', { name: '+ add all' }).click();
+		await openPicker(page);
+		await page.getByLabel('Show').selectOption('flagged');
+		await expect(page.locator('.rail .result-count')).toHaveText(/^1 item/);
+		await expect(page.getByRole('button', { name: 'clear all flags' })).toBeVisible();
+		await page.getByRole('button', { name: 'select all shown' }).click();
+		await page.getByRole('button', { name: 'Add 1' }).click();
+		await expect(page.getByRole('dialog')).toHaveCount(0);
 		await expect(page.locator('.count')).toContainText('1 of 8 columns');
 		await expect(page.locator('.col-head')).toHaveCount(1);
 		// The matrix is drawn off screen for image export (#378).
@@ -293,24 +318,89 @@ test.describe('Compare workflow', () => {
 		);
 	});
 
-	test('search, add and group from the rail', async ({ page }) => {
+	test('pick several in the add picker, then add them at once', async ({ page }) => {
 		await page.goto('/compare/tablets', { waitUntil: 'networkidle' });
+		await openPicker(page);
+		// Everything is listed up front, families first; search narrows it.
+		const rows = page.locator('.rail li.res');
+		expect(await rows.count()).toBeGreaterThan(100);
+		await expect(rows.first().locator('.kind')).toContainText(/family/i);
+		// Arrow keys go from the search box into the list.
+		await expect(page.locator('.rail input[type="search"]')).toBeFocused();
+		await page.keyboard.press('ArrowDown');
+		await expect(page.locator('.rail li.res input[type="checkbox"]').first()).toBeFocused();
+		await page.keyboard.press('ArrowUp');
+		await expect(page.locator('.rail input[type="search"]')).toBeFocused();
 		const search = page.locator('.rail input[type="search"]');
+		// Brand and Kind narrow the list.
+		await page.getByLabel('Kind').selectOption('family');
+		await expect(page.locator('.rail li.res .kind').last()).toContainText(/family/i);
+		await page.getByLabel('Kind').selectOption('');
+		await page.getByLabel('Brand').selectOption('HUION');
+		await expect(page.locator('.rail li.res .label').first()).toContainText('Huion');
+		await page.getByLabel('Brand').selectOption('');
+		// Released narrows to recent items (no old Intuos 3 in the last 5 years).
+		await search.fill('ptz630');
+		await expect(page.locator('.rail li.res')).toHaveCount(1);
+		await page.getByLabel('Released').selectOption('5y');
+		await expect(page.locator('.rail li.res')).toHaveCount(0);
+		await page.getByLabel('Released').selectOption('');
+		await search.fill('');
+
+		// Pick two (the picker stays open), one with Enter from the keyboard.
 		await search.fill('ctl4100');
-		await page.getByRole('button', { name: 'Add Wacom Intuos Small as its own column' }).click();
-		await expect(page.locator('.count')).toContainText('1 of 8 columns');
-		// The same tablet can't be added twice: its button now says so.
+		await page.getByRole('checkbox', { name: 'Select Wacom Intuos Small', exact: true }).check();
+		await search.fill('pth460');
+		await search.press('ArrowDown');
+		await page.keyboard.press('Enter');
+		await expect(page.getByRole('dialog')).toBeVisible();
+		await page.getByRole('button', { name: 'Add 2' }).click();
+		await expect(page.getByRole('dialog')).toHaveCount(0);
+		await expect(page.locator('.count')).toContainText('2 of 8 columns');
+		await expect(page.locator('.column-rail .card')).toHaveCount(2);
+
+		// The same tablet can't be added twice: it shows checked and disabled.
+		await openPicker(page);
+		await search.fill('ctl4100');
 		await expect(
-			page.getByRole('button', { name: 'Wacom Intuos Small is already in Wacom Intuos Small' }),
+			page.getByRole('checkbox', { name: 'Wacom Intuos Small is already in Wacom Intuos Small' }),
 		).toBeDisabled();
-		// The keyboard path for the drag: add the Bluetooth model into that column.
+		// Escape closes without adding what was picked.
+		await search.fill('ctl6100');
+		await page.locator('.rail li.res input[type="checkbox"]').first().check();
+		await page.keyboard.press('Escape');
+		await expect(page.locator('.column-rail .card')).toHaveCount(2);
+		// Columns are one item each: there is no grouping.
+		await expect(page.getByText('new group')).toHaveCount(0);
+	});
+
+	test('rail cards remove and reorder columns', async ({ page }) => {
+		await page.goto('/compare/tablets', { waitUntil: 'networkidle' });
+		await openPicker(page);
+		for (const id of ['ctl4100', 'ctl6100', 'pth460']) {
+			await page.locator('.rail input[type="search"]').fill(id);
+			await page.locator('.rail li.res input[type="checkbox"]').first().check();
+		}
+		await page.getByRole('button', { name: 'Add 3' }).click();
+		const names = page.locator('.column-rail .card .name');
+		await expect(names).toHaveCount(3);
+		const before = await names.allTextContents();
+		// Keyboard: the handle moves its card with the arrow keys.
+		await page.locator('.column-rail .handle').nth(2).focus();
+		await page.keyboard.press('ArrowUp');
+		await expect(names).toHaveText([before[0], before[2], before[1]]);
+		// Pointer: drag a handle onto another card.
 		await page
-			.getByRole('button', { name: 'Add Wacom Intuos Small Bluetooth to a column' })
-			.click();
-		await page.getByRole('menuitem', { name: 'Add to Wacom Intuos Small' }).click();
-		// Still one column, now a named group of two.
-		await expect(page.locator('.count')).toContainText('1 of 8 columns · 2 tablets');
-		await expect(page.locator('.col-head input')).toHaveValue('Group 1');
+			.locator('.column-rail .handle')
+			.nth(2)
+			.dragTo(page.locator('.column-rail .card').nth(0));
+		await expect(names).toHaveText([before[1], before[0], before[2]]);
+		// The matrix follows the rail's order.
+		await expect(page.locator('.col-head').first()).toContainText(before[1]);
+		// ✕ removes a column.
+		await page.getByRole('button', { name: `Remove ${before[0]}` }).click();
+		await expect(names).toHaveText([before[1], before[2]]);
+		await expect(page.locator('.count')).toContainText('2 of 8 columns');
 	});
 });
 
@@ -536,6 +626,7 @@ test.describe('Separator-insensitive ID search', () => {
 		const errors: string[] = [];
 		page.on('pageerror', (e) => errors.push(e.message));
 		await page.goto('/compare/pens');
+		await openPicker(page);
 		await page.locator('.rail input[type="search"]').fill('apple');
 		await expect(page.locator('.rail')).toContainText('Apple Pencil (2nd Generation)');
 		await expect(page.locator('.rail')).not.toContainText('UNASSIGNED');
@@ -544,6 +635,7 @@ test.describe('Separator-insensitive ID search', () => {
 
 	test('compare rail: "kp503e" lists KP-503E', async ({ page }) => {
 		await page.goto('/compare/pens');
+		await openPicker(page);
 		await page.locator('.rail input[type="search"]').fill('kp503e');
 		await expect(page.locator('.rail')).toContainText('KP-503E');
 	});

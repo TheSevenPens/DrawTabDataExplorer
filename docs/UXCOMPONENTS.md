@@ -304,7 +304,7 @@ Compatible-entities table used by tablet ↔ pen cross-references. Shared by:
 
 Aggregated min / median / max table for pressure-response sessions. Shows Piaf / P25 / P50 / P75 / Pmax across the selected sessions.
 
-_Used by:_ `/pressure-response`, `SessionDetail`.
+_Used by:_ `/measurements` (Pressure Response section), `SessionDetail`.
 
 ---
 

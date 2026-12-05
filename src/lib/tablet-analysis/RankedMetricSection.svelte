@@ -15,7 +15,6 @@
 		highLabel?: string;
 		/** Export filename stem; default `analysis-<id>`. The tab label is appended. */
 		filenameBase?: string;
-		description: string;
 		emptyText: string;
 		/** Every rankable row — the pool before the tab's filters. */
 		rows: MetricRankRow[];

@@ -1,0 +1,44 @@
+import { describe, expect, it } from 'vitest';
+import { cardRows } from './rail-cards';
+
+const col = (kind: 'model' | 'family' | 'unit', refs: number, models: number) => ({
+	kind,
+	refs: Array(refs).fill(0),
+	models: Array(models).fill(0),
+});
+
+describe('cardRows', () => {
+	it('shows a model’s number and type from its picker entry', () => {
+		expect(
+			cardRows(col('model', 1, 1), { kindLabel: 'pen display', detail: 'DTH-172' }, 'tablet'),
+		).toEqual({ detail: 'DTH-172', kindLabel: 'pen display' });
+	});
+
+	it('leaves the number out when the name already says it', () => {
+		expect(cardRows(col('model', 1, 1), { kindLabel: 'pen' }, 'pen')).toEqual({
+			detail: undefined,
+			kindLabel: 'pen',
+		});
+	});
+
+	it('falls back to the noun when the model is not in the data', () => {
+		expect(cardRows(col('model', 1, 0), undefined, 'tablet').kindLabel).toBe('tablet');
+	});
+
+	it('calls a unit a unit (its name already names the pen)', () => {
+		expect(
+			cardRows(
+				col('unit', 1, 1),
+				{ kindLabel: 'unit · its own sessions', detail: 'Wacom Pro Pen 2' },
+				'pen',
+			),
+		).toEqual({ kindLabel: 'pen unit' });
+	});
+
+	it('counts a family’s members, singular when one', () => {
+		expect(cardRows(col('family', 1, 4), undefined, 'tablet')).toEqual({
+			kindLabel: 'family · 4 tablets',
+		});
+		expect(cardRows(col('family', 1, 1), undefined, 'pen').kindLabel).toBe('family · 1 pen');
+	});
+});

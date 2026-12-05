@@ -1,18 +1,8 @@
 /**
- * Drag-and-drop payloads shared by the Compare add rail and matrix (#373).
- * Every drag also has a menu path, so none of this is load-bearing for
- * keyboard users.
+ * Shared Compare types. (Drag payloads between the add rail and the matrix
+ * lived here while columns could be grouped by drag; the rail's card
+ * reorder keeps its own drag type in ColumnRail.svelte.)
  */
-
-import type { MemberRef } from './model';
-
-/** The DataTransfer type both ends agree on; foreign drags are ignored. */
-export const DRAG_MIME = 'application/x-drawtab-compare';
-
-export type DragPayload =
-	| { kind: 'candidate'; ref: MemberRef }
-	| { kind: 'ref'; ref: MemberRef; from: string }
-	| { kind: 'column'; id: string };
 
 /** A column member as the matrix draws it: link target and label. */
 export interface MemberHeader {

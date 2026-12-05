@@ -31,7 +31,6 @@
 	let filename = $derived(rankFilename(metric.filenameBase ?? `analysis-${metric.id}`, label));
 </script>
 
-<p class="description">{metric.description}</p>
 {#if metric.rows.length === 0}
 	<EmptyState>{metric.emptyText}</EmptyState>
 {:else}

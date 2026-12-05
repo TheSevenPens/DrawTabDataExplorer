@@ -1,17 +1,23 @@
 /**
- * What the Compare add rail can offer (#373): models, families and, for pens,
+ * What the Compare add picker can offer (#373): models, families and, for pens,
  * inventory units — searched the same way the pickers search (compileSearch:
  * the drawn label plus separator-insensitive IDs), and annotated with where
  * each one already sits in the comparison.
  */
 
 import { compileSearch } from '$lib/search-match.js';
-import type { MemberRef } from './model';
+import { releasedSince } from './recency';
+import type { MemberRef, MemberType } from './model';
 import { refKey } from './model';
 import type { ResolvedColumn } from './resolve';
 
 export interface Candidate {
 	ref: MemberRef;
+	/** Brand code (`WACOM`, `XPPEN`) — the picker's Brand filter. */
+	brand: string;
+	/** Release dates ("YYYY", "YYYY-MM" or "YYYY-MM-DD") for the Released
+	 * filter: a model's own, a family's members', a unit's model's. */
+	releases: string[];
 	/** "family · 3 tablets", "pen", "unit" … */
 	kindLabel: string;
 	label: string;
@@ -25,24 +31,82 @@ export interface Candidate {
 
 const KIND_ORDER: Record<MemberRef['type'], number> = { family: 0, model: 1, unit: 2 };
 
+/** Families first, then models, then units; alphabetical within each. */
+export function sortCandidates(candidates: readonly Candidate[]): Candidate[] {
+	return [...candidates].sort(
+		(a, b) =>
+			KIND_ORDER[a.ref.type] - KIND_ORDER[b.ref.type] ||
+			a.label.localeCompare(b.label, undefined, { numeric: true }),
+	);
+}
+
+export interface CandidateFilter {
+	/** Only these refKeys (the Flagged and Selected views). */
+	only?: ReadonlySet<string>;
+	/** Only this brand code. */
+	brand?: string;
+	/** Only these kinds of ref (the Kind filter). */
+	types?: ReadonlySet<MemberType>;
+	/** Only items released on or after this ISO day (see recency.ts). */
+	since?: string;
+}
+
 /**
- * Candidates matching `query`, families first. An empty query returns none —
- * the rail shows the flagged inbox instead of the whole catalog.
+ * The picker's list: every candidate, narrowed by `query` (compileSearch —
+ * the drawn label plus separator-insensitive ids) and by `filter`. An empty
+ * query and filter keep everything; order is the input's (sort once with
+ * sortCandidates).
  */
-export function searchCandidates(
+export function filterCandidates(
 	candidates: readonly Candidate[],
 	query: string,
-	limit = 40,
+	filter: CandidateFilter = {},
 ): Candidate[] {
 	const search = compileSearch(query);
-	if (!search) return [];
-	return candidates
-		.filter((c) => {
-			const all = [c.label, c.detail ?? '', ...c.searchTexts];
-			return search.exact(all.join(' ')) || all.some((t) => t && search.stripped(t));
-		})
-		.sort((a, b) => KIND_ORDER[a.ref.type] - KIND_ORDER[b.ref.type])
-		.slice(0, limit);
+	const { only, brand, types, since } = filter;
+	return candidates.filter((c) => {
+		if (only && !only.has(refKey(c.ref))) return false;
+		if (brand && c.brand !== brand) return false;
+		if (types && !types.has(c.ref.type)) return false;
+		if (since && !releasedSince(c.releases, since)) return false;
+		if (!search) return true;
+		const all = [c.label, c.detail ?? '', ...c.searchTexts];
+		return search.exact(all.join(' ')) || all.some((t) => t && search.stripped(t));
+	});
+}
+
+/** The brand codes present, ordered by the name they're shown as. */
+export function candidateBrands(
+	candidates: readonly Candidate[],
+	name: (code: string) => string,
+): string[] {
+	return [...new Set(candidates.map((c) => c.brand))].sort((x, y) =>
+		name(x).localeCompare(name(y)),
+	);
+}
+
+/**
+ * Select or unselect one refKey in the picker's multi-select. Selection order
+ * is kept (it's the order the columns get added); a new selection is refused
+ * once `limit` items are chosen — the free column slots.
+ */
+export function toggleSelected(selected: readonly string[], key: string, limit: number): string[] {
+	if (selected.includes(key)) return selected.filter((k) => k !== key);
+	return selected.length >= limit ? [...selected] : [...selected, key];
+}
+
+/** Add every one of `keys` not already selected, in order, up to `limit` in all. */
+export function selectAll(
+	selected: readonly string[],
+	keys: readonly string[],
+	limit: number,
+): string[] {
+	const out = [...selected];
+	for (const k of keys) {
+		if (out.length >= limit) break;
+		if (!out.includes(k)) out.push(k);
+	}
+	return out;
 }
 
 /**
