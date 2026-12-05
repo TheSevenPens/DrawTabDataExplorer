@@ -27,7 +27,11 @@
 		type SortItem,
 	} from '$lib/entity-explorer/view-state.js';
 	import { applyQuickFilters, applyTextSearch } from '$lib/entity-explorer/search.js';
-	import { applyRowToggles, type RowToggle } from '$lib/entity-explorer/row-toggles.js';
+	import {
+		applyRowToggles,
+		parseShowParams,
+		type RowToggle,
+	} from '$lib/entity-explorer/row-toggles.js';
 	import { cellText } from '$lib/cell-text.js';
 	import { strippedCandidates } from '$lib/search-match.js';
 	import { migrateFilterValue } from '$lib/filter-value-migrations.js';
@@ -139,7 +143,12 @@
 	let tick = $state(0);
 	let searchText = $state('');
 	let quickFilters: Record<string, string> = $state({});
-	let activeToggles = $state(new Set<string>());
+	// Toggles a link switched on (?show=flagged) — read once, like the
+	// initial filters; later clicks are local state.
+	function getInitialToggles(): Set<string> {
+		return parseShowParams(page.url.searchParams, rowToggles);
+	}
+	let activeToggles = $state(getInitialToggles());
 	let showExport = $state(false);
 
 	// SvelteKit reuses this component when query parameters change. Treat an
@@ -148,7 +157,7 @@
 	afterNavigate(({ from, to }) => {
 		if (!from?.url || !to?.url || from.url.pathname !== to.url.pathname) return;
 		if (
-			!['filter', 'sort', 'column'].some(
+			!['filter', 'sort', 'column', 'show'].some(
 				(key) => from.url.searchParams.has(key) || to.url.searchParams.has(key),
 			)
 		)
@@ -158,6 +167,7 @@
 		selectedColumns = getInitialColumns();
 		searchText = '';
 		quickFilters = {};
+		activeToggles = parseShowParams(to.url.searchParams, rowToggles);
 		selectedIds = new Set();
 	});
 

@@ -111,7 +111,7 @@ _Used by:_ `/reference`, `/data-quality`, `/tablet-analysis`, `/pen-analysis`.
 
 Application-wide modal portal. Listens on a Svelte store for modal-open requests and renders the active modal as a centered panel over a backdrop.
 
-Metro dialogs are square panels with no radius and no drop shadow — the backdrop supplies the depth. Same for `PickerModalShell`, `ExportDialog`, `PopoverMenu`, and the FilterBar/SortBar/ColumnBar flyouts. Focus is an accent edge, never a glow.
+Metro dialogs are square panels with no radius and no drop shadow — the backdrop supplies the depth. Same for `ExportDialog`, `PopoverMenu`, and the FilterBar/SortBar/ColumnBar flyouts. Focus is an accent edge, never a glow.
 
 _Used by:_ `confirmModal`, `promptModal`, `alertModal` in [src/lib/modal-store.ts](../src/lib/modal-store.ts) (rendered from the root layout). See `ExportDialog` and the pickers below for examples of components that render through `ModalRoot`.
 
@@ -311,14 +311,6 @@ _Used by:_ `/pressure-response`, `SessionDetail`.
 ## 6. Pickers and dialogs
 
 Modal popups triggered by user actions. All render through `ModalRoot`'s backdrop / centering.
-
-### `TabletPicker`
-
-Tablet-model search modal that flags tablets; used by `/tablet-flagged`. Uncapped — flags are the Compare inbox, not its columns (#373). (Its pen twin, `PenPicker`, went with the old `/pen-compare`: the Compare add rail searches pens, families and units.)
-
-### `PickerModalShell`
-
-Shared modal shell behind `TabletPicker` (#215; `PenPicker` used it too until #373): backdrop click-to-close, Escape, the dialog frame, and the header (title + optional accessory + close button). Each picker supplies its own filters/list as `children` plus an optional `headerAccessory` (slot-count badge) and `footer`. `FieldPicker` is intentionally not migrated (it's an anchored popover, not a centered modal).
 
 ### `ExportDialog`
 

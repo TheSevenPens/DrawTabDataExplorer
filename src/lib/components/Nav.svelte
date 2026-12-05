@@ -16,24 +16,12 @@
 		{
 			href: '/tablets',
 			label: 'Tablets',
-			altActive: [
-				'/tablet-families',
-				'/tablet-analysis',
-				'/tablet-inventory',
-				'/compare/tablets',
-				'/tablet-flagged',
-			],
+			altActive: ['/tablet-families', '/tablet-analysis', '/tablet-inventory', '/compare/tablets'],
 		},
 		{
 			href: '/pens',
 			label: 'Pens',
-			altActive: [
-				'/pen-families',
-				'/pen-analysis',
-				'/pen-inventory',
-				'/compare/pens',
-				'/pen-flagged',
-			],
+			altActive: ['/pen-families', '/pen-analysis', '/pen-inventory', '/compare/pens'],
 		},
 		{ href: '/drivers', label: 'Drivers' },
 		{

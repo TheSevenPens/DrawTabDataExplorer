@@ -1,15 +1,10 @@
-import type { TabletFamily } from '$data/lib/entities/tablet-family-fields.js';
-import { buildTabletFamilyRows } from '$lib/tablet-family-rows.js';
+// The Flagged page is gone: flagged tablets are the "Flagged" toggle on the
+// tablet list now. Old links and bookmarks land there with it switched on.
+import { redirect } from '@sveltejs/kit';
+import { base } from '$app/paths';
 
 export const prerender = true;
 
-export async function load({ parent }) {
-	const { ds } = await parent();
-	const [tablets, pens, families, invTablets] = await Promise.all([
-		ds.Tablets.toArray(),
-		ds.Pens.toArray(),
-		ds.TabletFamilies.toArray() as Promise<TabletFamily[]>,
-		ds.InventoryTablets.toArray(),
-	]);
-	return { tablets, pens, families: buildTabletFamilyRows(families, tablets, invTablets) };
+export function load() {
+	throw redirect(307, `${base}/tablets?show=flagged`);
 }

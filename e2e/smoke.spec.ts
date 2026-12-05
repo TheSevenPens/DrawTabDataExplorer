@@ -15,7 +15,6 @@ const ROUTES: { path: string; h1: RegExp }[] = [
 	{ path: '/timeline', h1: /Timeline/i },
 	{ path: '/compare/tablets', h1: /Compare/i },
 	{ path: '/compare/pens', h1: /Compare/i },
-	{ path: '/tablet-flagged', h1: /Flagged/i },
 	{ path: '/tablet-analysis', h1: /Analysis/i },
 	{ path: '/pen-analysis', h1: /Pen Analysis/i },
 	{ path: '/reference', h1: /Reference/i },
@@ -216,6 +215,20 @@ test.describe('Session detail navigation', () => {
 });
 
 test.describe('Compare workflow', () => {
+	test('the old Flagged pages land on the list with Flagged on', async ({ page }) => {
+		await page.goto('/tablets', { waitUntil: 'networkidle' });
+		await page.locator('button.flag-btn').first().click();
+		await page.goto('/tablet-flagged', { waitUntil: 'networkidle' });
+		await expect(page).toHaveURL(/\/tablets\?show=flagged$/);
+		await expect(page.getByRole('button', { name: 'Flagged', exact: true })).toHaveAttribute(
+			'aria-pressed',
+			'true',
+		);
+		await expect(page.locator('.results-count')).toContainText('Showing 1 of');
+		await page.goto('/pen-flagged', { waitUntil: 'networkidle' });
+		await expect(page).toHaveURL(/\/pens\?show=flagged$/);
+	});
+
 	test('flag a tablet from the list, then add it from the compare inbox', async ({ page }) => {
 		await page.goto('/tablets', { waitUntil: 'networkidle' });
 
@@ -225,8 +238,8 @@ test.describe('Compare workflow', () => {
 		await expect(firstFlagButton).toBeVisible({ timeout: 10_000 });
 		await firstFlagButton.click();
 
-		// The Flagged sub-tab should now show a count badge.
-		await expect(page.locator('a[href*="/tablet-flagged"] .badge').first()).toBeVisible({
+		// The Compare sub-tab (flags are its inbox) should now show a count badge.
+		await expect(page.locator('a[href*="/compare/tablets"] .badge').first()).toBeVisible({
 			timeout: 5_000,
 		});
 
@@ -413,26 +426,6 @@ test.describe('Keyboard access', () => {
 		return page.evaluate(() => !!document.activeElement?.closest('[role="dialog"]'));
 	}
 
-	test('the tablet picker keeps Tab inside and returns focus on Escape', async ({ page }) => {
-		await page.goto('/tablet-flagged');
-		const opener = page.getByRole('button', { name: /flag a tablet/i });
-		await opener.focus();
-		await page.keyboard.press('Enter');
-		await expect(page.getByRole('dialog')).toBeVisible();
-		// More presses than the dialog has controls, so a leak would show.
-		for (let i = 0; i < 40; i++) {
-			await page.keyboard.press('Tab');
-			expect(await focusIsInDialog(page)).toBe(true);
-		}
-		for (let i = 0; i < 5; i++) {
-			await page.keyboard.press('Shift+Tab');
-			expect(await focusIsInDialog(page)).toBe(true);
-		}
-		await page.keyboard.press('Escape');
-		await expect(page.getByRole('dialog')).toHaveCount(0);
-		await expect(opener).toBeFocused();
-	});
-
 	test('the export dialog keeps Tab inside and returns focus on Escape', async ({ page }) => {
 		await page.goto('/tablets');
 		const opener = page.getByRole('button', { name: /export/i }).first();
@@ -535,14 +528,6 @@ test.describe('Separator-insensitive ID search', () => {
 
 	test('/pen-inventory: "KP 503E" finds KP-503E units', async ({ page }) => {
 		expect(await rowsFor(page, '/pen-inventory', 'KP 503E')).toMatch(/\w/);
-	});
-
-	test('tablet picker: "ptk1240" lists PTK-1240', async ({ page }) => {
-		await page.goto('/tablet-flagged');
-		await page.getByRole('button', { name: /flag a tablet/i }).click();
-		const dialog = page.getByRole('dialog');
-		await dialog.locator('input').first().fill('ptk1240');
-		await expect(dialog).toContainText('PTK-1240');
 	});
 
 	test('compare rail: UNASSIGNED placeholder units never crash the list', async ({ page }) => {

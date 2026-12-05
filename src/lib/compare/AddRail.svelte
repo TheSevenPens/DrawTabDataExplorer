@@ -18,6 +18,7 @@
 		heldIn,
 		onadd,
 		onaddto,
+		onclearflags,
 	}: {
 		candidates: Candidate[];
 		/** Flagged items, already resolved to candidates. */
@@ -32,6 +33,9 @@
 		heldIn: (c: Candidate) => { id: string; name: string } | undefined;
 		onadd: (ref: MemberRef) => void;
 		onaddto: (ref: MemberRef, columnId: string) => void;
+		/** Unflags everything of this kind. The Flagged pages that used to hold
+		 * "Clear all flags" became list toggles, so it lives with the inbox. */
+		onclearflags: () => void;
 	} = $props();
 
 	let query = $state('');
@@ -137,6 +141,9 @@
 			>
 		{/if}
 	</div>
+	{#if flagged.length > 0}
+		<button type="button" class="clear-flags" onclick={onclearflags}>clear all flags</button>
+	{/if}
 	{#if flagged.length > 0}
 		<ul class="list">
 			{#each flagged as c (c.ref.type + c.ref.id)}{@render row(c)}{/each}
@@ -259,6 +266,21 @@
 	.add:disabled {
 		color: var(--text-dim);
 		cursor: not-allowed;
+	}
+
+	.clear-flags {
+		font: inherit;
+		font-size: var(--type-caption);
+		padding: 0;
+		margin: 2px 0 4px;
+		border: none;
+		background: none;
+		color: var(--danger);
+		cursor: pointer;
+		align-self: flex-start;
+	}
+	.clear-flags:hover {
+		text-decoration: underline;
 	}
 
 	.flag-head {

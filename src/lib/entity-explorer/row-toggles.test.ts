@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyRowToggles, type RowToggle } from './row-toggles.js';
+import { applyRowToggles, parseShowParams, type RowToggle } from './row-toggles.js';
 
 type Row = { id: string; units: number; flagged: boolean };
 const rows: Row[] = [
@@ -30,5 +30,20 @@ describe('applyRowToggles', () => {
 
 	it('ignores active ids with no matching toggle', () => {
 		expect(applyRowToggles(rows, toggles, new Set(['gone']))).toBe(rows);
+	});
+});
+
+describe('parseShowParams', () => {
+	const p = (q: string) => parseShowParams(new URLSearchParams(q), toggles);
+
+	it('reads one, comma-separated or repeated show params', () => {
+		expect([...p('show=flagged')]).toEqual(['flagged']);
+		expect([...p('show=inventory,flagged')]).toEqual(['inventory', 'flagged']);
+		expect([...p('show=inventory&show=flagged')]).toEqual(['inventory', 'flagged']);
+	});
+
+	it('drops ids the page has no toggle for', () => {
+		expect([...p('show=gone,flagged')]).toEqual(['flagged']);
+		expect(p('').size).toBe(0);
 	});
 });

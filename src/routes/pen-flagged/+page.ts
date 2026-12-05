@@ -1,13 +1,10 @@
-import { buildPenNameMap } from '$lib/pen-helpers.js';
+// The Flagged page is gone: flagged pens are the "Flagged" toggle on the
+// pen list now. Old links and bookmarks land there with it switched on.
+import { redirect } from '@sveltejs/kit';
+import { base } from '$app/paths';
 
-export async function load({ parent }) {
-	const { ds } = await parent();
-	const [pens, families, inventoryPens] = await Promise.all([
-		ds.Pens.toArray(),
-		ds.PenFamilies.toArray(),
-		ds.InventoryPens.toArray(),
-	]);
-	const familyNames: Record<string, string> = {};
-	for (const f of families) familyNames[f.EntityId] = f.FamilyName;
-	return { pens, families, inventoryPens, familyNames, penNameMap: buildPenNameMap(pens) };
+export const prerender = true;
+
+export function load() {
+	throw redirect(307, `${base}/pens?show=flagged`);
 }

@@ -1,5 +1,5 @@
 // One implementation of modal keyboard behaviour for every `aria-modal`
-// dialog (PickerModalShell, ExportDialog, ModalRoot — GitHub #335). Each of
+// dialog (ExportDialog, ModalRoot — GitHub #335; also the old tablet picker). Each of
 // them declared `aria-modal="true"` but let Tab walk straight out of the
 // dialog into the page behind it; in the Add Tablet picker, Tab from the last
 // button landed on <body>.

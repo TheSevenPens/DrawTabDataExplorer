@@ -22,3 +22,22 @@ export function applyRowToggles<Row>(
 	if (on.length === 0) return rows;
 	return rows.filter((row) => on.every((t) => t.matches(row)));
 }
+
+/**
+ * Toggles switched on by the URL: `?show=flagged`, `?show=inventory,flagged`
+ * or repeated `show` params. Only ids of real toggles survive, so a stale link
+ * cannot switch on something the page does not offer. This is how the old
+ * /tablet-flagged and /pen-flagged addresses land on the lists.
+ */
+export function parseShowParams(
+	params: URLSearchParams,
+	toggles: readonly Pick<RowToggle, 'id'>[],
+): Set<string> {
+	const known = new Set(toggles.map((t) => t.id));
+	const ids = params
+		.getAll('show')
+		.flatMap((v) => v.split(','))
+		.map((v) => v.trim())
+		.filter((v) => known.has(v));
+	return new Set(ids);
+}
