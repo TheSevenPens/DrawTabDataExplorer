@@ -254,7 +254,8 @@
 		--border: #d8d8d8;
 		--border-light: #e4e4e4;
 		--th-bg: transparent;
-		--th-text: #818181;
+		/* Headers use body ink: the old #818181 grey read too faint on the grey ground. */
+		--th-text: #111;
 		--hover-bg: #f6f6f6;
 		--link: var(--accent);
 		--pill-filter-bg: #e4f0f8;
@@ -304,7 +305,7 @@
 		--border: #3d3d3d;
 		--border-light: #2e2e2e;
 		--th-bg: transparent;
-		--th-text: #8e8e8e;
+		--th-text: #fff;
 		--hover-bg: #2e2e2e;
 		--link: var(--accent);
 		--pill-filter-bg: #1f3743;

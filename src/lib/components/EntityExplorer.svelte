@@ -335,7 +335,7 @@
 		margin-left: auto;
 		padding-right: 4px;
 		font-size: var(--type-caption);
-		color: var(--text-dim);
+		color: var(--text);
 		text-transform: uppercase;
 		letter-spacing: var(--track-wide);
 		white-space: nowrap;
