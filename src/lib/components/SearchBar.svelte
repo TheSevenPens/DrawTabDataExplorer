@@ -64,7 +64,9 @@
 	}
 
 	.search-bar input[type='text'] {
-		padding: 6px 26px 6px 10px;
+		box-sizing: border-box;
+		height: var(--control-height);
+		padding: 0 26px 0 10px;
 		font-size: 13px;
 		border: 1px solid var(--border);
 		border-radius: var(--radius);
@@ -97,7 +99,9 @@
 	}
 
 	.search-bar select {
-		padding: 6px 10px;
+		box-sizing: border-box;
+		height: var(--control-height);
+		padding: 0 10px;
 		font-size: 13px;
 		border: 1px solid var(--border);
 		border-radius: var(--radius);

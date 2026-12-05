@@ -278,7 +278,7 @@
 		{/snippet}
 		{#snippet viewRowEnd()}
 			<span class="results-count">Showing {result.data.length} of {data.length} {entityLabel}</span>
-			<button class="export-btn" onclick={() => (showExport = true)} title="Export data">
+			<button class="toolbar-btn" onclick={() => (showExport = true)} title="Export data">
 				<svg
 					width="14"
 					height="14"
@@ -339,25 +339,6 @@
 		text-transform: uppercase;
 		letter-spacing: var(--track-wide);
 		white-space: nowrap;
-	}
-
-	.export-btn {
-		display: inline-flex;
-		align-items: center;
-		gap: 5px;
-		padding: 4px 10px;
-		font-size: var(--type-micro);
-		text-transform: uppercase;
-		letter-spacing: var(--track-wide);
-		border: 1px solid var(--border);
-		border-radius: var(--radius);
-		background: var(--bg-input);
-		color: var(--text-muted);
-		cursor: pointer;
-	}
-	.export-btn:hover {
-		border-color: var(--accent);
-		color: var(--accent);
 	}
 
 	.top-bar {

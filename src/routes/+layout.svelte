@@ -220,6 +220,11 @@
 		/* Metro is square. */
 		--radius: 0;
 
+		/* One height for every toolbar control — search box, dropdowns, the
+		   Filters / Sort / Columns / Views / Export buttons. Each used to size
+		   itself from its own padding, so they drifted 25–33px apart. */
+		--control-height: 28px;
+
 		/* Light theme */
 		--accent: #1373a2;
 		--accent-hover: #0f5f86;
@@ -426,6 +431,36 @@
 		overflow-x: auto;
 	}
 
+	/* Toolbar command button (Filters / Sort / Columns / Views / Export).
+	   Owned once here: FilterBar, SortBar, ColumnBar and QueryPipelineBar each
+	   used to carry their own copy, and the copies drifted (Views kept 13px
+	   mixed case and a 4px radius). A fixed height, not a min-height, so a
+	   count badge sits inside the button instead of stretching it. */
+	:global(.toolbar-btn) {
+		display: inline-flex;
+		align-items: center;
+		gap: 5px;
+		box-sizing: border-box;
+		height: var(--control-height);
+		padding: 0 10px;
+		font-size: var(--type-caption);
+		text-transform: uppercase;
+		letter-spacing: var(--track-wide);
+		border: 1px solid var(--border);
+		border-radius: var(--radius);
+		background: var(--bg-input);
+		color: var(--text-muted);
+		cursor: pointer;
+		white-space: nowrap;
+		line-height: 1;
+	}
+	:global(.toolbar-btn:hover),
+	:global(.toolbar-btn.open) {
+		border-color: var(--text-dim);
+		color: var(--text);
+		background: var(--hover-bg);
+	}
+
 	/* Reference-section filter controls (search + selects). Owned once here so
 	   the OTD tables share one look, same as the table styles below. */
 	:global(.ref-filters) {
@@ -437,7 +472,9 @@
 	}
 	:global(.ref-filters input),
 	:global(.ref-filters select) {
-		padding: 4px 8px;
+		box-sizing: border-box;
+		height: var(--control-height);
+		padding: 0 8px;
 		font-size: var(--type-caption);
 		border: 1px solid var(--border);
 		border-radius: var(--radius);
