@@ -187,6 +187,22 @@ export function renameColumn(c: Comparison, columnId: string, name: string): Com
 	};
 }
 
+/**
+ * Move a column to position `toIndex` (clamped), shifting the others — the
+ * rail's card reorder. Column order is display order everywhere: matrix,
+ * colours, charts.
+ */
+export function moveColumn(c: Comparison, columnId: string, toIndex: number): Comparison {
+	const from = c.columns.findIndex((col) => col.id === columnId);
+	if (from === -1) return c;
+	const to = Math.max(0, Math.min(c.columns.length - 1, toIndex));
+	if (to === from) return c;
+	const columns = [...c.columns];
+	const [col] = columns.splice(from, 1);
+	columns.splice(to, 0, col);
+	return { ...c, columns };
+}
+
 /** Drop (or restore) one family member from a column. */
 export function toggleExcluded(c: Comparison, columnId: string, modelId: string): Comparison {
 	const id = modelId.toLowerCase();

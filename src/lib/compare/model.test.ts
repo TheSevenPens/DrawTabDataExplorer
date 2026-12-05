@@ -5,6 +5,7 @@ import {
 	addRefs,
 	emptyComparison,
 	mergeColumns,
+	moveColumn,
 	moveRef,
 	newGroup,
 	nextGroupName,
@@ -165,5 +166,23 @@ describe('a ref appears at most once', () => {
 			['c2', ['b']],
 			['c4', []],
 		]);
+	});
+});
+
+describe('moveColumn', () => {
+	const three = addRefs(emptyComparison('tablets'), [model('a'), model('b'), model('c')]);
+	const order = (c: typeof three) => c.columns.map((col) => col.refs[0].id).join('');
+
+	it('moves a column to a new position, shifting the rest', () => {
+		expect(order(moveColumn(three, three.columns[0].id, 2))).toBe('bca');
+		expect(order(moveColumn(three, three.columns[2].id, 0))).toBe('cab');
+		expect(order(moveColumn(three, three.columns[1].id, 0))).toBe('bac');
+	});
+
+	it('clamps the target and ignores unknown ids', () => {
+		expect(order(moveColumn(three, three.columns[0].id, 99))).toBe('bca');
+		expect(order(moveColumn(three, three.columns[2].id, -5))).toBe('cab');
+		expect(moveColumn(three, 'nope', 0)).toBe(three);
+		expect(moveColumn(three, three.columns[1].id, 1)).toBe(three);
 	});
 });

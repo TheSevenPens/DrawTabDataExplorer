@@ -19,6 +19,7 @@
 		onadd,
 		onaddto,
 		onclearflags,
+		embedded = false,
 	}: {
 		candidates: Candidate[];
 		/** Flagged items, already resolved to candidates. */
@@ -36,6 +37,9 @@
 		/** Unflags everything of this kind. The Flagged pages that used to hold
 		 * "Clear all flags" became list toggles, so it lives with the inbox. */
 		onclearflags: () => void;
+		/** Shown inside the Add picker dialog: fills it, and drops drag-to-column
+		 * (the page behind a modal can't take a drop); the ▾ menu still does it. */
+		embedded?: boolean;
 	} = $props();
 
 	let query = $state('');
@@ -69,8 +73,8 @@
 	let flaggedToAdd = $derived(flagged.filter((c) => !heldIn(c)));
 </script>
 
-<aside class="rail" aria-label="Add to comparison">
-	<div class="cap">add</div>
+<aside class="rail" class:embedded aria-label="Add to comparison">
+	{#if !embedded}<div class="cap">add</div>{/if}
 	<label class="search">
 		<span>{searchLabel}</span>
 		<input type="search" bind:value={query} placeholder="name or model id" />
@@ -78,7 +82,7 @@
 
 	{#snippet row(c: Candidate)}
 		{@const holder = heldIn(c)}
-		<li class="res" draggable="true" ondragstart={(e) => dragStart(e, c)}>
+		<li class="res" draggable={embedded ? undefined : 'true'} ondragstart={(e) => dragStart(e, c)}>
 			<div class="res-main">
 				<div class="kind">{c.kindLabel}</div>
 				<div class="label">
@@ -153,7 +157,9 @@
 			Flag items anywhere in the explorer to collect them here. Flagging is optional.
 		</p>
 	{/if}
-	<p class="empty">Drag an item onto a column to put it in that group.</p>
+	{#if !embedded}
+		<p class="empty">Drag an item onto a column to put it in that group.</p>
+	{/if}
 </aside>
 
 {#if menu}
@@ -167,6 +173,14 @@
 		display: flex;
 		flex-direction: column;
 		gap: 10px;
+	}
+
+	.rail.embedded {
+		width: auto;
+	}
+
+	.rail.embedded .res {
+		cursor: default;
 	}
 
 	.cap,

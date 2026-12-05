@@ -443,7 +443,7 @@ Two consequences worth knowing:
   something I can see"). A field that must stay searchable while hidden goes
   in `alwaysSearchFields` (only `/tablets` uses it, for `AlternateNames`).
 - **Other search surfaces already comply.** The Compare
-  add rail searches `tabletFullName` / `penBrandAndName` — the labels they draw — and
+  add picker searches `tabletFullName` / `penBrandAndName` — the labels they draw — and
   the reference sections search `tabletFullName`. `FieldPicker` searches
   label _and_ key, which is the same rendered-plus-raw rule. Only
   `EntityExplorer` was matching something the reader could not see.
@@ -672,11 +672,16 @@ pressure). Everything that changes a comparison is a pure function in
   `buildSummaryGroups` summarises each column (shared value, smallest –
   largest range by _stored_ value, ISO-date range, distinct values, "n of m
   recorded"). Blanks never count as a difference.
-- **Flags are an inbox, not a precondition.** The add rail lists flagged
+- **The left rail is the column list.** An **add** button opens the add
+  picker (search + flagged inbox, `ComparePicker` around `AddRail`); each
+  column is a card with ✕ and a drag handle (↑ / ↓ from the keyboard) that
+  reorders it (`moveColumn`, `model.ts`). Rail order is column order
+  everywhere — matrix, colours, charts.
+- **Flags are an inbox, not a precondition.** The add picker lists flagged
   items as candidates; nothing requires flagging. Tablet families are
   flaggable (`flaggedTabletFamilies`); the tablet flag cap is gone.
 - **A ref appears at most once.** The same pen, family or unit can't be in
-  two columns: "+ add" on something present is a no-op (the rail shows
+  two columns: "+ add" on something present is a no-op (the picker shows
   "added"), and adding it into a column moves it there (`holderOf`,
   `model.ts`). Different refs may overlap on purpose — a pen beside its own
   family — and `findOverlaps` reports it. Saved comparisons with duplicates

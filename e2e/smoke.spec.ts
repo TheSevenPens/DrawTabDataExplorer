@@ -26,6 +26,15 @@ const ROUTES: { path: string; h1: RegExp }[] = [
 // (third-party scripts, browser extensions, dev-only warnings).
 const IGNORED_ERROR_PATTERNS = [/favicon/i, /404 \(Not Found\)/i];
 
+/** Open the Compare "add" picker from the left rail. */
+async function openPicker(page: Page) {
+	await page
+		.getByRole('complementary', { name: 'Comparison columns' })
+		.getByRole('button', { name: 'add', exact: true })
+		.click();
+	await expect(page.getByRole('dialog')).toBeVisible();
+}
+
 async function watchConsoleErrors(page: Page): Promise<string[]> {
 	const errors: string[] = [];
 	page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
@@ -254,9 +263,10 @@ test.describe('Compare workflow', () => {
 			timeout: 5_000,
 		});
 
-		// Flags are the compare inbox (#373): the rail lists it, "+ add all"
+		// Flags are the compare inbox (#373): the add picker lists it, "+ add all"
 		// turns it into a column.
 		await page.goto('/compare/tablets', { waitUntil: 'networkidle' });
+		await openPicker(page);
 		await expect(page.locator('.rail')).toContainText(/flagged · 1/i);
 		await page.getByRole('button', { name: '+ add all' }).click();
 		await expect(page.locator('.count')).toContainText('1 of 8 columns');
@@ -304,13 +314,18 @@ test.describe('Compare workflow', () => {
 		);
 	});
 
-	test('search, add and group from the rail', async ({ page }) => {
+	test('search, add and group from the add picker', async ({ page }) => {
 		await page.goto('/compare/tablets', { waitUntil: 'networkidle' });
-		const search = page.locator('.rail input[type="search"]');
-		await search.fill('ctl4100');
+		await openPicker(page);
+		await page.locator('.rail input[type="search"]').fill('ctl4100');
 		await page.getByRole('button', { name: 'Add Wacom Intuos Small as its own column' }).click();
+		// Picking closes the picker and leaves a card in the rail.
+		await expect(page.getByRole('dialog')).toHaveCount(0);
 		await expect(page.locator('.count')).toContainText('1 of 8 columns');
+		await expect(page.locator('.column-rail .card')).toHaveCount(1);
 		// The same tablet can't be added twice: its button now says so.
+		await openPicker(page);
+		await page.locator('.rail input[type="search"]').fill('ctl4100');
 		await expect(
 			page.getByRole('button', { name: 'Wacom Intuos Small is already in Wacom Intuos Small' }),
 		).toBeDisabled();
@@ -322,6 +337,34 @@ test.describe('Compare workflow', () => {
 		// Still one column, now a named group of two.
 		await expect(page.locator('.count')).toContainText('1 of 8 columns · 2 tablets');
 		await expect(page.locator('.col-head input')).toHaveValue('Group 1');
+	});
+
+	test('rail cards remove and reorder columns', async ({ page }) => {
+		await page.goto('/compare/tablets', { waitUntil: 'networkidle' });
+		for (const id of ['ctl4100', 'ctl6100', 'pth460']) {
+			await openPicker(page);
+			await page.locator('.rail input[type="search"]').fill(id);
+			await page.locator('.rail li.res button.add').first().click();
+		}
+		const names = page.locator('.column-rail .card .name');
+		await expect(names).toHaveCount(3);
+		const before = await names.allTextContents();
+		// Keyboard: the handle moves its card with the arrow keys.
+		await page.locator('.column-rail .handle').nth(2).focus();
+		await page.keyboard.press('ArrowUp');
+		await expect(names).toHaveText([before[0], before[2], before[1]]);
+		// Pointer: drag a handle onto another card.
+		await page
+			.locator('.column-rail .handle')
+			.nth(2)
+			.dragTo(page.locator('.column-rail .card').nth(0));
+		await expect(names).toHaveText([before[1], before[0], before[2]]);
+		// The matrix follows the rail's order.
+		await expect(page.locator('.col-head').first()).toContainText(before[1]);
+		// ✕ removes a column.
+		await page.getByRole('button', { name: `Remove ${before[0]}` }).click();
+		await expect(names).toHaveText([before[1], before[2]]);
+		await expect(page.locator('.count')).toContainText('2 of 8 columns');
 	});
 });
 
@@ -547,6 +590,7 @@ test.describe('Separator-insensitive ID search', () => {
 		const errors: string[] = [];
 		page.on('pageerror', (e) => errors.push(e.message));
 		await page.goto('/compare/pens');
+		await openPicker(page);
 		await page.locator('.rail input[type="search"]').fill('apple');
 		await expect(page.locator('.rail')).toContainText('Apple Pencil (2nd Generation)');
 		await expect(page.locator('.rail')).not.toContainText('UNASSIGNED');
@@ -555,6 +599,7 @@ test.describe('Separator-insensitive ID search', () => {
 
 	test('compare rail: "kp503e" lists KP-503E', async ({ page }) => {
 		await page.goto('/compare/pens');
+		await openPicker(page);
 		await page.locator('.rail input[type="search"]').fill('kp503e');
 		await expect(page.locator('.rail')).toContainText('KP-503E');
 	});

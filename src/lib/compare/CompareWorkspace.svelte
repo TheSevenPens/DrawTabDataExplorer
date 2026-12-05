@@ -26,7 +26,9 @@
 	import { buildCompareGroups, onlyDifferences } from '$lib/compare-matrix.js';
 	import { paletteColor } from '$lib/chart-palette.js';
 	import { theme } from '$lib/theme-store.js';
-	import AddRail from './AddRail.svelte';
+	import ColumnRail from './ColumnRail.svelte';
+	import ComparePicker from './ComparePicker.svelte';
+	import { cardKindLabel } from './rail-cards';
 	import CompareMatrix from './CompareMatrix.svelte';
 	import type { DragPayload, MemberHeader } from './dnd';
 	import { presenceOf, type Candidate } from './candidates';
@@ -38,6 +40,7 @@
 		holderOf,
 		isFull,
 		mergeColumns,
+		moveColumn,
 		moveRef,
 		newGroup,
 		nextGroupName,
@@ -104,6 +107,7 @@
 	let view: 'summary' | 'members' = $state('summary');
 	let diffsOnly = $state(false);
 	let activeTab = $state('specs');
+	let pickerOpen = $state(false);
 
 	let allSummary = $derived(buildSummaryGroups(resolved, fields, groupOrder, display));
 	let summaryGroups = $derived(diffsOnly ? onlyDifferingRows(allSummary) : allSummary);
@@ -179,6 +183,15 @@
 
 	const kindNoun = $derived(kind === 'tablets' ? 'tablets' : 'pens');
 
+	let cards = $derived(
+		resolved.map((c, i) => ({
+			id: c.id,
+			name: c.name,
+			kindLabel: cardKindLabel(c, kind === 'tablets' ? 'tablet' : 'pen'),
+			color: colors[i],
+		})),
+	);
+
 	// --- export as an image: what's on screen, drawn as SVG (#378) ---
 	let imageSvg: SVGSVGElement | undefined = $state();
 	let imageLayout = $derived.by(() => {
@@ -242,36 +255,20 @@
 	</div>
 
 	<div class="workspace">
-		<AddRail
-			{candidates}
-			{flagged}
-			columns={resolved.map((c) => ({ id: c.id, name: c.name }))}
+		<ColumnRail
+			{cards}
 			{full}
-			searchLabel={kind === 'tablets'
-				? 'Search tablets and families'
-				: 'Search pens, families and units'}
-			{presence}
-			heldIn={(c) => {
-				const col = holderOf(comparison, c.ref);
-				return col
-					? { id: col.id, name: resolved.find((r) => r.id === col.id)?.name ?? '' }
-					: undefined;
-			}}
-			onadd={(ref) => update((c) => addRef(c, ref))}
-			onaddto={(ref, id) => update((c) => addRef(intoGroup(c, id), ref, id))}
-			onclearflags={() => {
-				if (kind === 'tablets') {
-					clearFlags();
-					clearFlaggedTabletFamilies();
-				} else clearAllPenFlags();
-			}}
+			onadd={() => (pickerOpen = true)}
+			onremove={(id) => update((c) => removeColumn(c, id))}
+			onmove={(id, to) => update((c) => moveColumn(c, id, to))}
 		/>
 		<div class="main">
 			{#if resolved.length === 0}
 				<EmptyState>
-					Nothing to compare yet. Search on the left and add {kindNoun} or whole families — each becomes
-					a column — or use <strong>Compare</strong> on any {kind === 'tablets' ? 'tablet' : 'pen'} or
-					family page.
+					Nothing to compare yet. Use <strong>add</strong> on the left to pick {kindNoun} or whole families
+					— each becomes a column — or use <strong>Compare</strong> on any {kind === 'tablets'
+						? 'tablet'
+						: 'pen'} or family page.
 				</EmptyState>
 			{:else}
 				<Tabs tabs={[{ id: 'specs', label: 'Specs' }, ...extraTabs]} bind:active={activeTab} />
@@ -316,6 +313,35 @@
 
 	{#if activeTab === 'specs' && resolved.length > 0}
 		<CompareMatrixImage layout={imageLayout} bind:svg={imageSvg} />
+	{/if}
+
+	{#if pickerOpen}
+		<ComparePicker
+			title="Add to the {kind === 'tablets' ? 'tablet' : 'pen'} comparison"
+			onclose={() => (pickerOpen = false)}
+			{candidates}
+			{flagged}
+			columns={resolved.map((c) => ({ id: c.id, name: c.name }))}
+			{full}
+			searchLabel={kind === 'tablets'
+				? 'Search tablets and families'
+				: 'Search pens, families and units'}
+			{presence}
+			heldIn={(c) => {
+				const col = holderOf(comparison, c.ref);
+				return col
+					? { id: col.id, name: resolved.find((r) => r.id === col.id)?.name ?? '' }
+					: undefined;
+			}}
+			onadd={(ref) => update((c) => addRef(c, ref))}
+			onaddto={(ref, id) => update((c) => addRef(intoGroup(c, id), ref, id))}
+			onclearflags={() => {
+				if (kind === 'tablets') {
+					clearFlags();
+					clearFlaggedTabletFamilies();
+				} else clearAllPenFlags();
+			}}
+		/>
 	{/if}
 
 	{#if showExport}

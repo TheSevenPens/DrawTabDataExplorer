@@ -281,17 +281,18 @@ See [CLAUDE.md](../CLAUDE.md) § Compare workspace for the model. Files:
   summary cells), `candidates.ts` / `contexts.ts` (add-rail search and the
   per-kind lookups), `entry.ts` (detail-page menu actions), `pen-groups.ts`
   (pressure data per column), `store.ts` (one comparison per kind in
-  localStorage). Components: `CompareWorkspace` (frame), `AddRail`,
+  localStorage). Components: `CompareWorkspace` (frame), `ColumnRail` (column cards:
+  remove, reorder), `ComparePicker` (the add dialog around `AddRail`),
   `CompareMatrix` (summary / members views, grouping by drag or menu),
   `TabletSizesView`, `PenPressureView`, `CompareMenu`.
 - **Routes** — `/compare/tablets`, `/compare/pens`; `/compare`,
   `/tablet-compare` and `/pen-compare` redirect.
-- **Flags** — `src/lib/flagged-store.ts`: the inbox the add rail offers.
+- **Flags** — `src/lib/flagged-store.ts`: the inbox the add picker offers.
   `ResultsTable` renders the flag column on the model, family and pen
   inventory lists (`flaggedIds` + `onToggleFlag`), and each of those lists
   has a "Flagged" toggle (`rowToggles`, `$lib/entity-explorer/row-toggles.ts`;
   `?show=flagged` turns it on from a link). The old `/tablet-flagged` and
-  `/pen-flagged` pages redirect there. "Clear all flags" is in the add rail.
+  `/pen-flagged` pages redirect there. "Clear all flags" is in the add picker.
 
 ## Shared modules
 
