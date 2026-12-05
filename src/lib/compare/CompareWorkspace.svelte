@@ -222,38 +222,6 @@
 <ChromeLayout {subNavTabs}>
 	<h1 class="sr-only">Compare {kindNoun}</h1>
 
-	<div class="toolbar">
-		<span class="count"
-			>{comparison.columns.length} of {MAX_COLUMNS} columns · {flatMembers.length} {kindNoun}</span
-		>
-		<span class="spacer"></span>
-		{#if activeTab === 'specs' && resolved.length > 0}
-			<SegmentedControl
-				ariaLabel="Group display"
-				options={[
-					{ value: 'summary', label: 'summary' },
-					{ value: 'members', label: 'members' },
-				]}
-				bind:value={view}
-			/>
-			<label class="diffs">
-				<input type="checkbox" bind:checked={diffsOnly} />
-				only differences{hiddenCount > 0 && view === 'summary' ? ` (hides ${hiddenCount})` : ''}
-			</label>
-			<Button variant="subtle" onclick={copyMarkdown}>{mdStatus || 'copy markdown'}</Button>
-			<Button variant="subtle" onclick={() => (showExport = true)}>export</Button>
-			<ChartExportButton
-				label="image ▾"
-				title="{kind === 'tablets' ? 'Tablet' : 'Pen'} comparison"
-				filename="{kind}-comparison"
-				getSvg={() => imageSvg}
-			/>
-		{/if}
-		{#if resolved.length > 0}
-			<Button variant="subtle" onclick={() => update(() => emptyComparison(kind))}>clear</Button>
-		{/if}
-	</div>
-
 	<div class="workspace">
 		<ColumnRail
 			{cards}
@@ -261,6 +229,9 @@
 			onadd={() => (pickerOpen = true)}
 			onremove={(id) => update((c) => removeColumn(c, id))}
 			onmove={(id, to) => update((c) => moveColumn(c, id, to))}
+			countLabel="{comparison.columns
+				.length} of {MAX_COLUMNS} columns · {flatMembers.length} {kindNoun}"
+			onclear={() => update(() => emptyComparison(kind))}
 		/>
 		<div class="main">
 			{#if resolved.length === 0}
@@ -273,6 +244,33 @@
 			{:else}
 				<Tabs tabs={[{ id: 'specs', label: 'Specs' }, ...extraTabs]} bind:active={activeTab} />
 				{#if activeTab === 'specs'}
+					<!-- The tab's own controls sit under the tabs, like the other
+					     tabs' controls inside their views. -->
+					<div class="toolbar">
+						<SegmentedControl
+							ariaLabel="Group display"
+							options={[
+								{ value: 'summary', label: 'summary' },
+								{ value: 'members', label: 'members' },
+							]}
+							bind:value={view}
+						/>
+						<label class="diffs">
+							<input type="checkbox" bind:checked={diffsOnly} />
+							only differences{hiddenCount > 0 && view === 'summary'
+								? ` (hides ${hiddenCount})`
+								: ''}
+						</label>
+						<span class="spacer"></span>
+						<Button variant="subtle" onclick={copyMarkdown}>{mdStatus || 'copy markdown'}</Button>
+						<Button variant="subtle" onclick={() => (showExport = true)}>export</Button>
+						<ChartExportButton
+							label="image ▾"
+							title="{kind === 'tablets' ? 'Tablet' : 'Pen'} comparison"
+							filename="{kind}-comparison"
+							getSvg={() => imageSvg}
+						/>
+					</div>
 					<CompareMatrix
 						columns={resolved}
 						{colors}
@@ -363,11 +361,6 @@
 		gap: 14px;
 		flex-wrap: wrap;
 		margin: 4px 0 16px 0;
-	}
-
-	.count {
-		font-size: var(--type-caption);
-		color: var(--text-muted);
 	}
 
 	.spacer {

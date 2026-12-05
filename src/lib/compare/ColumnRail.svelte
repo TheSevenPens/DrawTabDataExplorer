@@ -21,6 +21,8 @@
 		onadd,
 		onremove,
 		onmove,
+		countLabel,
+		onclear,
 	}: {
 		cards: RailCard[];
 		full: boolean;
@@ -28,6 +30,10 @@
 		onremove: (id: string) => void;
 		/** Move card `id` to position `toIndex`. */
 		onmove: (id: string, toIndex: number) => void;
+		/** "3 of 8 columns · 13 tablets". */
+		countLabel: string;
+		/** Empties the comparison. */
+		onclear: () => void;
 	} = $props();
 
 	// Card drags use their own type, so the matrix (which takes compare
@@ -116,6 +122,10 @@
 				</li>
 			{/each}
 		</ol>
+		<div class="foot">
+			<span class="count">{countLabel}</span>
+			<Button variant="subtle" onclick={onclear}>clear</Button>
+		</div>
 	{/if}
 </aside>
 
@@ -214,6 +224,18 @@
 	.remove:focus-visible {
 		color: var(--danger);
 		outline: none;
+	}
+
+	.foot {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 8px;
+	}
+
+	.count {
+		font-size: var(--type-caption);
+		color: var(--text-muted);
 	}
 
 	@media (max-width: 900px) {
