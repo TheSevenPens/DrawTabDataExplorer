@@ -27,6 +27,7 @@
 		type SortItem,
 	} from '$lib/entity-explorer/view-state.js';
 	import { applyQuickFilters, applyTextSearch } from '$lib/entity-explorer/search.js';
+	import { applyRowToggles, type RowToggle } from '$lib/entity-explorer/row-toggles.js';
 	import { cellText } from '$lib/cell-text.js';
 	import { strippedCandidates } from '$lib/search-match.js';
 	import { migrateFilterValue } from '$lib/filter-value-migrations.js';
@@ -52,6 +53,7 @@
 		flaggedIds,
 		onToggleFlag,
 		compareAs,
+		rowToggles = [],
 	}: {
 		/** Page title. Rendered for assistive tech and the document
 		 * outline only — the Metro Nav already states the section in
@@ -85,6 +87,10 @@
 		/** Turns on row selection with a Compare action bar (#379): which
 		 * comparison the rows go to, and whether a row is a model or a family. */
 		compareAs?: { kind: CompareKind; type: MemberType; noun: string };
+		/** On/off toolbar toggles ("In inventory", "Flagged") that narrow the
+		 * rows. See $lib/entity-explorer/row-toggles. */
+		// eslint-disable-next-line @typescript-eslint/no-explicit-any
+		rowToggles?: RowToggle<any>[];
 	} = $props();
 
 	let selectedIds = $state(new Set<string>());
@@ -133,6 +139,7 @@
 	let tick = $state(0);
 	let searchText = $state('');
 	let quickFilters: Record<string, string> = $state({});
+	let activeToggles = $state(new Set<string>());
 	let showExport = $state(false);
 
 	// SvelteKit reuses this component when query parameters change. Treat an
@@ -201,6 +208,7 @@
 		let filtered = r.data;
 
 		filtered = applyQuickFilters(filtered, quickFilters, fields);
+		filtered = applyRowToggles(filtered, rowToggles, activeToggles);
 
 		// Search across visible fields plus any always-search fields the parent
 		// flagged (force-included even when their column is hidden).
@@ -275,6 +283,15 @@
 	>
 		{#snippet filterRowStart()}
 			<SearchBar bind:searchText bind:quickFilters {quickFilterOptions} />
+			{#each rowToggles as t (t.id)}
+				<button
+					class="toolbar-btn"
+					aria-pressed={activeToggles.has(t.id)}
+					onclick={() => (activeToggles = toggleOne(activeToggles, t.id))}
+				>
+					{t.label}
+				</button>
+			{/each}
 		{/snippet}
 		{#snippet viewRowEnd()}
 			<span class="results-count">Showing {result.data.length} of {data.length} {entityLabel}</span>

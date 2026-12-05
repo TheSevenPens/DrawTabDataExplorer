@@ -461,6 +461,12 @@
 		color: var(--text);
 		background: var(--hover-bg);
 	}
+	/* An on/off toggle that is on ("In inventory", "Flagged") — the same
+	   accent edge Filters and Sort take when they are narrowing the list. */
+	:global(.toolbar-btn[aria-pressed='true']) {
+		border-color: var(--accent);
+		color: var(--accent);
+	}
 
 	/* Reference-section filter controls (search + selects). Owned once here so
 	   the OTD tables share one look, same as the table styles below. */
