@@ -248,14 +248,20 @@
 		/* Form fields and outlined toolbar buttons: white so they stand off
 		   the gray ground instead of taking it on. */
 		--bg-input: #fff;
-		--text: #111;
-		--text-muted: #5c5c5c;
-		--text-dim: #868686;
+		/* Ink. Anything meant to read as dark text — body, buttons, panel
+		   labels, headers — is one very dark grey, not black and not a ladder
+		   of lighter greys: #5c5c5c / #868686 read as faint on #efefef and on
+		   the white panels. --text-muted is kept as a name so components need
+		   no change, but it is the same ink now; --text-dim (placeholders,
+		   hints, disabled) takes the old muted step. */
+		--text: #222;
+		--text-muted: #222;
+		--text-dim: #5c5c5c;
 		--border: #d8d8d8;
 		--border-light: #e4e4e4;
 		--th-bg: transparent;
 		/* Headers use body ink: the old #818181 grey read too faint on the grey ground. */
-		--th-text: #111;
+		--th-text: #222;
 		--hover-bg: #f6f6f6;
 		--link: var(--accent);
 		--pill-filter-bg: #e4f0f8;
@@ -299,13 +305,14 @@
 		--bg: #222222;
 		--bg-card: #2b2b2b;
 		--bg-input: #333333;
-		--text: #fff;
-		--text-muted: #9a9a9a;
-		--text-dim: #6c6c6c;
+		/* Same rule as light: one ink, one dim step (the old muted). */
+		--text: #eee;
+		--text-muted: #eee;
+		--text-dim: #9a9a9a;
 		--border: #3d3d3d;
 		--border-light: #2e2e2e;
 		--th-bg: transparent;
-		--th-text: #fff;
+		--th-text: #eee;
 		--hover-bg: #2e2e2e;
 		--link: var(--accent);
 		--pill-filter-bg: #1f3743;
