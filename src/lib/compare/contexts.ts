@@ -1,6 +1,6 @@
 /**
  * Per-kind wiring for the Compare workspace (#373): the lookups the resolver
- * needs and the candidates the add rail searches, built once from the loaded
+ * needs and the candidates the add picker lists, built once from the loaded
  * collections. Tablets have models and families; pens add inventory units.
  *
  * Every id is lowercased here — refs, the flag stores and session matching
@@ -52,6 +52,7 @@ function familyCandidates(
 ): Candidate[] {
 	return families.map((f) => ({
 		ref: { type: 'family' as const, id: lc(f.EntityId) },
+		brand: f.Brand,
 		kindLabel: `family · ${plural(members.get(lc(f.EntityId))?.length ?? 0, one, many)}`,
 		label: f.FamilyName,
 		searchTexts: [],
@@ -78,6 +79,7 @@ export function tabletCompareData(
 		...familyCandidates(families, members, 'tablet', 'tablets'),
 		...tablets.map((t) => ({
 			ref: { type: 'model' as const, id: lc(t.Meta.EntityId) },
+			brand: t.Model.Brand,
 			kindLabel: tabletTypeLabel(t.Model.Type),
 			label: tabletBrandAndName(t),
 			// The id only when the name doesn't already say it (same rule as
@@ -127,6 +129,7 @@ export function penCompareData(
 		...familyCandidates(families, members, 'pen', 'pens'),
 		...pens.map((p) => ({
 			ref: { type: 'model' as const, id: lc(p.EntityId) },
+			brand: p.Brand,
 			kindLabel: 'pen',
 			label: penBrandAndName(p),
 			detail: penIdRedundantInName(p) ? undefined : p.PenId,
@@ -137,6 +140,7 @@ export function penCompareData(
 			const pen = byId.get(lc(u.PenEntityId));
 			return {
 				ref: { type: 'unit' as const, id: lc(u.InventoryId) },
+				brand: pen?.Brand ?? u.Brand,
 				kindLabel: 'unit · its own sessions',
 				label: u.InventoryId,
 				detail: pen ? penBrandAndName(pen) : u.PenEntityId,

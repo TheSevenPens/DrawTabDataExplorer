@@ -264,13 +264,15 @@ test.describe('Compare workflow', () => {
 		});
 
 		// Flags are the compare inbox (#373): the add picker's Flagged view lists
-		// them, "+ add all" turns them into columns.
+		// them; "select all shown" then "Add" turns them into columns.
 		await page.goto('/compare/tablets', { waitUntil: 'networkidle' });
 		await openPicker(page);
-		await page.locator('.rail select').selectOption('flagged');
+		await page.getByLabel('Show').selectOption('flagged');
 		await expect(page.locator('.rail .result-count')).toHaveText(/^1 item/);
 		await expect(page.getByRole('button', { name: 'clear all flags' })).toBeVisible();
-		await page.getByRole('button', { name: '+ add all' }).click();
+		await page.getByRole('button', { name: 'select all shown' }).click();
+		await page.getByRole('button', { name: 'Add 1' }).click();
+		await expect(page.getByRole('dialog')).toHaveCount(0);
 		await expect(page.locator('.count')).toContainText('1 of 8 columns');
 		await expect(page.locator('.col-head')).toHaveCount(1);
 		// The matrix is drawn off screen for image export (#378).
@@ -316,7 +318,7 @@ test.describe('Compare workflow', () => {
 		);
 	});
 
-	test('search and add from the add picker, one item per column', async ({ page }) => {
+	test('pick several in the add picker, then add them at once', async ({ page }) => {
 		await page.goto('/compare/tablets', { waitUntil: 'networkidle' });
 		await openPicker(page);
 		// Everything is listed up front, families first; search narrows it.
@@ -326,34 +328,53 @@ test.describe('Compare workflow', () => {
 		// Arrow keys go from the search box into the list.
 		await expect(page.locator('.rail input[type="search"]')).toBeFocused();
 		await page.keyboard.press('ArrowDown');
-		await expect(page.locator('.rail li.res button.add').first()).toBeFocused();
+		await expect(page.locator('.rail li.res input[type="checkbox"]').first()).toBeFocused();
 		await page.keyboard.press('ArrowUp');
 		await expect(page.locator('.rail input[type="search"]')).toBeFocused();
-		await page.locator('.rail input[type="search"]').fill('ctl4100');
-		await page.getByRole('button', { name: 'Add Wacom Intuos Small as its own column' }).click();
-		// Picking closes the picker and leaves a card in the rail.
+		// Brand and Kind narrow the list.
+		await page.getByLabel('Kind').selectOption('family');
+		await expect(page.locator('.rail li.res .kind').last()).toContainText(/family/i);
+		await page.getByLabel('Kind').selectOption('');
+		await page.getByLabel('Brand').selectOption('HUION');
+		await expect(page.locator('.rail li.res .label').first()).toContainText('Huion');
+		await page.getByLabel('Brand').selectOption('');
+
+		// Pick two (the picker stays open), one with Enter from the keyboard.
+		const search = page.locator('.rail input[type="search"]');
+		await search.fill('ctl4100');
+		await page.getByRole('checkbox', { name: 'Select Wacom Intuos Small', exact: true }).check();
+		await search.fill('pth460');
+		await search.press('ArrowDown');
+		await page.keyboard.press('Enter');
+		await expect(page.getByRole('dialog')).toBeVisible();
+		await page.getByRole('button', { name: 'Add 2' }).click();
 		await expect(page.getByRole('dialog')).toHaveCount(0);
-		await expect(page.locator('.count')).toContainText('1 of 8 columns');
-		await expect(page.locator('.column-rail .card')).toHaveCount(1);
-		// The same tablet can't be added twice: its button now says so.
+		await expect(page.locator('.count')).toContainText('2 of 8 columns');
+		await expect(page.locator('.column-rail .card')).toHaveCount(2);
+
+		// The same tablet can't be added twice: it shows checked and disabled.
 		await openPicker(page);
-		await page.locator('.rail input[type="search"]').fill('ctl4100');
+		await search.fill('ctl4100');
 		await expect(
-			page.getByRole('button', { name: 'Wacom Intuos Small is already in Wacom Intuos Small' }),
+			page.getByRole('checkbox', { name: 'Wacom Intuos Small is already in Wacom Intuos Small' }),
 		).toBeDisabled();
-		// Columns are one item each: there is no grouping (into a column, or a new group).
-		await expect(page.getByRole('button', { name: /to a column/ })).toHaveCount(0);
+		// Escape closes without adding what was picked.
+		await search.fill('ctl6100');
+		await page.locator('.rail li.res input[type="checkbox"]').first().check();
 		await page.keyboard.press('Escape');
+		await expect(page.locator('.column-rail .card')).toHaveCount(2);
+		// Columns are one item each: there is no grouping.
 		await expect(page.getByText('new group')).toHaveCount(0);
 	});
 
 	test('rail cards remove and reorder columns', async ({ page }) => {
 		await page.goto('/compare/tablets', { waitUntil: 'networkidle' });
+		await openPicker(page);
 		for (const id of ['ctl4100', 'ctl6100', 'pth460']) {
-			await openPicker(page);
 			await page.locator('.rail input[type="search"]').fill(id);
-			await page.locator('.rail li.res button.add').first().click();
+			await page.locator('.rail li.res input[type="checkbox"]').first().check();
 		}
+		await page.getByRole('button', { name: 'Add 3' }).click();
 		const names = page.locator('.column-rail .card .name');
 		await expect(names).toHaveCount(3);
 		const before = await names.allTextContents();

@@ -677,16 +677,19 @@ one column per ref on load (`parseComparison`). Everything that changes a compar
 - **The left rail is the column list.** An **add** button opens the add
   picker (`ComparePicker` around `AddRail`): every model, family and (pens)
   unit listed up front, families first, narrowed by the search box
-  (`filterCandidates`, `compileSearch`) and an Any / Flagged dropdown; each
+  (`filterCandidates`, `compileSearch`) and the Brand / Kind / Show
+  (Any · Flagged · Selected) dropdowns. Rows are checkboxes: pick several,
+  then **Add N** adds them in the order picked; Cancel / Escape adds nothing,
+  and picking stops at the free column slots (`toggleSelected`). Each
   column is a card with ✕ and a drag handle (↑ / ↓ from the keyboard) that
   reorders it (`moveColumn`, `model.ts`). Rail order is column order
   everywhere — matrix, colours, charts.
 - **Flags are an inbox, not a precondition.** The add picker's Flagged
-  view lists them (with "+ add all" and "clear all flags"); nothing requires flagging. Tablet families are
+  view lists them ("select all shown", "clear all flags"); nothing requires flagging. Tablet families are
   flaggable (`flaggedTabletFamilies`); the tablet flag cap is gone.
 - **A ref appears at most once.** The same pen, family or unit can't be in
-  two columns: "+ add" on something present is a no-op (the picker shows
-  "added"; `holderOf`, `model.ts`). Different refs may overlap on purpose — a pen beside its own
+  two columns: adding something present is a no-op (the picker shows
+  it checked and disabled; `holderOf`, `model.ts`). Different refs may overlap on purpose — a pen beside its own
   family — and `findOverlaps` reports it. Saved comparisons with duplicates
   keep each ref's first occurrence on load.
 - **Entry points:** `CompareMenu` on tablet, pen, family and pen-unit

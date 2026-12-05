@@ -1,10 +1,19 @@
 import { describe, expect, it } from 'vitest';
-import { filterCandidates, presenceOf, sortCandidates, type Candidate } from './candidates';
+import {
+	candidateBrands,
+	filterCandidates,
+	presenceOf,
+	selectAll,
+	sortCandidates,
+	toggleSelected,
+	type Candidate,
+} from './candidates';
 import { refKey } from './model';
 
 const cands: Candidate[] = [
 	{
 		ref: { type: 'model', id: 'wacom.tablet.pth660' },
+		brand: 'WACOM',
 		kindLabel: 'tablet',
 		label: 'Wacom Intuos Pro 2017 Medium',
 		detail: 'PTH-660',
@@ -13,12 +22,14 @@ const cands: Candidate[] = [
 	},
 	{
 		ref: { type: 'family', id: 'wacom.tabletfamily.wacom_intuospro_2017' },
+		brand: 'WACOM',
 		kindLabel: 'family · 3 tablets',
 		label: 'Wacom Intuos Pro 2017 tablet series',
 		searchTexts: [],
 	},
 	{
 		ref: { type: 'model', id: 'wacom.tablet.ctl4100' },
+		brand: 'WACOM',
 		kindLabel: 'tablet',
 		label: 'Wacom Intuos S',
 		detail: 'CTL-4100',
@@ -26,6 +37,15 @@ const cands: Candidate[] = [
 		searchTexts: ['CTL-4100'],
 	},
 ];
+
+const huion: Candidate = {
+	ref: { type: 'model', id: 'huion.tablet.h610pro' },
+	brand: 'HUION',
+	kindLabel: 'pen tablet',
+	label: 'Huion H610 Pro',
+	modelId: 'huion.tablet.h610pro',
+	searchTexts: ['H610PRO'],
+};
 
 describe('filterCandidates', () => {
 	const sorted = sortCandidates(cands);
@@ -52,10 +72,45 @@ describe('filterCandidates', () => {
 
 	it('narrows to the given keys (the flagged view), with or without a query', () => {
 		const only = new Set([refKey(cands[0].ref), refKey(cands[1].ref)]);
-		expect(names(filterCandidates(sorted, '', only))).toEqual(['family', 'PTH-660']);
-		expect(names(filterCandidates(sorted, 'pth', only))).toEqual(['PTH-660']);
-		expect(filterCandidates(sorted, 'ctl', only)).toEqual([]);
-		expect(filterCandidates(sorted, '', new Set())).toEqual([]);
+		expect(names(filterCandidates(sorted, '', { only }))).toEqual(['family', 'PTH-660']);
+		expect(names(filterCandidates(sorted, 'pth', { only }))).toEqual(['PTH-660']);
+		expect(filterCandidates(sorted, 'ctl', { only })).toEqual([]);
+		expect(filterCandidates(sorted, '', { only: new Set() })).toEqual([]);
+	});
+});
+
+describe('picker filters and selection', () => {
+	const all = sortCandidates([...cands, huion]);
+
+	it('filters by brand and by kind, combined with the search', () => {
+		expect(filterCandidates(all, '', { brand: 'HUION' }).map((c) => c.label)).toEqual([
+			'Huion H610 Pro',
+		]);
+		expect(filterCandidates(all, '', { types: new Set(['family']) })).toHaveLength(1);
+		expect(
+			filterCandidates(all, 'intuos', { brand: 'WACOM', types: new Set(['model']) }).map(
+				(c) => c.detail,
+			),
+		).toEqual(['PTH-660', 'CTL-4100']);
+		expect(filterCandidates(all, 'intuos', { brand: 'HUION' })).toEqual([]);
+	});
+
+	it('lists each brand present once, by display name', () => {
+		const names: Record<string, string> = { WACOM: 'Wacom', HUION: 'Huion' };
+		expect(candidateBrands(all, (b) => names[b])).toEqual(['HUION', 'WACOM']);
+	});
+
+	it('toggles a selection, keeping order and refusing past the limit', () => {
+		let sel = toggleSelected([], 'a', 2);
+		sel = toggleSelected(sel, 'b', 2);
+		expect(sel).toEqual(['a', 'b']);
+		expect(toggleSelected(sel, 'c', 2)).toEqual(['a', 'b']);
+		expect(toggleSelected(sel, 'a', 2)).toEqual(['b']);
+	});
+
+	it('selects all shown up to the limit, skipping ones already chosen', () => {
+		expect(selectAll(['b'], ['a', 'b', 'c', 'd'], 3)).toEqual(['b', 'a', 'c']);
+		expect(selectAll([], ['a'], 0)).toEqual([]);
 	});
 });
 

@@ -35,7 +35,7 @@
 	import { toMarkdownTable } from './markdown';
 	import {
 		MAX_COLUMNS,
-		addRef,
+		addRefs,
 		emptyComparison,
 		holderOf,
 		isFull,
@@ -285,7 +285,7 @@
 			onclose={() => (pickerOpen = false)}
 			{candidates}
 			{flagged}
-			{full}
+			slotsLeft={MAX_COLUMNS - comparison.columns.length}
 			searchLabel={kind === 'tablets'
 				? 'Search tablets and families'
 				: 'Search pens, families and units'}
@@ -296,7 +296,7 @@
 					? { id: col.id, name: resolved.find((r) => r.id === col.id)?.name ?? '' }
 					: undefined;
 			}}
-			onadd={(ref) => update((c) => addRef(c, ref))}
+			onconfirm={(refs) => update((c) => addRefs(c, refs))}
 			onclearflags={() => {
 				if (kind === 'tablets') {
 					clearFlags();

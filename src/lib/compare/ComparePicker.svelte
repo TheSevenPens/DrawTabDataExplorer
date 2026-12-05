@@ -1,12 +1,12 @@
 <script lang="ts">
-	// The Compare "add" picker: a dialog around the searchable list of everything
-	// (AddRail, embedded). Picking something adds it and closes the dialog;
-	// "+ add all" in the Flagged view does the same for every flag.
+	// The Compare "add" picker: a dialog around the filterable, multi-select list
+	// of everything (AddRail, embedded). "Add N" adds the picked items and closes
+	// it; Cancel, Escape or a click outside closes it adding nothing.
 	import type { ComponentProps } from 'svelte';
 	import { modalBehavior } from '$lib/modal-behavior.js';
 	import AddRail from './AddRail.svelte';
 
-	type RailProps = ComponentProps<typeof AddRail>;
+	type RailProps = Omit<ComponentProps<typeof AddRail>, 'oncancel'>;
 
 	let { title, onclose, ...rail }: { title: string; onclose: () => void } & RailProps = $props();
 
@@ -45,10 +45,11 @@
 		<div class="dialog-body">
 			<AddRail
 				{...rail}
-				onadd={(ref) => {
-					rail.onadd(ref);
+				onconfirm={(refs) => {
+					rail.onconfirm(refs);
 					onclose();
 				}}
+				oncancel={onclose}
 			/>
 		</div>
 	</div>
@@ -71,9 +72,11 @@
 		background: var(--bg-card);
 		border: 1px solid var(--border);
 		border-radius: var(--radius);
-		width: 440px;
+		width: 480px;
 		max-width: calc(100vw - 32px);
-		max-height: 80vh;
+		/* A fixed height, so filtering doesn't resize the dialog under the
+		   pointer; the list inside takes whatever the controls leave. */
+		height: 80vh;
 		display: flex;
 		flex-direction: column;
 	}
@@ -109,6 +112,9 @@
 
 	.dialog-body {
 		padding: 12px 16px 16px;
-		overflow-y: auto;
+		flex: 1 1 auto;
+		min-height: 0;
+		display: flex;
+		flex-direction: column;
 	}
 </style>
