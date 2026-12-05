@@ -28,7 +28,7 @@
 	import { theme } from '$lib/theme-store.js';
 	import ColumnRail from './ColumnRail.svelte';
 	import ComparePicker from './ComparePicker.svelte';
-	import { cardKindLabel } from './rail-cards';
+	import { cardRows } from './rail-cards';
 	import CompareMatrix from './CompareMatrix.svelte';
 	import type { DragPayload, MemberHeader } from './dnd';
 	import { presenceOf, type Candidate } from './candidates';
@@ -187,7 +187,11 @@
 		resolved.map((c, i) => ({
 			id: c.id,
 			name: c.name,
-			kindLabel: cardKindLabel(c, kind === 'tablets' ? 'tablet' : 'pen'),
+			...cardRows(
+				c,
+				c.refs.length === 1 ? candidateByKey.get(refKey(c.refs[0].ref)) : undefined,
+				kind === 'tablets' ? 'tablet' : 'pen',
+			),
 			color: colors[i],
 		})),
 	);

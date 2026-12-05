@@ -2,7 +2,9 @@
 	export interface RailCard {
 		id: string;
 		name: string;
-		/** "tablet", "family · 4 tablets", "group · 3 items" … */
+		/** Model number, when the name doesn't already say it. */
+		detail?: string;
+		/** "pen display", "family · 4 tablets", "group · 3 items" … */
 		kindLabel: string;
 		color: string;
 	}
@@ -110,6 +112,7 @@
 					>
 					<div class="body">
 						<div class="name">{card.name}</div>
+						{#if card.detail}<div class="detail">{card.detail}</div>{/if}
 						<div class="kind">{card.kindLabel}</div>
 					</div>
 					<button
@@ -198,6 +201,14 @@
 	.name {
 		font-size: var(--type-body);
 		color: var(--text);
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+
+	.detail {
+		font-size: var(--type-caption);
+		color: var(--text-muted);
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;

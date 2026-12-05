@@ -22,6 +22,14 @@ export interface CompareData<T> {
 }
 
 const lc = (s: string) => s.toLowerCase();
+
+/** What kind of tablet a model is, as the add picker and rail cards say it. */
+export function tabletTypeLabel(type: string): string {
+	if (type === 'PENTABLET') return 'pen tablet';
+	if (type === 'PENDISPLAY') return 'pen display';
+	if (type === 'STANDALONE') return 'standalone';
+	return 'tablet';
+}
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
 function groupBy<T>(items: readonly T[], key: (t: T) => string): Map<string, T[]> {
@@ -70,7 +78,7 @@ export function tabletCompareData(
 		...familyCandidates(families, members, 'tablet', 'tablets'),
 		...tablets.map((t) => ({
 			ref: { type: 'model' as const, id: lc(t.Meta.EntityId) },
-			kindLabel: t.Model.Type === 'PENTABLET' ? 'pen tablet' : 'pen display',
+			kindLabel: tabletTypeLabel(t.Model.Type),
 			label: tabletBrandAndName(t),
 			// The id only when the name doesn't already say it (same rule as
 			// tabletFullName) — "Huion PW517 (PW517)" restates itself.

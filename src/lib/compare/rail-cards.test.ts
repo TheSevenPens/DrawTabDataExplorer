@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cardKindLabel } from './rail-cards';
+import { cardRows } from './rail-cards';
 
 const col = (kind: 'model' | 'family' | 'unit' | 'group', refs: number, models: number) => ({
 	kind,
@@ -7,15 +7,41 @@ const col = (kind: 'model' | 'family' | 'unit' | 'group', refs: number, models: 
 	models: Array(models).fill(0),
 });
 
-describe('cardKindLabel', () => {
-	it('names a single model or unit by the noun', () => {
-		expect(cardKindLabel(col('model', 1, 1), 'tablet')).toBe('tablet');
-		expect(cardKindLabel(col('unit', 1, 1), 'pen')).toBe('pen unit');
+describe('cardRows', () => {
+	it('shows a model’s number and type from its picker entry', () => {
+		expect(
+			cardRows(col('model', 1, 1), { kindLabel: 'pen display', detail: 'DTH-172' }, 'tablet'),
+		).toEqual({ detail: 'DTH-172', kindLabel: 'pen display' });
+	});
+
+	it('leaves the number out when the name already says it', () => {
+		expect(cardRows(col('model', 1, 1), { kindLabel: 'pen' }, 'pen')).toEqual({
+			detail: undefined,
+			kindLabel: 'pen',
+		});
+	});
+
+	it('falls back to the noun when the model is not in the data', () => {
+		expect(cardRows(col('model', 1, 0), undefined, 'tablet').kindLabel).toBe('tablet');
+	});
+
+	it('calls a unit a unit (its name already names the pen)', () => {
+		expect(
+			cardRows(
+				col('unit', 1, 1),
+				{ kindLabel: 'unit · its own sessions', detail: 'Wacom Pro Pen 2' },
+				'pen',
+			),
+		).toEqual({ kindLabel: 'pen unit' });
 	});
 
 	it('counts a family’s members and a group’s items, singular when one', () => {
-		expect(cardKindLabel(col('family', 1, 4), 'tablet')).toBe('family · 4 tablets');
-		expect(cardKindLabel(col('family', 1, 1), 'pen')).toBe('family · 1 pen');
-		expect(cardKindLabel(col('group', 3, 7), 'tablet')).toBe('group · 3 items · 7 tablets');
+		expect(cardRows(col('family', 1, 4), undefined, 'tablet')).toEqual({
+			kindLabel: 'family · 4 tablets',
+		});
+		expect(cardRows(col('family', 1, 1), undefined, 'pen').kindLabel).toBe('family · 1 pen');
+		expect(cardRows(col('group', 3, 7), undefined, 'tablet').kindLabel).toBe(
+			'group · 3 items · 7 tablets',
+		);
 	});
 });

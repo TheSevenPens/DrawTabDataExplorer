@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Tablet, Pen, TabletFamily, PenFamily } from '$data/lib/drawtab-loader.js';
 import type { InventoryPen } from '$data/lib/entities/inventory-pen-fields.js';
-import { penCompareData, tabletCompareData } from './contexts';
+import { penCompareData, tabletCompareData, tabletTypeLabel } from './contexts';
 import { resolveColumn, sessionInColumn } from './resolve';
 
 const tablet = (id: string, modelId: string, family?: string) =>
@@ -121,5 +121,14 @@ describe('penCompareData', () => {
 		const unit = candidates[3];
 		expect(unit.ref.id).toBe('wap.0030');
 		expect(unit.modelId).toBe('wacom.pen.kp504e');
+	});
+});
+
+describe('tabletTypeLabel', () => {
+	it('names each tablet type, standalones included', () => {
+		expect(tabletTypeLabel('PENTABLET')).toBe('pen tablet');
+		expect(tabletTypeLabel('PENDISPLAY')).toBe('pen display');
+		expect(tabletTypeLabel('STANDALONE')).toBe('standalone');
+		expect(tabletTypeLabel('')).toBe('tablet');
 	});
 });
