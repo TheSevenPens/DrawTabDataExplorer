@@ -442,8 +442,8 @@ Two consequences worth knowing:
   search corpus — that is what makes a result explainable ("it matched
   something I can see"). A field that must stay searchable while hidden goes
   in `alwaysSearchFields` (only `/tablets` uses it, for `AlternateNames`).
-- **Other search surfaces already comply.** `TabletPicker` and the Compare
-  add rail search `tabletFullName` / `penBrandAndName` — the labels they draw — and
+- **Other search surfaces already comply.** The Compare
+  add rail searches `tabletFullName` / `penBrandAndName` — the labels they draw — and
   the reference sections search `tabletFullName`. `FieldPicker` searches
   label _and_ key, which is the same rendered-plus-raw rule. Only
   `EntityExplorer` was matching something the reader could not see.

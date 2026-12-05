@@ -162,11 +162,11 @@
 			<option value="pen">pens</option>
 		</select>
 		<select bind:value={brand} aria-label="Filter by brand">
-			<option value="">All brands</option>
+			<option value="">Any brand</option>
 			{#each brands as b (b)}<option value={b}>{b}</option>{/each}
 		</select>
 		<select bind:value={typeF} aria-label="Filter by type">
-			<option value="">All types</option>
+			<option value="">Any type</option>
 			{#each TYPES as t (t)}<option value={t}>{t}</option>{/each}
 		</select>
 		<label class="chk"><input type="checkbox" bind:checked={keptOnly} /> kept only</label>

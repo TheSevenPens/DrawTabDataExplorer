@@ -38,7 +38,8 @@
 	</div>
 	{#each quickFilterOptions as qf (qf.fieldDef.key)}
 		<select bind:value={quickFilters[qf.fieldDef.key]}>
-			<option value="">All {qf.fieldDef.label}</option>
+			<!-- "Any brand", not "All Brand": the label is a singular field name. -->
+			<option value="">Any {qf.fieldDef.label.toLowerCase()}</option>
 			{#each qf.values as v (v.value)}
 				<option value={v.value}>{v.label}</option>
 			{/each}
@@ -63,7 +64,9 @@
 	}
 
 	.search-bar input[type='text'] {
-		padding: 6px 26px 6px 10px;
+		box-sizing: border-box;
+		height: var(--control-height);
+		padding: 0 26px 0 10px;
 		font-size: 13px;
 		border: 1px solid var(--border);
 		border-radius: var(--radius);
@@ -96,7 +99,9 @@
 	}
 
 	.search-bar select {
-		padding: 6px 10px;
+		box-sizing: border-box;
+		height: var(--control-height);
+		padding: 0 10px;
 		font-size: 13px;
 		border: 1px solid var(--border);
 		border-radius: var(--radius);

@@ -1,10 +1,10 @@
-export async function load({ parent }) {
-	const { ds } = await parent();
-	const [pens, families, sessions, inventoryPens] = await Promise.all([
-		ds.Pens.toArray(),
-		ds.PenFamilies.toArray(),
-		ds.PressureResponse.toArray(),
-		ds.InventoryPens.toArray(),
-	]);
-	return { pens, families, sessions, inventoryPens };
+// The Flagged page is gone: flagged pens are the "Flagged" toggle on the
+// pen list now. Old links and bookmarks land there with it switched on.
+import { redirect } from '@sveltejs/kit';
+import { base } from '$app/paths';
+
+export const prerender = true;
+
+export function load() {
+	throw redirect(307, `${base}/pens?show=flagged`);
 }

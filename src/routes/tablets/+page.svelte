@@ -14,6 +14,7 @@
 	import { buildPenNameMap } from '$lib/pen-helpers.js';
 	import { tabletSubNavTabs } from '$lib/nav/subnav-tabs.js';
 	import { TABLET_FILTER_PRESETS } from '$lib/filter-presets.js';
+	import type { RowToggle } from '$lib/entity-explorer/row-toggles.js';
 
 	let { data } = $props();
 
@@ -21,6 +22,12 @@
 
 	let flaggedSet = $derived(new Set($flaggedTablets));
 	let penNameMap = $derived(buildPenNameMap(data.pens));
+
+	const unitsInInventory = TABLET_FIELDS.find((f) => f.key === 'UnitsInInventory')!.getValue;
+	let rowToggles: RowToggle<Tablet>[] = $derived([
+		{ id: 'inventory', label: 'In inventory', matches: (t) => Number(unitsInInventory(t)) > 0 },
+		{ id: 'flagged', label: 'Flagged', matches: (t) => flaggedSet.has(t.Meta.EntityId) },
+	]);
 
 	let cellLinks = $derived({
 		ModelIncludedPen: (t: Tablet) =>
@@ -52,4 +59,5 @@
 	filterPresets={TABLET_FILTER_PRESETS}
 	flaggedIds={flaggedSet}
 	onToggleFlag={toggleFlag}
+	{rowToggles}
 />

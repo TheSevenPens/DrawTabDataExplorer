@@ -220,6 +220,11 @@
 		/* Metro is square. */
 		--radius: 0;
 
+		/* One height for every toolbar control — search box, dropdowns, the
+		   Filters / Sort / Columns / Views / Export buttons. Each used to size
+		   itself from its own padding, so they drifted 25–33px apart. */
+		--control-height: 28px;
+
 		/* Light theme */
 		--accent: #1373a2;
 		--accent-hover: #0f5f86;
@@ -243,13 +248,20 @@
 		/* Form fields and outlined toolbar buttons: white so they stand off
 		   the gray ground instead of taking it on. */
 		--bg-input: #fff;
-		--text: #111;
-		--text-muted: #5c5c5c;
-		--text-dim: #868686;
+		/* Ink. Anything meant to read as dark text — body, buttons, panel
+		   labels, headers — is one very dark grey, not black and not a ladder
+		   of lighter greys: #5c5c5c / #868686 read as faint on #efefef and on
+		   the white panels. --text-muted is kept as a name so components need
+		   no change, but it is the same ink now; --text-dim (placeholders,
+		   hints, disabled) takes the old muted step. */
+		--text: #222;
+		--text-muted: #222;
+		--text-dim: #5c5c5c;
 		--border: #d8d8d8;
 		--border-light: #e4e4e4;
 		--th-bg: transparent;
-		--th-text: #818181;
+		/* Headers use body ink: the old #818181 grey read too faint on the grey ground. */
+		--th-text: #222;
 		--hover-bg: #f6f6f6;
 		--link: var(--accent);
 		--pill-filter-bg: #e4f0f8;
@@ -293,13 +305,14 @@
 		--bg: #222222;
 		--bg-card: #2b2b2b;
 		--bg-input: #333333;
-		--text: #fff;
-		--text-muted: #9a9a9a;
-		--text-dim: #6c6c6c;
+		/* Same rule as light: one ink, one dim step (the old muted). */
+		--text: #eee;
+		--text-muted: #eee;
+		--text-dim: #9a9a9a;
 		--border: #3d3d3d;
 		--border-light: #2e2e2e;
 		--th-bg: transparent;
-		--th-text: #8e8e8e;
+		--th-text: #eee;
 		--hover-bg: #2e2e2e;
 		--link: var(--accent);
 		--pill-filter-bg: #1f3743;
@@ -426,6 +439,42 @@
 		overflow-x: auto;
 	}
 
+	/* Toolbar command button (Filters / Sort / Columns / Views / Export).
+	   Owned once here: FilterBar, SortBar, ColumnBar and QueryPipelineBar each
+	   used to carry their own copy, and the copies drifted (Views kept 13px
+	   mixed case and a 4px radius). A fixed height, not a min-height, so a
+	   count badge sits inside the button instead of stretching it. */
+	:global(.toolbar-btn) {
+		display: inline-flex;
+		align-items: center;
+		gap: 5px;
+		box-sizing: border-box;
+		height: var(--control-height);
+		padding: 0 10px;
+		font-size: var(--type-caption);
+		text-transform: uppercase;
+		letter-spacing: var(--track-wide);
+		border: 1px solid var(--border);
+		border-radius: var(--radius);
+		background: var(--bg-input);
+		color: var(--text-muted);
+		cursor: pointer;
+		white-space: nowrap;
+		line-height: 1;
+	}
+	:global(.toolbar-btn:hover),
+	:global(.toolbar-btn.open) {
+		border-color: var(--text-dim);
+		color: var(--text);
+		background: var(--hover-bg);
+	}
+	/* An on/off toggle that is on ("In inventory", "Flagged") — the same
+	   accent edge Filters and Sort take when they are narrowing the list. */
+	:global(.toolbar-btn[aria-pressed='true']) {
+		border-color: var(--accent);
+		color: var(--accent);
+	}
+
 	/* Reference-section filter controls (search + selects). Owned once here so
 	   the OTD tables share one look, same as the table styles below. */
 	:global(.ref-filters) {
@@ -437,7 +486,9 @@
 	}
 	:global(.ref-filters input),
 	:global(.ref-filters select) {
-		padding: 4px 8px;
+		box-sizing: border-box;
+		height: var(--control-height);
+		padding: 0 8px;
 		font-size: var(--type-caption);
 		border: 1px solid var(--border);
 		border-radius: var(--radius);

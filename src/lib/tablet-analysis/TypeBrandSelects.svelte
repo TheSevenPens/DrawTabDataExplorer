@@ -23,7 +23,7 @@
 	<label class="show-count">
 		Type
 		<select onchange={(e) => onTypeChange?.(e.currentTarget.value)}>
-			<option value="" selected={type === ''}>All types</option>
+			<option value="" selected={type === ''}>Any type</option>
 			{#each types as t (t.value)}
 				<option value={t.value} selected={type === t.value}>{t.label}</option>
 			{/each}
@@ -33,7 +33,7 @@
 <label class="show-count">
 	Brand
 	<select onchange={(e) => onBrandChange(e.currentTarget.value)}>
-		<option value="" selected={brand === ''}>All brands</option>
+		<option value="" selected={brand === ''}>Any brand</option>
 		{#each brands as b (b)}
 			<option value={b} selected={brand === b}>{brandName(b)}</option>
 		{/each}

@@ -11,6 +11,7 @@
 	import type { AnyFieldDisplayDef, Step } from '@thesevenpens/queriton';
 	import type { CompareKind, MemberType } from '$lib/compare/model';
 	import type { FilterPreset } from '$lib/filter-presets.js';
+	import type { RowToggle } from '$lib/entity-explorer/row-toggles.js';
 
 	// eslint-disable-next-line @typescript-eslint/no-explicit-any
 	type CellLinkFn = (item: any) => { label: string; href: string }[];
@@ -37,6 +38,8 @@
 		flaggedIds?: Set<string>;
 		onToggleFlag?: (entityId: string) => void;
 		compareAs?: { kind: CompareKind; type: MemberType; noun: string };
+		// eslint-disable-next-line @typescript-eslint/no-explicit-any
+		rowToggles?: RowToggle<any>[];
 	}
 
 	let { subNavTabs, ...explorerProps }: { subNavTabs?: SubNavTab[] } & ExplorerProps = $props();

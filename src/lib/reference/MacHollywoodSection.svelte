@@ -69,7 +69,7 @@
 		<div class="ref-filters">
 			<input type="search" placeholder="Search model, SKU or pen…" bind:value={search} />
 			<select bind:value={section} aria-label="Filter by section">
-				<option value="">All sections</option>
+				<option value="">Any section</option>
 				{#each sections as s (s)}
 					<option value={s}>{s}</option>
 				{/each}

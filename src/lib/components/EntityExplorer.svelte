@@ -27,6 +27,11 @@
 		type SortItem,
 	} from '$lib/entity-explorer/view-state.js';
 	import { applyQuickFilters, applyTextSearch } from '$lib/entity-explorer/search.js';
+	import {
+		applyRowToggles,
+		parseShowParams,
+		type RowToggle,
+	} from '$lib/entity-explorer/row-toggles.js';
 	import { cellText } from '$lib/cell-text.js';
 	import { strippedCandidates } from '$lib/search-match.js';
 	import { migrateFilterValue } from '$lib/filter-value-migrations.js';
@@ -52,6 +57,7 @@
 		flaggedIds,
 		onToggleFlag,
 		compareAs,
+		rowToggles = [],
 	}: {
 		/** Page title. Rendered for assistive tech and the document
 		 * outline only — the Metro Nav already states the section in
@@ -85,6 +91,10 @@
 		/** Turns on row selection with a Compare action bar (#379): which
 		 * comparison the rows go to, and whether a row is a model or a family. */
 		compareAs?: { kind: CompareKind; type: MemberType; noun: string };
+		/** On/off toolbar toggles ("In inventory", "Flagged") that narrow the
+		 * rows. See $lib/entity-explorer/row-toggles. */
+		// eslint-disable-next-line @typescript-eslint/no-explicit-any
+		rowToggles?: RowToggle<any>[];
 	} = $props();
 
 	let selectedIds = $state(new Set<string>());
@@ -133,6 +143,12 @@
 	let tick = $state(0);
 	let searchText = $state('');
 	let quickFilters: Record<string, string> = $state({});
+	// Toggles a link switched on (?show=flagged) — read once, like the
+	// initial filters; later clicks are local state.
+	function getInitialToggles(): Set<string> {
+		return parseShowParams(page.url.searchParams, rowToggles);
+	}
+	let activeToggles = $state(getInitialToggles());
 	let showExport = $state(false);
 
 	// SvelteKit reuses this component when query parameters change. Treat an
@@ -141,7 +157,7 @@
 	afterNavigate(({ from, to }) => {
 		if (!from?.url || !to?.url || from.url.pathname !== to.url.pathname) return;
 		if (
-			!['filter', 'sort', 'column'].some(
+			!['filter', 'sort', 'column', 'show'].some(
 				(key) => from.url.searchParams.has(key) || to.url.searchParams.has(key),
 			)
 		)
@@ -151,6 +167,7 @@
 		selectedColumns = getInitialColumns();
 		searchText = '';
 		quickFilters = {};
+		activeToggles = parseShowParams(to.url.searchParams, rowToggles);
 		selectedIds = new Set();
 	});
 
@@ -201,6 +218,7 @@
 		let filtered = r.data;
 
 		filtered = applyQuickFilters(filtered, quickFilters, fields);
+		filtered = applyRowToggles(filtered, rowToggles, activeToggles);
 
 		// Search across visible fields plus any always-search fields the parent
 		// flagged (force-included even when their column is hidden).
@@ -275,10 +293,19 @@
 	>
 		{#snippet filterRowStart()}
 			<SearchBar bind:searchText bind:quickFilters {quickFilterOptions} />
+			{#each rowToggles as t (t.id)}
+				<button
+					class="toolbar-btn"
+					aria-pressed={activeToggles.has(t.id)}
+					onclick={() => (activeToggles = toggleOne(activeToggles, t.id))}
+				>
+					{t.label}
+				</button>
+			{/each}
 		{/snippet}
 		{#snippet viewRowEnd()}
 			<span class="results-count">Showing {result.data.length} of {data.length} {entityLabel}</span>
-			<button class="export-btn" onclick={() => (showExport = true)} title="Export data">
+			<button class="toolbar-btn" onclick={() => (showExport = true)} title="Export data">
 				<svg
 					width="14"
 					height="14"
@@ -335,29 +362,10 @@
 		margin-left: auto;
 		padding-right: 4px;
 		font-size: var(--type-caption);
-		color: var(--text-dim);
+		color: var(--text);
 		text-transform: uppercase;
 		letter-spacing: var(--track-wide);
 		white-space: nowrap;
-	}
-
-	.export-btn {
-		display: inline-flex;
-		align-items: center;
-		gap: 5px;
-		padding: 4px 10px;
-		font-size: var(--type-micro);
-		text-transform: uppercase;
-		letter-spacing: var(--track-wide);
-		border: 1px solid var(--border);
-		border-radius: var(--radius);
-		background: var(--bg-input);
-		color: var(--text-muted);
-		cursor: pointer;
-	}
-	.export-btn:hover {
-		border-color: var(--accent);
-		color: var(--accent);
 	}
 
 	.top-bar {

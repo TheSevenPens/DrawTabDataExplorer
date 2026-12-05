@@ -8,7 +8,13 @@
 	import type { FieldDisplayDef } from '@thesevenpens/queriton';
 	import ChromeLayout from '$lib/components/ChromeLayout.svelte';
 	import { tabletSubNavTabs, penSubNavTabs } from '$lib/nav/subnav-tabs.js';
-	import { flaggedCount, flaggedPenTotalCount } from '$lib/flagged-store.js';
+	import {
+		flaggedCount,
+		flaggedPenTotalCount,
+		clearFlags,
+		clearFlaggedTabletFamilies,
+		clearAllPenFlags,
+	} from '$lib/flagged-store.js';
 	import Tabs from '$lib/components/Tabs.svelte';
 	import Button from '$lib/components/Button.svelte';
 	import EmptyState from '$lib/components/EmptyState.svelte';
@@ -253,6 +259,12 @@
 			}}
 			onadd={(ref) => update((c) => addRef(c, ref))}
 			onaddto={(ref, id) => update((c) => addRef(intoGroup(c, id), ref, id))}
+			onclearflags={() => {
+				if (kind === 'tablets') {
+					clearFlags();
+					clearFlaggedTabletFamilies();
+				} else clearAllPenFlags();
+			}}
 		/>
 		<div class="main">
 			{#if resolved.length === 0}

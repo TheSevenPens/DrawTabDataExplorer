@@ -35,8 +35,8 @@ DrawTabDataExplorer/
 │   │   ├── compare/              # Compare workspace: /compare/tablets, /compare/pens (#373)
 │   │   ├── tablet-compare/       # Redirect → /compare/tablets
 │   │   ├── pen-compare/          # Redirect → /compare/pens
-│   │   ├── tablet-flagged/       # Flagged tablets + tablet families (Tablets sub-tab)
-│   │   ├── pen-flagged/          # Flagged pen units / models / families (Pens sub-tab)
+│   │   ├── tablet-flagged/       # Redirect → /tablets?show=flagged
+│   │   ├── pen-flagged/          # Redirect → /pens?show=flagged
 │   │   ├── timeline/             # Timeline of releases by year
 │   │   ├── reference/            # Reference (tablet sizes, ISO paper sizes)
 │   │   ├── data-dictionary/      # Field dictionary (Data sub-tab)
@@ -200,11 +200,10 @@ routes are collapsed under a single parent link via the
 should also mark the link as active:
 
 - **Tablets** (`/tablets`) — also active on `/tablet-families`,
-  `/tablet-analysis`, `/tablet-inventory`, `/compare/tablets`,
-  `/tablet-flagged` (the bare `/` redirects to `/tablets`, `/compare` to
+  `/tablet-analysis`, `/tablet-inventory`, `/compare/tablets` (the bare `/` redirects to `/tablets`, `/compare` to
   `/compare/tablets`)
 - **Pens** (`/pens`) — also active on `/pen-families`, `/pen-analysis`,
-  `/pen-inventory`, `/compare/pens`, `/pen-flagged`, `/pressure-response`
+  `/pen-inventory`, `/compare/pens`, `/pressure-response`
 - **Data** (`/reference`) — also active on `/data-dictionary`,
   `/api-explorer`, `/data-quality`, `/pen-compat`, `/wacom-driver-compat`
 
@@ -215,12 +214,13 @@ the alt-units toggle, and the theme toggle.
 that shares a top-level entry. Takes a `tabs: { href, label, badge? }[]`
 prop and highlights the entry whose href matches the current pathname.
 Optional `badge` shows a small count chip next to the label (used for
-the flagged counts on the Tablets ▸ Flagged and Pens ▸ Flagged sub-tabs).
+the flagged counts on the Tablets ▸ Compare and Pens ▸ Compare sub-tabs —
+flags are the compare inbox).
 
 The sub-tab sets per parent:
 
-- **Tablets** (6 tabs): _Tablet models_ / _Tablet families_ / _Analysis_ / _Inventory_ / _Compare_ (`/compare/tablets`) / _Flagged_
-- **Pens** (6 tabs): _Pen models_ / _Pen families_ / _Analysis_ / _Inventory_ / _Compare_ (`/compare/pens`) / _Flagged_
+- **Tablets** (5 tabs): _Models_ / _Families_ / _Analysis_ / _Inventory_ / _Compare_ (`/compare/tablets`)
+- **Pens** (5 tabs): _Models_ / _Families_ / _Analysis_ / _Inventory_ / _Compare_ (`/compare/pens`)
 - **Data** (6 tabs): _Reference_ / _Data Dictionary_ / _API Explorer_ / _Data Quality_ / _Pen Compat_ / _Driver Compat_
 
 Tablets / Pens sub-tabs are centralised in
@@ -286,9 +286,11 @@ See [CLAUDE.md](../CLAUDE.md) § Compare workspace for the model. Files:
 - **Routes** — `/compare/tablets`, `/compare/pens`; `/compare`,
   `/tablet-compare` and `/pen-compare` redirect.
 - **Flags** — `src/lib/flagged-store.ts`: the inbox the add rail offers.
-  Tablets and tablet families on `/tablet-flagged`; pen units, models and
-  families on `/pen-flagged`. `ResultsTable` renders the flag column on the
-  list pages (`flaggedIds` + `onToggleFlag`).
+  `ResultsTable` renders the flag column on the model, family and pen
+  inventory lists (`flaggedIds` + `onToggleFlag`), and each of those lists
+  has a "Flagged" toggle (`rowToggles`, `$lib/entity-explorer/row-toggles.ts`;
+  `?show=flagged` turns it on from a link). The old `/tablet-flagged` and
+  `/pen-flagged` pages redirect there. "Clear all flags" is in the add rail.
 
 ## Shared modules
 

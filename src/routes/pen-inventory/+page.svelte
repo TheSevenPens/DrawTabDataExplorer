@@ -11,6 +11,8 @@
 	import { flaggedPenUnits, toggleFlaggedPenUnit } from '$lib/flagged-store.js';
 	import { flaggedPenTotalCount } from '$lib/flagged-store.js';
 	import { inventoryPenCellLinks } from '$lib/inventory-cell-links.js';
+	import type { RowToggle } from '$lib/entity-explorer/row-toggles.js';
+	import type { InventoryPen } from '$data/lib/entities/inventory-pen-fields.js';
 	import { penSubNavTabs } from '$lib/nav/subnav-tabs.js';
 
 	let { data } = $props();
@@ -21,6 +23,13 @@
 	// lowercase. Normalize at the boundary so the flag column toggles
 	// correctly and stays in sync with the Flagged sub-tab.
 	let flaggedSet = $derived(new Set($flaggedPenUnits.map((id) => id.toUpperCase())));
+	let rowToggles: RowToggle<InventoryPen>[] = $derived([
+		{
+			id: 'flagged',
+			label: 'Flagged',
+			matches: (u) => flaggedSet.has(u.InventoryId.toUpperCase()),
+		},
+	]);
 </script>
 
 <Nav />
@@ -39,4 +48,5 @@
 	flaggedIds={flaggedSet}
 	onToggleFlag={toggleFlaggedPenUnit}
 	cellLinks={inventoryPenCellLinks(data.penNameMap)}
+	{rowToggles}
 />

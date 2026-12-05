@@ -9,7 +9,7 @@ import {
 	type QuickFilterSpec,
 } from './quick-filters.js';
 
-const brandSpec: QuickFilterSpec = { field: 'Brand', operator: '==', anyLabel: 'All brands' };
+const brandSpec: QuickFilterSpec = { field: 'Brand', operator: '==', anyLabel: 'Any brand' };
 const brandOptions = [
 	{ id: 'WACOM', label: 'WACOM' },
 	{ id: 'XPPEN', label: 'XPPEN' },

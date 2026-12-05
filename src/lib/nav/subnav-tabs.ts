@@ -10,13 +10,13 @@ export interface SubNavTab {
 
 export function tabletSubNavTabs(opts: { flaggedCount?: number } = {}): SubNavTab[] {
 	return [
-		{ href: '/tablets', label: 'Tablets' },
+		{ href: '/tablets', label: 'Models' },
 		{ href: '/tablet-families', label: 'Families' },
 		{ href: '/tablet-analysis', label: 'Analysis' },
 		{ href: '/tablet-inventory', label: 'Inventory' },
-		// The tablet comparison (#373); flags are its inbox.
-		{ href: '/compare/tablets', label: 'Compare' },
-		{ href: '/tablet-flagged', label: 'Flagged', badge: opts.flaggedCount },
+		// The tablet comparison (#373). Flags are its inbox, so the flagged
+		// count rides on this tab now that the Flagged page is a list toggle.
+		{ href: '/compare/tablets', label: 'Compare', badge: opts.flaggedCount },
 	];
 }
 
@@ -34,11 +34,10 @@ export function dataSubNavTabs(): SubNavTab[] {
 
 export function penSubNavTabs(opts: { flaggedPenCount?: number } = {}): SubNavTab[] {
 	return [
-		{ href: '/pens', label: 'Pens' },
+		{ href: '/pens', label: 'Models' },
 		{ href: '/pen-families', label: 'Families' },
 		{ href: '/pen-analysis', label: 'Analysis' },
 		{ href: '/pen-inventory', label: 'Inventory' },
-		{ href: '/compare/pens', label: 'Compare' },
-		{ href: '/pen-flagged', label: 'Flagged', badge: opts.flaggedPenCount },
+		{ href: '/compare/pens', label: 'Compare', badge: opts.flaggedPenCount },
 	];
 }

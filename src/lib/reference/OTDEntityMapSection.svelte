@@ -92,24 +92,24 @@
 		<div class="ref-filters">
 			<input type="search" placeholder="Search name…" bind:value={search} />
 			<select bind:value={vendor} aria-label="Filter by vendor">
-				<option value="">All vendors</option>
+				<option value="">Any vendor</option>
 				{#each vendors as v (v)}
 					<option value={v}>{v}</option>
 				{/each}
 			</select>
 			<select bind:value={confidence} aria-label="Filter by confidence">
-				<option value="">All confidence</option>
+				<option value="">Any confidence</option>
 				<option value="high">high</option>
 				<option value="medium">medium</option>
 			</select>
 			<select bind:value={basis} aria-label="Filter by basis">
-				<option value="">All bases</option>
+				<option value="">Any basis</option>
 				{#each bases as b (b)}
 					<option value={b}>{b}</option>
 				{/each}
 			</select>
 			<select bind:value={audit} aria-label="Filter by audit">
-				<option value="">All audit</option>
+				<option value="">Any audit status</option>
 				<option value="approved">approved</option>
 				<option value="rejected">rejected</option>
 				<option value="unclear">unclear</option>

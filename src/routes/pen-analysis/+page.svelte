@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { MIN_VARIATION_SAMPLES, rankBy } from '$lib/pen-analysis/ranking.js';
 	import { createExportDialogHost } from '$lib/export-dialog-host.svelte.js';
 	import EmptyState from '$lib/components/EmptyState.svelte';
 	import { resolve } from '$app/paths';
@@ -247,10 +248,7 @@
 			? metricRows.filter((r) => penById.get(r.penEntityId)?.Brand === brand)
 			: metricRows;
 		const agg = mode === 'units' ? aggregateByPenUnit(filtered) : aggregateByPenModel(filtered);
-		const keyOf = (r: RankRow) => (sortKey === 'stdDev' ? r.stdDev : r.median);
-		return agg
-			.sort((a, b) => (dir === 'asc' ? keyOf(a) - keyOf(b) : keyOf(b) - keyOf(a)))
-			.slice(0, count);
+		return rankBy(agg, sortKey, dir, count);
 	}
 
 	// Props bundle for the rankTable snippet — one object per section keeps the
@@ -290,16 +288,19 @@
 	let lowestPiafCount = $state(10);
 	let highestPiafCount = $state(10);
 	let highestPiafVarCount = $state(10);
+	let lowestPiafVarCount = $state(10);
 	let lowestMaxCount = $state(10);
 	let highestMaxCount = $state(10);
 	let lowestPiafMode = $state<RankMode>('models');
 	let highestPiafMode = $state<RankMode>('models');
 	let highestPiafVarMode = $state<RankMode>('models');
+	let lowestPiafVarMode = $state<RankMode>('models');
 	let lowestMaxMode = $state<RankMode>('models');
 	let highestMaxMode = $state<RankMode>('models');
 	let lowestPiafBrand = $state('');
 	let highestPiafBrand = $state('');
 	let highestPiafVarBrand = $state('');
+	let lowestPiafVarBrand = $state('');
 	let lowestMaxBrand = $state('');
 	let highestMaxBrand = $state('');
 
@@ -319,6 +320,16 @@
 			'stdDev',
 		),
 	);
+	let lowestPiafVarRows = $derived(
+		sectionRows(
+			iafRankRows,
+			lowestPiafVarBrand,
+			lowestPiafVarMode,
+			'asc',
+			lowestPiafVarCount,
+			'stdDev',
+		),
+	);
 	let lowestMaxRows = $derived(
 		sectionRows(maxRankRows, lowestMaxBrand, lowestMaxMode, 'asc', lowestMaxCount),
 	);
@@ -330,6 +341,7 @@
 		{ id: 'iaf', category: 'Pressure', label: 'IAF' },
 		{ id: 'lowest-iaf', category: 'Pressure', label: 'Lowest IAF' },
 		{ id: 'highest-iaf', category: 'Pressure', label: 'Highest IAF' },
+		{ id: 'lowest-iaf-variation', category: 'Pressure', label: 'Lowest IAF Variation' },
 		{ id: 'highest-iaf-variation', category: 'Pressure', label: 'Highest IAF Variation' },
 		{ id: 'max', category: 'Pressure', label: 'MAX' },
 		{ id: 'lowest-max', category: 'Pressure', label: 'Lowest MAX' },
@@ -397,7 +409,7 @@
 				<label class="show-count">
 					Brand
 					<select onchange={(e) => p.onBrandChange(e.currentTarget.value)}>
-						<option value="" selected={p.brand === ''}>All brands</option>
+						<option value="" selected={p.brand === ''}>Any brand</option>
 						{#each p.brands as b (b)}
 							<option value={b} selected={p.brand === b}>{brandName(b)}</option>
 						{/each}
@@ -568,6 +580,32 @@
 						onModeChange: (m) => (highestPiafMode = m),
 						brand: highestPiafBrand,
 						onBrandChange: (b) => (highestPiafBrand = b),
+						brands: availableBrands,
+						showStdDev: true,
+						chart: { bands: PIAF_BANDS, axisMax: 15, axisStep: 1 },
+					})}
+				</section>
+			{/if}
+
+			{#if activeSection === 'lowest-iaf-variation'}
+				<section class="section">
+					<h2>Lowest IAF Variation</h2>
+					<p class="description">
+						Pen models whose IAF datapoints agree most closely (sample standard deviation, gf) — low
+						variation means consistent activation force across a model's units and sessions. Only
+						rows with at least {MIN_VARIATION_SAMPLES} datapoints are ranked: one or two readings agree
+						by default, which says nothing about consistency.
+					</p>
+					{@render rankTable({
+						rows: lowestPiafVarRows,
+						title: 'Lowest IAF Variation',
+						filename: 'pen-analysis-lowest-iaf-variation',
+						count: lowestPiafVarCount,
+						onCountChange: (n) => (lowestPiafVarCount = n),
+						mode: lowestPiafVarMode,
+						onModeChange: (m) => (lowestPiafVarMode = m),
+						brand: lowestPiafVarBrand,
+						onBrandChange: (b) => (lowestPiafVarBrand = b),
 						brands: availableBrands,
 						showStdDev: true,
 						chart: { bands: PIAF_BANDS, axisMax: 15, axisStep: 1 },

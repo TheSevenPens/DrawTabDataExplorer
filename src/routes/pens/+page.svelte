@@ -17,6 +17,7 @@
 	} from '$lib/flagged-store.js';
 	import { penSubNavTabs } from '$lib/nav/subnav-tabs.js';
 	import { PEN_FILTER_PRESETS } from '$lib/filter-presets.js';
+	import type { RowToggle } from '$lib/entity-explorer/row-toggles.js';
 
 	let { data } = $props();
 
@@ -25,6 +26,12 @@
 	// flaggedPenModels stores lowercased EntityIds, which matches the lowercase
 	// EntityIds the rows expose, so direct Set.has() lookups work.
 	let flaggedSet = $derived(new Set($flaggedPenModels));
+
+	const unitsInInventory = PEN_FIELDS.find((f) => f.key === 'UnitsInInventory')!.getValue;
+	let rowToggles: RowToggle<Pen>[] = $derived([
+		{ id: 'inventory', label: 'In inventory', matches: (p) => Number(unitsInInventory(p)) > 0 },
+		{ id: 'flagged', label: 'Flagged', matches: (p) => flaggedSet.has(p.EntityId) },
+	]);
 
 	let cellLinks = $derived({
 		PenFamily: (p: Pen) => {
@@ -60,4 +67,5 @@
 	filterPresets={PEN_FILTER_PRESETS}
 	flaggedIds={flaggedSet}
 	onToggleFlag={toggleFlaggedPenModel}
+	{rowToggles}
 />

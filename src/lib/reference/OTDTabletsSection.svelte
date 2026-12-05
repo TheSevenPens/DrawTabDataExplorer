@@ -74,7 +74,7 @@
 		<div class="ref-filters">
 			<input type="search" placeholder="Search name…" bind:value={search} />
 			<select bind:value={vendor} aria-label="Filter by vendor">
-				<option value="">All vendors</option>
+				<option value="">Any vendor</option>
 				{#each vendors as v (v)}
 					<option value={v}>{v}</option>
 				{/each}

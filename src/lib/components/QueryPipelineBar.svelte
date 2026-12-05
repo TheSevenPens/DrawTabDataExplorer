@@ -158,29 +158,6 @@
 		position: relative;
 	}
 
-	.toolbar-btn {
-		display: inline-flex;
-		align-items: center;
-		gap: 5px;
-		padding: 5px 10px;
-		font-size: 13px;
-		min-height: 28px;
-		border: 1px solid var(--border);
-		border-radius: 4px;
-		background: var(--bg-input);
-		color: var(--text-muted);
-		cursor: pointer;
-		white-space: nowrap;
-		line-height: 1;
-	}
-
-	.toolbar-btn:hover,
-	.toolbar-btn.open {
-		border-color: var(--text-dim);
-		color: var(--text);
-		background: var(--hover-bg);
-	}
-
 	.panel {
 		position: absolute;
 		top: calc(100% + 4px);
