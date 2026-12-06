@@ -175,6 +175,7 @@
 			{tablet}
 			{compatiblePens}
 			inventoryPenCounts={data.inventoryPenCounts ?? new Map()}
+			penRanges={data.penRanges ?? {}}
 		/>
 	{:else if activeTab === 'inventory'}
 		<TabletInventoryTab {inventoryUnits} />

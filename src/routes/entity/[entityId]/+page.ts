@@ -106,8 +106,8 @@ export async function load({ params, parent }) {
 				includedIds.includes(p.EntityId.toLowerCase()),
 			);
 			// IAF / MAX per pen (the pen page's own numbers), for the Included Pen
-			// section. Pressure data loads only if there are pens.
-			const rangePens = includedPensFound;
+			// section and the Pens tab. Pressure data loads only if there are pens.
+			const rangePens = [...includedPensFound, ...compatiblePens];
 			const penRanges: Record<string, ReturnType<typeof penRangeSummary>> = {};
 			if (rangePens.length > 0) {
 				const [allPressure, allRange] = await Promise.all([
@@ -131,6 +131,7 @@ export async function load({ params, parent }) {
 				entityType,
 				tablet,
 				includedPens,
+				penRanges,
 				allTablets,
 				allPens,
 				compatiblePens,
