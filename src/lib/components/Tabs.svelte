@@ -80,6 +80,7 @@
 <div class="detail-tabs" role="tablist" tabindex="-1" onkeydown={onTabKeydown}>
 	{#each visibleTabs as tab (tab.id)}
 		{@const hasBadge = tab.badge !== undefined && tab.badge !== ''}
+		{@const text = hasBadge ? `${tab.label} (${tab.badge})` : tab.label}
 		<button
 			type="button"
 			role="tab"
@@ -88,7 +89,7 @@
 			class:active={active === tab.id}
 			onclick={() => select(tab.id)}
 		>
-			{hasBadge ? `${tab.label} (${tab.badge})` : tab.label}
+			<span class="chrome-word" data-label={text}>{text}</span>
 		</button>
 	{/each}
 </div>
@@ -96,7 +97,8 @@
 <style>
 	/*
 	 * Metro word list, matching Nav / SubNav: no tab outlines, no fills —
-	 * the active tab is simply the bright word. Lowercasing is done in CSS
+	 * the active tab is the full-ink, semi-bold word (.chrome-word in
+	 * +layout.svelte reserves the bold width, so nothing shifts). Lowercasing is done in CSS
 	 * so the DOM keeps the authored label ("IAF", "JSON") for assistive
 	 * tech and for search.
 	 */
