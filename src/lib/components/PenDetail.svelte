@@ -94,17 +94,12 @@
 			cleanRangeUnits('MAX', pressureSessions, data.maxMeasurements ?? [], defectsByInventoryId),
 		),
 	);
-	// IAF and MAX go with the other measured/owner rows, before the links.
-	let basicsFields = $derived.by(() => {
-		const at = MODEL_FIELDS.findIndex((f) => f.key === 'LinkCount');
-		const range = [
-			rangeStatsField('IAF', 'Model', iafStats),
-			rangeStatsField('MAX', 'Model', maxStats),
-		];
-		return at < 0
-			? [...MODEL_FIELDS, ...range]
-			: [...MODEL_FIELDS.slice(0, at), ...range, ...MODEL_FIELDS.slice(at)];
-	});
+	// IAF and MAX get their own Pressure section, under Model.
+	let basicsFields = $derived([
+		...MODEL_FIELDS,
+		rangeStatsField('IAF', 'Pressure', iafStats),
+		rangeStatsField('MAX', 'Pressure', maxStats),
+	]);
 
 	let colorBy = $state<ColorBy>('session');
 	let sessionColors = $derived(buildSessionColorsBy(pressureSessions, colorBy, $theme));
@@ -237,7 +232,7 @@
 				<DetailView
 					item={pen}
 					fields={basicsFields}
-					fieldGroups={['Model']}
+					fieldGroups={['Model', 'Pressure']}
 					cells={{ RangeIAF: iafCell, RangeMAX: maxCell }}
 				/>
 			</div>
