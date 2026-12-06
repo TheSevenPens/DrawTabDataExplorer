@@ -1,6 +1,8 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import type { Pen, PressureResponse } from '$data/lib/drawtab-loader.js';
+	import { brandName, type Pen, type PressureResponse } from '$data/lib/drawtab-loader.js';
+	import SummaryStrip from '$lib/components/SummaryStrip.svelte';
+	import { yearSpan } from '$lib/year-span.js';
 	import DetailPageFrame from '$lib/components/DetailPageFrame.svelte';
 	import {
 		type PenFamily,
@@ -125,6 +127,16 @@
 			kind="pens"
 			item={{ type: 'family', id: family.EntityId }}
 			members={memberPens.map((p) => ({ type: 'model' as const, id: p.EntityId }))}
+		/>
+	{/snippet}
+	{#snippet summary()}
+		<SummaryStrip
+			items={[
+				{ label: 'Brand', value: brandName(family.Brand), entityId: family.Brand.toLowerCase() },
+				{ label: 'Pens', value: memberPens.length },
+				{ label: 'Years', value: yearSpan(memberPens.map((p) => p.ReleaseYear)) },
+				{ label: 'Units in Inventory', value: inventoryUnits.length },
+			]}
 		/>
 	{/snippet}
 </DetailPageFrame>
