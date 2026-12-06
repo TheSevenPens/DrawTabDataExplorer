@@ -679,7 +679,7 @@ load (`parseComparison`). Everything that changes a comparison is a pure functio
   key per kind (`groupComparisons`, `store.ts`; the mode is remembered too), so
   switching loses nothing. There a column is a **named group**
   (`CompareColumn.name`) of any number of model and family refs (no
-  units): **new group** adds an empty "Group N", the name is edited on its
+  units): **new group** adds an empty "Untitled group N", the name is edited on its
   rail card, and each card lists its members with ✕ plus a "+ add" that
   opens the picker for that group (`createGroup` / `renameGroup` /
   `addRefsToColumn` / `removeRefFromColumn`). A ref is in one group at
