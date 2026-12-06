@@ -45,10 +45,12 @@ export async function load({ parent }) {
 	const tabletById = new Map<string, Tablet>();
 	for (const t of allTablets) tabletById.set(t.Model.Id, t);
 	const penById = new Map<string, Pen>();
-	for (const p of pens) penById.set(p.PenId, p);
+	// Keyed by brand + PenId: a compat row's Brand is the pen's, and XPPen and
+	// UGEE reuse model IDs such as P01 and P06.
+	for (const p of pens) penById.set(`${p.Brand}|${p.PenId}`, p);
 	const penCompat: EnrichedPenCompat[] = penCompatRaw.map((c) => {
 		const tablet = tabletById.get(c.TabletId);
-		const pen = penById.get(c.PenId);
+		const pen = penById.get(`${c.Brand}|${c.PenId}`);
 		// Fallbacks only fire for orphaned compat rows (referenced entity gone);
 		// cross-entity data-quality checks surface those.
 		return {
