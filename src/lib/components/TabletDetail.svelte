@@ -77,78 +77,79 @@
 			family={tablet.Model.Family ? { type: 'family', id: tablet.Model.Family } : undefined}
 		/>
 	{/snippet}
+	{#snippet summary()}
+		<section class="basics">
+			<dl class="basics-grid">
+				<div class="basics-item">
+					<dt>Brand</dt>
+					<dd>
+						<EntityLink entityId={tablet.Model.Brand.toLowerCase()}
+							>{brandName(tablet.Model.Brand)}</EntityLink
+						>
+					</dd>
+				</div>
+				{#if family}
+					<div class="basics-item">
+						<dt>Family</dt>
+						<dd>
+							<EntityLink entityId={family.EntityId}>{family.FamilyName}</EntityLink>
+						</dd>
+					</div>
+				{/if}
+				<div class="basics-item">
+					<dt>Model ID</dt>
+					<dd>{tablet.Model.Id}</dd>
+				</div>
+				<div class="basics-item">
+					<dt>Type</dt>
+					<dd>{tablet.Model.Type}</dd>
+				</div>
+				{#if tablet.Model.ReleaseYear}
+					<div class="basics-item">
+						<dt>Year</dt>
+						<dd>{tablet.Model.ReleaseYear}</dd>
+					</div>
+				{/if}
+				{#if tablet.Model.Status}
+					<div class="basics-item">
+						<dt>Status</dt>
+						<dd>{tablet.Model.Status}</dd>
+					</div>
+				{/if}
+				{#if tablet.Model.Audience}
+					<div class="basics-item">
+						<dt>Audience</dt>
+						<dd>{tablet.Model.Audience}</dd>
+					</div>
+				{/if}
+				{#if recs.rating}
+					<div class="basics-item">
+						<dt>Seven Pens Rating</dt>
+						<dd>{recs.rating.rating}</dd>
+					</div>
+				{/if}
+				{#if recs.current}
+					<div class="basics-item">
+						<dt>Price (U.S.)</dt>
+						<dd>{formatPrice(recs.current.Amount, recs.current.Currency)}</dd>
+					</div>
+				{/if}
+				{#if includedPenItems.length > 0}
+					<div class="basics-item">
+						<dt>Included Pen</dt>
+						<dd>
+							{#each includedPenItems as pen, i (pen.entityId)}
+								{#if i > 0},
+								{/if}
+								<EntityLink entityId={pen.entityId}>{pen.name}</EntityLink>
+							{/each}
+						</dd>
+					</div>
+				{/if}
+			</dl>
+		</section>
+	{/snippet}
 </DetailPageFrame>
-
-<section class="basics">
-	<dl class="basics-grid">
-		<div class="basics-item">
-			<dt>Brand</dt>
-			<dd>
-				<EntityLink entityId={tablet.Model.Brand.toLowerCase()}
-					>{brandName(tablet.Model.Brand)}</EntityLink
-				>
-			</dd>
-		</div>
-		{#if family}
-			<div class="basics-item">
-				<dt>Family</dt>
-				<dd>
-					<EntityLink entityId={family.EntityId}>{family.FamilyName}</EntityLink>
-				</dd>
-			</div>
-		{/if}
-		<div class="basics-item">
-			<dt>Model ID</dt>
-			<dd>{tablet.Model.Id}</dd>
-		</div>
-		<div class="basics-item">
-			<dt>Type</dt>
-			<dd>{tablet.Model.Type}</dd>
-		</div>
-		{#if tablet.Model.ReleaseYear}
-			<div class="basics-item">
-				<dt>Year</dt>
-				<dd>{tablet.Model.ReleaseYear}</dd>
-			</div>
-		{/if}
-		{#if tablet.Model.Status}
-			<div class="basics-item">
-				<dt>Status</dt>
-				<dd>{tablet.Model.Status}</dd>
-			</div>
-		{/if}
-		{#if tablet.Model.Audience}
-			<div class="basics-item">
-				<dt>Audience</dt>
-				<dd>{tablet.Model.Audience}</dd>
-			</div>
-		{/if}
-		{#if recs.rating}
-			<div class="basics-item">
-				<dt>Seven Pens Rating</dt>
-				<dd>{recs.rating.rating}</dd>
-			</div>
-		{/if}
-		{#if recs.current}
-			<div class="basics-item">
-				<dt>Price (U.S.)</dt>
-				<dd>{formatPrice(recs.current.Amount, recs.current.Currency)}</dd>
-			</div>
-		{/if}
-		{#if includedPenItems.length > 0}
-			<div class="basics-item">
-				<dt>Included Pen</dt>
-				<dd>
-					{#each includedPenItems as pen, i (pen.entityId)}
-						{#if i > 0},
-						{/if}
-						<EntityLink entityId={pen.entityId}>{pen.name}</EntityLink>
-					{/each}
-				</dd>
-			</div>
-		{/if}
-	</dl>
-</section>
 
 <Tabs
 	tabs={[
@@ -197,14 +198,6 @@
 
 <style>
 	/* Matches PenDetail: no card, just space and a hairline. */
-	.basics {
-		margin-bottom: 20px;
-		padding: 0 0 16px;
-		background: transparent;
-		border: none;
-		border-bottom: 1px solid var(--border);
-		border-radius: var(--radius);
-	}
 
 	.basics-grid {
 		display: flex;

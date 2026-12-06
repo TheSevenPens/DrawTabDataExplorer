@@ -158,52 +158,53 @@
 			family={pen.PenFamily ? { type: 'family', id: pen.PenFamily } : undefined}
 		/>
 	{/snippet}
+	{#snippet summary()}
+		<section class="basics">
+			<dl class="basics-grid">
+				<div class="basics-item">
+					<dt>Brand</dt>
+					<dd>
+						<EntityLink entityId={pen.Brand.toLowerCase()}>{brandName(pen.Brand)}</EntityLink>
+					</dd>
+				</div>
+				<div class="basics-item">
+					<dt>Name</dt>
+					<dd>{pen.PenName}</dd>
+				</div>
+				<div class="basics-item">
+					<dt>Model ID</dt>
+					<dd>{pen.PenId}</dd>
+				</div>
+				{#if pen.ReleaseYear}
+					<div class="basics-item">
+						<dt>Year</dt>
+						<dd>{pen.ReleaseYear}</dd>
+					</div>
+				{/if}
+				{#if pen.PenFamily}
+					<div class="basics-item">
+						<dt>Family</dt>
+						<dd>
+							<EntityLink entityId={pen.PenFamily}>{penFamilyName(pen)}</EntityLink>
+						</dd>
+					</div>
+				{/if}
+				{#if recs.rating}
+					<div class="basics-item">
+						<dt>Seven Pens Rating</dt>
+						<dd>{recs.rating.rating}</dd>
+					</div>
+				{/if}
+				{#if recs.current}
+					<div class="basics-item">
+						<dt>Price (U.S.)</dt>
+						<dd>{formatPrice(recs.current.Amount, recs.current.Currency)}</dd>
+					</div>
+				{/if}
+			</dl>
+		</section>
+	{/snippet}
 </DetailPageFrame>
-
-<section class="basics">
-	<dl class="basics-grid">
-		<div class="basics-item">
-			<dt>Brand</dt>
-			<dd>
-				<EntityLink entityId={pen.Brand.toLowerCase()}>{brandName(pen.Brand)}</EntityLink>
-			</dd>
-		</div>
-		<div class="basics-item">
-			<dt>Name</dt>
-			<dd>{pen.PenName}</dd>
-		</div>
-		<div class="basics-item">
-			<dt>Model ID</dt>
-			<dd>{pen.PenId}</dd>
-		</div>
-		{#if pen.ReleaseYear}
-			<div class="basics-item">
-				<dt>Year</dt>
-				<dd>{pen.ReleaseYear}</dd>
-			</div>
-		{/if}
-		{#if pen.PenFamily}
-			<div class="basics-item">
-				<dt>Family</dt>
-				<dd>
-					<EntityLink entityId={pen.PenFamily}>{penFamilyName(pen)}</EntityLink>
-				</dd>
-			</div>
-		{/if}
-		{#if recs.rating}
-			<div class="basics-item">
-				<dt>Seven Pens Rating</dt>
-				<dd>{recs.rating.rating}</dd>
-			</div>
-		{/if}
-		{#if recs.current}
-			<div class="basics-item">
-				<dt>Price (U.S.)</dt>
-				<dd>{formatPrice(recs.current.Amount, recs.current.Currency)}</dd>
-			</div>
-		{/if}
-	</dl>
-</section>
 
 <Tabs
 	tabs={[
@@ -402,14 +403,6 @@
 <style>
 	/* Metro drops the card: the key facts are separated from the tabs by
 	   space and a single hairline, not by a boxed surface. */
-	.basics {
-		margin-bottom: 20px;
-		padding: 0 0 16px;
-		background: transparent;
-		border: none;
-		border-bottom: 1px solid var(--border);
-		border-radius: var(--radius);
-	}
 	.basics-grid {
 		display: flex;
 		flex-wrap: wrap;
