@@ -18,7 +18,6 @@
 	import Tabs from '$lib/components/Tabs.svelte';
 	import Button from '$lib/components/Button.svelte';
 	import EmptyState from '$lib/components/EmptyState.svelte';
-	import SegmentedControl from '$lib/components/SegmentedControl.svelte';
 	import ExportDialog from '$lib/components/ExportDialog.svelte';
 	import ChartExportButton from '$lib/components/ChartExportButton.svelte';
 	import CompareMatrixImage from './CompareMatrixImage.svelte';
@@ -230,14 +229,16 @@
 					<!-- The tab's own controls sit under the tabs, like the other
 					     tabs' controls inside their views. -->
 					<div class="toolbar">
-						<SegmentedControl
-							ariaLabel="Group display"
-							options={[
-								{ value: 'summary', label: 'summary' },
-								{ value: 'members', label: 'members' },
-							]}
-							bind:value={view}
-						/>
+						<!-- Unchecked: one summarised column per family (view 'summary').
+						     Checked: each family spread into its member models ('members'). -->
+						<label class="diffs">
+							<input
+								type="checkbox"
+								checked={view === 'members'}
+								onchange={(e) => (view = e.currentTarget.checked ? 'members' : 'summary')}
+							/>
+							expand families
+						</label>
 						<label class="diffs">
 							<input type="checkbox" bind:checked={diffsOnly} />
 							only differences{hiddenCount > 0 && view === 'summary'
