@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { cardRows } from './rail-cards';
 
-const col = (kind: 'model' | 'family' | 'unit', refs: number, models: number) => ({
+const col = (kind: 'model' | 'family' | 'unit' | 'group', refs: number, models: number) => ({
 	kind,
 	refs: Array(refs).fill(0),
 	models: Array(models).fill(0),
@@ -19,6 +19,10 @@ describe('cardRows', () => {
 			detail: undefined,
 			kindLabel: 'pen',
 		});
+	});
+
+	it('counts a custom group’s pens', () => {
+		expect(cardRows(col('group', 2, 5), undefined, 'pen').kindLabel).toBe('group · 5 pens');
 	});
 
 	it('falls back to the noun when the model is not in the data', () => {

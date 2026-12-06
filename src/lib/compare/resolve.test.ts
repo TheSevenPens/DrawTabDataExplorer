@@ -42,6 +42,24 @@ describe('resolveColumn', () => {
 		expect([f.kind, f.name, f.refs[0].count]).toEqual(['family', 'Pro Pen GEN3 ACP', 2]);
 	});
 
+	it('a named group is one column of all its refs, families live, exclusions applied', () => {
+		const g = resolveColumn(
+			col({
+				name: 'Mine',
+				refs: [
+					{ type: 'family', id: 'acp' },
+					{ type: 'model', id: 'wacom.pen.cp923' },
+				],
+				excluded: ['wacom.pen.acp500'],
+			}),
+			ctx,
+		);
+		expect([g.kind, g.name]).toEqual(['group', 'Mine']);
+		expect(g.models.map((p) => p.id)).toEqual(['wacom.pen.acp700', 'wacom.pen.cp923']);
+		const empty = resolveColumn(col({ name: 'Group 1' }), ctx);
+		expect([empty.kind, empty.name, empty.models]).toEqual(['group', 'Group 1', []]);
+	});
+
 	it('a family column honours its exclusions', () => {
 		const f = resolveColumn(
 			col({ refs: [{ type: 'family', id: 'acp' }], excluded: ['wacom.pen.acp700'] }),

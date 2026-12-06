@@ -5,8 +5,14 @@
  * column is one member reference: a single model, a family (kept live — its
  * members come from the data at render time) or, for pens, an inventory
  * unit. Nothing is resolved here; resolve.ts turns a column into concrete
- * records. (Columns used to be able to hold an ad-hoc group of refs; that is
- * gone for now, and saved groups are split on load — see parseComparison.)
+ * records.
+ *
+ * **Custom groups** (pens): a second, separately stored comparison whose
+ * columns are named groups — each holds any number of model and family refs
+ * and is treated downstream as one column, like a family. Its operations are
+ * createGroup / renameGroup / addRefsToColumn / removeRefFromColumn. In the
+ * normal comparison a column is still exactly one ref, and a stored
+ * multi-ref column is split on load (see parseComparison).
  *
  * All operations are pure: they take a Comparison and return a new one, so
  * the Svelte store reassigns (see CLAUDE.md on reactive state) and the logic
@@ -31,10 +37,15 @@ export interface MemberRef {
 	id: string;
 }
 
+/** The two working comparisons a kind can have: one column per pick, or named groups. */
+export type CompareMode = 'refs' | 'groups';
+
 export interface CompareColumn {
 	id: string;
-	/** Always exactly one ref; an array so stored comparisons keep their shape. */
+	/** Exactly one ref in the normal comparison; any number in a custom group. */
 	refs: MemberRef[];
+	/** A custom group's name. Present exactly on group columns. */
+	name?: string;
 	/** Model EntityIds (lowercase) dropped from this column's family. */
 	excluded: string[];
 }
@@ -115,16 +126,96 @@ export function toggleExcluded(c: Comparison, columnId: string, modelId: string)
 	};
 }
 
+// --- custom groups ---
+
+const GROUP_NAME = /^Group (\d+)$/;
+
+/** "Group N" with the smallest N no other column uses. */
+export function defaultGroupName(c: Comparison, exceptId?: string): string {
+	const used = new Set(
+		c.columns
+			.filter((col) => col.id !== exceptId)
+			.map((col) => Number(GROUP_NAME.exec(col.name ?? '')?.[1]))
+			.filter((n) => n > 0),
+	);
+	let n = 1;
+	while (used.has(n)) n++;
+	return `Group ${n}`;
+}
+
+/** Append an empty, named group column; refused past MAX_COLUMNS. */
+export function createGroup(c: Comparison, name?: string): Comparison {
+	if (isFull(c)) return c;
+	const seq = c.seq + 1;
+	const col: CompareColumn = {
+		id: `c${seq}`,
+		name: name?.trim() || defaultGroupName(c),
+		refs: [],
+		excluded: [],
+	};
+	return { ...c, seq, columns: [...c.columns, col] };
+}
+
+/** Rename a group; a blank name falls back to the default "Group N". */
+export function renameGroup(c: Comparison, columnId: string, name: string): Comparison {
+	const next = name.trim() || defaultGroupName(c, columnId);
+	return {
+		...c,
+		columns: c.columns.map((col) => (col.id === columnId ? { ...col, name: next } : col)),
+	};
+}
+
+/** Add refs to one column, in order, skipping any ref already held by any column. */
+export function addRefsToColumn(
+	c: Comparison,
+	columnId: string,
+	refs: readonly MemberRef[],
+): Comparison {
+	if (!c.columns.some((col) => col.id === columnId)) return c;
+	return refs.reduce((acc, ref) => {
+		if (holderOf(acc, ref)) return acc;
+		return {
+			...acc,
+			columns: acc.columns.map((col) =>
+				col.id === columnId ? { ...col, refs: [...col.refs, normalize(ref)] } : col,
+			),
+		};
+	}, c);
+}
+
+/**
+ * Take one ref out of a column. When the column has no family left, its
+ * excluded-member list goes too, so re-adding a family starts complete.
+ */
+export function removeRefFromColumn(c: Comparison, columnId: string, ref: MemberRef): Comparison {
+	const key = refKey(ref);
+	return {
+		...c,
+		columns: c.columns.map((col) => {
+			if (col.id !== columnId) return col;
+			const refs = col.refs.filter((r) => refKey(r) !== key);
+			const excluded = refs.some((r) => r.type === 'family') ? col.excluded : [];
+			return { ...col, refs, excluded };
+		}),
+	};
+}
+
 /**
  * Read a stored comparison defensively: anything malformed becomes an empty
  * comparison of the requested kind rather than a crash on load.
  *
- * Comparisons saved while columns could be groups may hold several refs in
- * one column (and a group name). Each ref becomes a column of its own, in
- * order, keeping each ref's first occurrence and stopping at MAX_COLUMNS;
- * group names are dropped.
+ * In the normal comparison ('refs'), a column holding several refs (saved
+ * while columns could be groups) becomes one column per ref, in order,
+ * keeping each ref's first occurrence and stopping at MAX_COLUMNS; names are
+ * dropped. In the custom-groups comparison ('groups') a column keeps all its
+ * refs (each ref's first occurrence across the comparison) and its name —
+ * a column saved without one gets the default "Group N".
  */
-export function parseComparison(raw: unknown, kind: CompareKind): Comparison {
+export function parseComparison(
+	raw: unknown,
+	kind: CompareKind,
+	mode: CompareMode = 'refs',
+): Comparison {
 	if (!raw || typeof raw !== 'object') return emptyComparison(kind);
 	const r = raw as Partial<Comparison>;
 	if (r.kind !== kind || !Array.isArray(r.columns)) return emptyComparison(kind);
@@ -146,6 +237,24 @@ export function parseComparison(raw: unknown, kind: CompareKind): Comparison {
 		const excluded = Array.isArray(col.excluded)
 			? col.excluded.filter((e) => typeof e === 'string')
 			: [];
+		if (mode === 'groups') {
+			if (columns.length >= MAX_COLUMNS) continue;
+			const refs = col.refs.map(normalize).filter((ref) => {
+				const key = refKey(ref);
+				if (seen.has(key)) return false;
+				seen.add(key);
+				return true;
+			});
+			const name = typeof col.name === 'string' ? col.name.trim() : '';
+			const partial: Comparison = { kind, columns, seq: 0 };
+			columns.push({
+				id: col.id,
+				name: name || defaultGroupName(partial),
+				refs,
+				excluded: refs.some((ref) => ref.type === 'family') ? excluded : [],
+			});
+			continue;
+		}
 		col.refs.map(normalize).forEach((ref, i) => {
 			const key = refKey(ref);
 			if (seen.has(key) || columns.length >= MAX_COLUMNS) return;

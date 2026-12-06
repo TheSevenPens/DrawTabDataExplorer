@@ -237,7 +237,8 @@ Ask **“Compare the sizes of the PTH660 and PTK670 in the browser.”** The
 (2–8 names, model IDs or EntityIds). It replaces the working tablet comparison
 with exactly the requested models, one per column in request order, and opens
 `/compare/tablets#sizes` directly. The existing Sizes view shows active drawing
-area outlines and diagonal sizes; these are not the tablets' outer dimensions.
+area outlines (their diagonals are on the Size Distribution tab,
+`#size-distribution`); these are not the tablets' outer dimensions.
 
 All names must resolve uniquely to distinct models with usable active-area
 width and height before navigation. `needs_resolution` returns a result per

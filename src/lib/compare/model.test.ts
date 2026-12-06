@@ -3,10 +3,15 @@ import {
 	MAX_COLUMNS,
 	addRef,
 	addRefs,
+	addRefsToColumn,
+	createGroup,
+	defaultGroupName,
 	emptyComparison,
 	moveColumn,
 	parseComparison,
 	removeColumn,
+	removeRefFromColumn,
+	renameGroup,
 	toggleExcluded,
 	type MemberRef,
 } from './model';
@@ -143,5 +148,85 @@ describe('moveColumn', () => {
 		expect(order(moveColumn(three, three.columns[2].id, -5))).toBe('cab');
 		expect(moveColumn(three, 'nope', 0)).toBe(three);
 		expect(moveColumn(three, three.columns[1].id, 1)).toBe(three);
+	});
+});
+
+describe('custom groups', () => {
+	const unit = (id: string): MemberRef => ({ type: 'unit', id });
+
+	it('creates empty groups named Group 1, Group 2 … reusing the smallest free number', () => {
+		let c = createGroup(createGroup(emptyComparison('pens')));
+		expect(c.columns.map((col) => [col.name, col.refs])).toEqual([
+			['Group 1', []],
+			['Group 2', []],
+		]);
+		c = removeColumn(c, c.columns[0].id);
+		expect(createGroup(c).columns.map((col) => col.name)).toEqual(['Group 2', 'Group 1']);
+		expect(createGroup(emptyComparison('pens'), '  Mine ').columns[0].name).toBe('Mine');
+	});
+
+	it('stops at MAX_COLUMNS', () => {
+		let c = emptyComparison('pens');
+		for (let i = 0; i < MAX_COLUMNS + 2; i++) c = createGroup(c);
+		expect(c.columns).toHaveLength(MAX_COLUMNS);
+	});
+
+	it('renames, falling back to the default name when blank', () => {
+		let c = createGroup(createGroup(emptyComparison('pens')));
+		const [a, b] = c.columns.map((col) => col.id);
+		c = renameGroup(c, a, '  Slim pens ');
+		expect(c.columns[0].name).toBe('Slim pens');
+		c = renameGroup(c, b, '   ');
+		expect(c.columns[1].name).toBe(defaultGroupName(c, b));
+		expect(c.columns[1].name).toBe('Group 1');
+	});
+
+	it('adds refs to one group, lowercased, skipping any ref another group holds', () => {
+		let c = createGroup(createGroup(emptyComparison('pens')));
+		const [a, b] = c.columns.map((col) => col.id);
+		c = addRefsToColumn(c, a, [model('WACOM.PEN.KP504E'), family('wacom.penfamily.wacom_acp')]);
+		c = addRefsToColumn(c, b, [model('wacom.pen.kp504e'), model('wacom.pen.kp505')]);
+		expect(c.columns[0].refs).toEqual([
+			model('wacom.pen.kp504e'),
+			family('wacom.penfamily.wacom_acp'),
+		]);
+		expect(c.columns[1].refs).toEqual([model('wacom.pen.kp505')]);
+		expect(addRefsToColumn(c, 'nope', [model('x')])).toBe(c);
+	});
+
+	it('removes a member; the excluded list goes with the last family', () => {
+		let c = createGroup(emptyComparison('pens'));
+		const id = c.columns[0].id;
+		c = addRefsToColumn(c, id, [family('f1'), model('m1')]);
+		c = toggleExcluded(c, id, 'm9');
+		c = removeRefFromColumn(c, id, model('M1'));
+		expect(c.columns[0].refs).toEqual([family('f1')]);
+		expect(c.columns[0].excluded).toEqual(['m9']);
+		c = removeRefFromColumn(c, id, family('f1'));
+		expect(c.columns[0]).toMatchObject({ refs: [], excluded: [] });
+	});
+
+	it('parses a groups comparison keeping names and multi-ref columns', () => {
+		const stored = {
+			kind: 'pens',
+			seq: 4,
+			columns: [
+				{ id: 'c1', name: 'Wacom', refs: [model('A'), family('F')], excluded: ['x'] },
+				{ id: 'c2', refs: [model('a'), unit('U1')], excluded: ['y'] },
+			],
+		};
+		const c = parseComparison(stored, 'pens', 'groups');
+		expect(c.columns).toEqual([
+			{ id: 'c1', name: 'Wacom', refs: [model('a'), family('f')], excluded: ['x'] },
+			// The duplicate 'a' is dropped; a nameless column gets a default name.
+			{ id: 'c2', name: 'Group 1', refs: [unit('u1')], excluded: [] },
+		]);
+		// The same data in the normal comparison splits into one column per ref.
+		const flat = parseComparison(stored, 'pens');
+		expect(flat.columns.map((col) => [col.refs, col.name])).toEqual([
+			[[model('a')], undefined],
+			[[family('f')], undefined],
+			[[unit('u1')], undefined],
+		]);
 	});
 });

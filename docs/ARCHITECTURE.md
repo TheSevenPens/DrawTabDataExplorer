@@ -243,14 +243,19 @@ The pen, pen-family, inventory-unit views and `/compare/pens` all embed one
 shared [`PressureRangeTab.svelte`](../src/lib/components/PressureRangeTab.svelte),
 parameterised by a `metric` prop (`"IAF"` | `"MAX"`). It replaces the
 former separate `PiafTab` / `PmaxTab`. A toggle at the top switches three
-view modes (Summary is the default):
+views (Range is the default) — the same three as the combined
+`CompareRangeChart` on `/compare/pens`:
 
-1. _Summary_ — `<PressureBandsChart>` with Min / Max markers, a bold labelled
-   Median, and a `shadedRange` across min↔max, plus a Min/Median/Max table.
-2. _By unit_ — one marker / table row per pen unit (the median of that
-   unit's datapoints); solid marker = measured, dashed = estimated.
-3. _By sample_ — every resolved datapoint individually (date, tablet,
-   driver), no aggregation.
+1. _Range_ — `<PressureBandsChart>`: the min–max stripe, a tick per pen
+   unit and a heavy median (`rangeRowsChart`), plus the min ← median → max
+   summary and the by-unit table.
+2. _Readings by unit_ — `<PressureRankLanesChart>` with one dot per pen
+   unit (the median of that unit's datapoints), plus the by-unit table.
+3. _Readings by sample_ — the same chart with every resolved datapoint
+   (date, tablet, driver), plus the by-sample table.
+
+The smoothed Distribution by unit / by sample views (and their
+`PressureDistributionChart`) were removed.
 
 Values come from `resolveRangeByUnit(metric, sessions, measurements)`
 ([`data-repo/lib/pressure/range-resolve.ts`](../data-repo/lib/pressure/range-resolve.ts))
@@ -281,10 +286,10 @@ See [CLAUDE.md](../CLAUDE.md) § Compare workspace for the model. Files:
   summary cells), `candidates.ts` / `contexts.ts` (add-rail search and the
   per-kind lookups), `entry.ts` (detail-page menu actions), `pen-groups.ts`
   (pressure data per column), `store.ts` (one comparison per kind in
-  localStorage). Components: `CompareWorkspace` (frame), `ColumnRail` (column cards:
-  remove, reorder), `ComparePicker` (the add dialog around `AddRail`),
-  `CompareMatrix` (summary / members views; one model, family or unit per column),
-  `TabletSizesView`, `PenPressureView`, `CompareMenu`.
+  localStorage, plus a custom-groups comparison and the chosen mode). Components: `CompareWorkspace` (frame, including the custom-groups mode for both kinds), `ColumnRail` (column cards:
+  remove, reorder; in groups mode the mode dropdown, new group, inline rename, members), `ComparePicker` (the add dialog around `AddRail`),
+  `CompareMatrix` (summary / members views, switched by the "expand groups" checkbox; one model, family or unit — or a named custom group — per column),
+  `TabletSizesView`, `TabletSizeDistributionView`, `TabletPensView`, `PenPressureView`, `CompareMenu`.
 - **Routes** — `/compare/tablets`, `/compare/pens`; `/compare`,
   `/tablet-compare` and `/pen-compare` redirect.
 - **Flags** — `src/lib/flagged-store.ts`: the inbox the add picker offers.

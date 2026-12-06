@@ -231,7 +231,7 @@ These are reusable sub-views referenced by the `Tabs` strip on pen / pen-family 
 
 ### `PressureRangeTab`
 
-Shared IAF / MAX tab, parameterised by a `metric` prop (`"IAF" | "MAX"`); replaced the former `PiafTab` / `PmaxTab`. A toggle selects three modes — _Summary_ (min/median/max, default), _By unit_ (one row per pen unit), _By sample_ (every datapoint) — all rendered as a `PressureBandsChart` + table. Values come from `resolveRangeByUnit` (measured-wins-per-unit: a direct `PressureRange` measurement beats the per-session estimate); measured markers are solid, estimated dashed. Used by the pen / pen-family / inventory-unit detail tabs and `/compare/pens` (one instance per comparison column on the IAF and MAX tabs).
+Shared IAF / MAX tab, parameterised by a `metric` prop (`"IAF" | "MAX"`); replaced the former `PiafTab` / `PmaxTab`. A toggle selects three views — _Range_ (default: a `PressureBandsChart` stripe with a tick per unit and the median, plus the min ← median → max summary), _Readings by unit_ and _Readings by sample_ (`PressureRankLanesChart`, one dot per unit or per datapoint) — each with its table. The same three views as `CompareRangeChart`. Values come from `resolveRangeByUnit` (measured-wins-per-unit: a direct `PressureRange` measurement beats the per-session estimate); measured markers are solid, estimated dashed. Used by the pen / pen-family / inventory-unit detail tabs and `/compare/pens` (one instance per comparison column on the IAF and MAX tabs).
 
 ---
 

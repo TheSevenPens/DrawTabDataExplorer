@@ -66,6 +66,7 @@
 		model: '',
 		family: 'family',
 		unit: 'unit',
+		group: 'group',
 	};
 
 	let memberColumnCount = $derived(memberHeaders.reduce((n, h) => n + Math.max(1, h.length), 0));
@@ -106,7 +107,9 @@
 									onclick={(e) => columnMenu(e, col)}>⋯</button
 								>
 							</div>
-							{#if col.refs[0]?.ref.type === 'family'}
+							{#if col.kind === 'group'}
+								<span class="name">{col.name}</span>
+							{:else if col.refs[0]?.ref.type === 'family'}
 								<a
 									class="name"
 									href={resolve('/entity/[entityId]', { entityId: col.refs[0].ref.id })}
@@ -121,7 +124,7 @@
 							{:else}
 								<span class="name">{col.name}</span>
 							{/if}
-							{#if col.kind === 'family'}
+							{#if col.kind === 'family' || col.kind === 'group'}
 								<ul class="chips">
 									{#each col.refs as r (r.ref.type + r.ref.id)}
 										<li class="chip" class:missing={r.missing}>
@@ -183,7 +186,7 @@
 		<tbody>
 			{#if view === 'summary'}
 				{#each summaryGroups as g (g.group)}
-					<tr class="section"><td colspan={columns.length + 1}>{g.group}</td></tr>
+					<tr class="section"><td colspan={columns.length + 1}><span>{g.group}</span></td></tr>
 					{#each g.rows as row (row.key)}
 						<tr class:differs={row.differs}>
 							<th scope="row" class="spec-label">{row.label}</th>
@@ -202,7 +205,7 @@
 				{/each}
 			{:else}
 				{#each memberGroups as g (g.group)}
-					<tr class="section"><td colspan={memberColumnCount + 1}>{g.group}</td></tr>
+					<tr class="section"><td colspan={memberColumnCount + 1}><span>{g.group}</span></td></tr>
 					{#each g.fields as row (row.key)}
 						<tr class:differs={row.differs}>
 							<th scope="row" class="spec-label">{row.label}</th>
@@ -232,8 +235,21 @@
 {/if}
 
 <style>
+	/* Scrolls both ways inside a viewport-high box. With only overflow-x the
+	   horizontal scrollbar sat under the last row — a screen or more below
+	   the columns running off the right edge, so it looked like there was
+	   none. Capped to the viewport, the scrollbar is on screen whenever the
+	   matrix fills it; the header rows and the label column stay put. */
 	.matrix-wrap {
-		overflow-x: auto;
+		overflow: auto;
+		max-height: calc(100vh - 24px);
+	}
+
+	.matrix thead {
+		position: sticky;
+		top: 0;
+		z-index: 2;
+		background: var(--bg);
 	}
 
 	/* Natural width, not 100%: with a stretched table the spare width went to
@@ -461,6 +477,13 @@
 		text-transform: uppercase;
 		color: var(--text-dim);
 		font-weight: 600;
+	}
+
+	/* The section name rides along with the label column when the matrix
+	   scrolls sideways, instead of scrolling off with the cell's left edge. */
+	.section td span {
+		position: sticky;
+		left: 10px;
 	}
 
 	/* Rows whose columns differ keep the accent-tinted ground the old compare

@@ -643,8 +643,12 @@ MAX-zoomed charts.
 The pen, pen-family, inventory-unit detail views and the `/compare/pens`
 IAF / MAX tabs share
 one `PressureRangeTab.svelte` (prop `metric: "IAF" | "MAX"`) — it
-replaced the old `PiafTab` / `PmaxTab`. Three modes (Summary default / By
-unit / By sample) all derive from
+replaced the old `PiafTab` / `PmaxTab`. Three views — Range (default),
+Readings by unit, Readings by sample; the combined `CompareRangeChart`
+has the same three behind a **Numbers** view (its default): one row per
+column with IAF and MAX as min ← median → max (`columnRangeStats`), on both
+tabs (the smoothed Distribution views were removed) — all
+derive from
 `resolveRangeByUnit(metric, sessions, measurements)` in
 `data-repo/lib/pressure/range-resolve.ts` (was `iaf-resolve.ts`), which
 applies **measured-wins-per-unit**: a pen unit with any direct
@@ -665,10 +669,27 @@ working comparison per kind**, kept in the browser
 up to `MAX_COLUMNS` (8) columns; each column is **one** model, family
 (expanded **live** from the data, minus excluded members) or, for pens,
 inventory unit (the unit's model for specs, only its own sessions for
-pressure). Grouping several refs into one column was removed for now (it
-will come back in a different form); saved group columns are split into
-one column per ref on load (`parseComparison`). Everything that changes a comparison is a pure function in
+pressure). Saved multi-ref columns are split into one column per ref on
+load (`parseComparison`). Everything that changes a comparison is a pure function in
 [`compare/model.ts`](src/lib/compare/model.ts); the UI only calls them.
+
+- **Custom groups** (both kinds). A "Compare" dropdown above the rail's add
+  button switches between **Pens / Tablets and families** (the comparison above) and
+  **Custom groups** — a second working comparison, stored under its own
+  key per kind (`groupComparisons`, `store.ts`; the mode is remembered too), so
+  switching loses nothing. There a column is a **named group**
+  (`CompareColumn.name`) of any number of model and family refs (no
+  units): **new group** adds an empty "Group N", the name is edited on its
+  rail card, and each card lists its members with ✕ plus a "+ add" that
+  opens the picker for that group (`createGroup` / `renameGroup` /
+  `addRefsToColumn` / `removeRefFromColumn`). A ref is in one group at
+  most; `parseComparison(raw, kind, 'groups')` keeps groups whole.
+  Downstream a group is one column (`ColumnKind` `'group'`, named by
+  the group): summary, "expand groups", sizes, IAF / MAX, pressure and
+  exports all treat it like a family. The column's `excluded` list
+  applies to every family inside it. All of this lives in the shared
+  `CompareWorkspace` / `ColumnRail` / `model.ts`; the pages supply only
+  their lookups, fields and kind-specific tabs (tablet Sizes, Size Distribution and Pens — each column's included pens with IAF / MAX, `tablet-pens.ts`; pen IAF / MAX).
 
 - **Resolve, then summarise.** `resolveColumns` turns refs into records;
   `buildSummaryGroups` summarises each column (shared value, smallest –

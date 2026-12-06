@@ -103,6 +103,7 @@
 				{colors}
 				{sessions}
 				measurements={tab === 'iaf' ? iaf : max}
+				allMeasurements={[...iaf, ...max]}
 				defectsByInventoryId={defects}
 				tabletNameById={data.tabletNameById}
 				{penIdById}

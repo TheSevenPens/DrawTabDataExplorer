@@ -237,6 +237,34 @@ test.describe('Compare workflow', () => {
 		await expect(page).toHaveURL(/\/pens\?show=flagged$/);
 	});
 
+	for (const kind of ['pens', 'tablets'] as const) {
+		test(`custom groups: a named group of ${kind} and families is one column`, async ({ page }) => {
+			const errors = await watchConsoleErrors(page);
+			await page.goto(`/compare/${kind}`, { waitUntil: 'networkidle' });
+			await page.getByRole('combobox', { name: 'Compare' }).selectOption('groups');
+			await page.getByRole('button', { name: 'new group' }).click();
+			await page.getByTitle('Rename this group').click();
+			await page.getByRole('textbox', { name: 'Group name' }).fill('My picks');
+			await page.keyboard.press('Enter');
+			await page.getByRole('button', { name: '+ add' }).click();
+			const dialog = page.getByRole('dialog');
+			const boxes = dialog.getByRole('checkbox', { name: /^Select / });
+			await boxes.nth(0).check();
+			await boxes.nth(1).check();
+			await dialog.getByRole('button', { name: 'Add 2' }).click();
+			// One column, named by the group, holding both picks.
+			await expect(page.locator('.col-head')).toHaveCount(1);
+			await expect(page.locator('.col-head .name')).toHaveText('My picks');
+			await expect(page.locator('.column-rail .members li')).toHaveCount(2);
+			// The normal comparison is kept apart: still empty.
+			await page.getByRole('combobox', { name: 'Compare' }).selectOption('refs');
+			await expect(page.getByRole('button', { name: 'add', exact: true })).toBeVisible();
+			await expect(page.locator('.col-head')).toHaveCount(0);
+			await expect(page.locator('.column-rail .members')).toHaveCount(0);
+			expect(errors).toEqual([]);
+		});
+	}
+
 	test('Measurements lists IAF and MAX readings; the old URL lands there', async ({ page }) => {
 		const errors = await watchConsoleErrors(page);
 		await page.goto('/pressure-response', { waitUntil: 'networkidle' });
@@ -638,6 +666,97 @@ test.describe('Separator-insensitive ID search', () => {
 		await openPicker(page);
 		await page.locator('.rail input[type="search"]').fill('kp503e');
 		await expect(page.locator('.rail')).toContainText('KP-503E');
+	});
+
+	test('tablet compare: the diagonal histogram is the Size Distribution tab, right of Sizes', async ({
+		page,
+	}) => {
+		await page.goto('/compare/tablets');
+		await page.evaluate(() =>
+			localStorage.setItem(
+				'drawtabdata-compare-tablets',
+				JSON.stringify({
+					kind: 'tablets',
+					seq: 2,
+					columns: [
+						{ id: 'c1', refs: [{ type: 'model', id: 'wacom.tablet.ptk1240' }], excluded: [] },
+						{ id: 'c2', refs: [{ type: 'model', id: 'wacom.tablet.ctl4100' }], excluded: [] },
+					],
+				}),
+			),
+		);
+		await page.reload({ waitUntil: 'networkidle' });
+		const tabs = page.getByRole('tab');
+		const names = await tabs.allTextContents();
+		const i = names.findIndex((n) => /^sizes$/i.test(n.trim()));
+		expect(names[i + 1]?.trim()).toMatch(/^size distribution$/i);
+		await tabs.nth(i).click();
+		await expect(page.getByRole('heading', { name: 'digitizer dimensions' })).toBeVisible();
+		await expect(page.getByRole('heading', { name: 'diagonal size' })).toHaveCount(0);
+		await tabs.nth(i + 1).click();
+		await expect(page).toHaveURL(/#size-distribution$/);
+		await expect(page.getByRole('heading', { name: 'diagonal size' })).toBeVisible();
+		await expect(page.getByRole('heading', { name: 'digitizer dimensions' })).toHaveCount(0);
+	});
+
+	test('tablet compare Pens tab: each column’s included pens with IAF and MAX', async ({
+		page,
+	}) => {
+		await page.goto('/compare/tablets');
+		await page.evaluate(() =>
+			localStorage.setItem(
+				'drawtabdata-compare-tablets',
+				JSON.stringify({
+					kind: 'tablets',
+					seq: 1,
+					columns: [
+						{ id: 'c1', refs: [{ type: 'model', id: 'wacom.tablet.ptk1240' }], excluded: [] },
+					],
+				}),
+			),
+		);
+		await page.reload({ waitUntil: 'networkidle' });
+		await page.getByRole('tab', { name: 'Pens' }).click();
+		await expect(page).toHaveURL(/#pens$/);
+		const table = page.locator('table.pens');
+		await expect(table.locator('thead th')).toHaveText(['Pen', 'IAF', 'MAX']);
+		const pen = table.locator('tbody tr').nth(1);
+		await expect(pen.getByRole('link')).toHaveAttribute('href', /\/entity\/wacom\.pen\./);
+		await expect(pen.locator('td').nth(1)).toContainText(/← .+ → .+ gf/);
+	});
+
+	test('pen compare IAF / MAX open on Numbers: one row per column, IAF and MAX', async ({
+		page,
+	}) => {
+		await page.goto('/compare/pens');
+		await page.evaluate(() =>
+			localStorage.setItem(
+				'drawtabdata-compare-pens',
+				JSON.stringify({
+					kind: 'pens',
+					seq: 2,
+					columns: [
+						{ id: 'c1', refs: [{ type: 'model', id: 'wacom.pen.kp503e' }], excluded: [] },
+						{ id: 'c2', refs: [{ type: 'model', id: 'wacom.pen.kp504e' }], excluded: [] },
+					],
+				}),
+			),
+		);
+		await page.reload({ waitUntil: 'networkidle' });
+		await page.getByRole('tab', { name: 'IAF' }).click();
+		const style = page.getByRole('group', { name: 'Chart style' });
+		await expect(style.getByRole('button').first()).toHaveText('Numbers');
+		await expect(style.getByRole('button', { name: 'Numbers' })).toHaveAttribute(
+			'aria-pressed',
+			'true',
+		);
+		const table = page.locator('table.numbers');
+		await expect(table.locator('thead th')).toHaveText(['Column', 'IAF', 'MAX']);
+		await expect(table.locator('tbody tr')).toHaveCount(2);
+		// Each row: the column's name, then IAF and MAX as min ← median → max.
+		const cells = table.locator('tbody tr').first().locator('td');
+		await expect(cells.nth(0)).toContainText(/← .+ → .+ gf/);
+		await expect(cells.nth(1)).toContainText(/← .+ → .+ gf/);
 	});
 });
 

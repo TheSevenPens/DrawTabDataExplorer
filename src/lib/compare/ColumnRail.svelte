@@ -11,6 +11,17 @@
 		entityId?: string;
 		/** …or a pen unit's page id. */
 		unitId?: string;
+		/** A custom group's members (models and families): the card lists them,
+		 * each removable, and its name can be edited. */
+		members?: RailMember[];
+	}
+
+	export interface RailMember {
+		key: string;
+		label: string;
+		/** "family", "pen" … */
+		kindLabel: string;
+		missing: boolean;
 	}
 </script>
 
@@ -21,6 +32,7 @@
 	// ↑ / ↓. Order here is the order of the matrix, colours and charts.
 	import { resolve } from '$app/paths';
 	import Button from '$lib/components/Button.svelte';
+	import type { CompareMode } from './model';
 
 	// The name links to the card's detail page. Only the handle is
 	// draggable, so clicking the name never starts a reorder.
@@ -39,6 +51,12 @@
 		onmove,
 		countLabel,
 		onclear,
+		mode = 'refs',
+		kindNoun = 'pens',
+		onmode,
+		onrename,
+		onaddto,
+		onremovemember,
 	}: {
 		cards: RailCard[];
 		full: boolean;
@@ -50,7 +68,39 @@
 		countLabel: string;
 		/** Empties the comparison. */
 		onclear: () => void;
+		/** Which comparison is shown; the mode dropdown appears only with `onmode`. */
+		mode?: CompareMode;
+		/** "tablets" / "pens", for the mode dropdown's first option. */
+		kindNoun?: string;
+		onmode?: (mode: CompareMode) => void;
+		/** Groups mode: rename a group, add to one, take a member out. */
+		onrename?: (id: string, name: string) => void;
+		onaddto?: (id: string) => void;
+		onremovemember?: (id: string, memberKey: string) => void;
 	} = $props();
+
+	// The group whose name is being edited (click the name; Enter or blur
+	// saves, Escape cancels).
+	let editingId: string | null = $state(null);
+	let draft = $state('');
+
+	function startRename(card: RailCard) {
+		editingId = card.id;
+		draft = card.name;
+		requestAnimationFrame(() => {
+			const input = document.querySelector<HTMLInputElement>(
+				`[data-rename="${CSS.escape(card.id)}"]`,
+			);
+			input?.focus();
+			input?.select();
+		});
+	}
+
+	function commitRename() {
+		if (editingId === null) return;
+		onrename?.(editingId, draft);
+		editingId = null;
+	}
 
 	// Card drags use their own type, so the matrix (which takes compare
 	// drags) and other drop targets ignore them.
@@ -91,12 +141,33 @@
 </script>
 
 <aside class="column-rail" aria-label="Comparison columns">
-	<Button
-		variant="primary"
-		onclick={onadd}
-		disabled={full}
-		disabledReason="All 8 columns are used — remove one first">add</Button
-	>
+	{#if onmode}
+		<label class="mode">
+			<span>Compare</span>
+			<select
+				value={mode}
+				onchange={(e) => onmode(e.currentTarget.value === 'groups' ? 'groups' : 'refs')}
+			>
+				<option value="refs">{kindNoun[0].toUpperCase() + kindNoun.slice(1)} and families</option>
+				<option value="groups">Custom groups</option>
+			</select>
+		</label>
+	{/if}
+	{#if mode === 'groups'}
+		<Button
+			variant="primary"
+			onclick={onadd}
+			disabled={full}
+			disabledReason="All 8 columns are used — remove one first">new group</Button
+		>
+	{:else}
+		<Button
+			variant="primary"
+			onclick={onadd}
+			disabled={full}
+			disabledReason="All 8 columns are used — remove one first">add</Button
+		>
+	{/if}
 
 	{#if cards.length > 0}
 		<ol class="cards">
@@ -104,6 +175,7 @@
 				{@const href = cardHref(card)}
 				<li
 					class="card"
+					class:group={!!card.members}
 					class:dragging={dragId === card.id}
 					class:over={overIndex === i && dragId !== card.id}
 					style="--swatch: {card.color}"
@@ -126,11 +198,52 @@
 						onkeydown={(e) => handleKey(e, card.id, i)}>⠿</button
 					>
 					<div class="body">
-						<div class="name">
-							{#if href}<a {href} title="Open {card.name}">{card.name}</a>{:else}{card.name}{/if}
-						</div>
+						{#if card.members && editingId === card.id}
+							<input
+								class="rename"
+								data-rename={card.id}
+								aria-label="Group name"
+								bind:value={draft}
+								onblur={commitRename}
+								onkeydown={(e) => {
+									if (e.key === 'Enter') commitRename();
+									else if (e.key === 'Escape') editingId = null;
+								}}
+							/>
+						{:else if card.members}
+							<button
+								type="button"
+								class="name name-edit"
+								title="Rename this group"
+								onclick={() => startRename(card)}>{card.name}</button
+							>
+						{:else}
+							<div class="name">
+								{#if href}<a {href} title="Open {card.name}">{card.name}</a>{:else}{card.name}{/if}
+							</div>
+						{/if}
 						{#if card.detail}<div class="detail">{card.detail}</div>{/if}
 						<div class="kind">{card.kindLabel}</div>
+						{#if card.members}
+							<ul class="members">
+								{#each card.members as m (m.key)}
+									<li class:missing={m.missing}>
+										<span class="member-kind">{m.kindLabel}</span>
+										<span class="member-label" title={m.label}>{m.label}</span>
+										<button
+											type="button"
+											class="remove"
+											aria-label="Remove {m.label} from {card.name}"
+											title="Remove from group"
+											onclick={() => onremovemember?.(card.id, m.key)}>✕</button
+										>
+									</li>
+								{/each}
+							</ul>
+							<button type="button" class="add-member" onclick={() => onaddto?.(card.id)}
+								>+ add</button
+							>
+						{/if}
 					</div>
 					<button
 						type="button"
@@ -159,6 +272,106 @@
 		gap: 12px;
 	}
 
+	.mode {
+		display: flex;
+		flex-direction: column;
+		gap: 2px;
+		font-size: var(--type-caption);
+		color: var(--text-muted);
+	}
+
+	.mode select {
+		font: inherit;
+		font-size: var(--type-body);
+		color: var(--text);
+		background: var(--bg-card);
+		border: 1px solid var(--border);
+		border-radius: var(--radius);
+		padding: 4px 6px;
+	}
+
+	.name-edit {
+		display: block;
+		width: 100%;
+		padding: 0;
+		border: none;
+		background: transparent;
+		font: inherit;
+		text-align: left;
+		cursor: text;
+	}
+
+	.name-edit:hover,
+	.name-edit:focus-visible {
+		color: var(--accent);
+		outline: none;
+	}
+
+	.rename {
+		width: 100%;
+		font: inherit;
+		font-size: var(--type-body);
+		color: var(--text);
+		background: var(--bg);
+		border: 1px solid var(--accent);
+		border-radius: var(--radius);
+		padding: 1px 4px;
+	}
+
+	.members {
+		list-style: none;
+		margin: 6px 0 0;
+		padding: 0;
+		display: flex;
+		flex-direction: column;
+		gap: 2px;
+	}
+
+	.members li {
+		display: flex;
+		align-items: baseline;
+		gap: 6px;
+		font-size: var(--type-caption);
+		color: var(--text);
+	}
+
+	.members li.missing {
+		color: var(--text-dim);
+	}
+
+	.member-kind {
+		flex-shrink: 0;
+		font-size: var(--type-micro);
+		letter-spacing: var(--track-wide);
+		text-transform: uppercase;
+		color: var(--text-dim);
+	}
+
+	.member-label {
+		flex-grow: 1;
+		min-width: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+
+	.add-member {
+		margin-top: 4px;
+		padding: 0;
+		border: none;
+		background: transparent;
+		font: inherit;
+		font-size: var(--type-caption);
+		color: var(--text-muted);
+		cursor: pointer;
+	}
+
+	.add-member:hover,
+	.add-member:focus-visible {
+		color: var(--accent);
+		outline: none;
+	}
+
 	.cards {
 		list-style: none;
 		margin: 0;
@@ -178,6 +391,11 @@
 		border: 1px solid var(--border);
 		border-left: 4px solid var(--swatch);
 		border-radius: var(--radius);
+	}
+
+	/* A group card is tall (its members): the handle and ✕ sit at the top. */
+	.card.group {
+		align-items: flex-start;
 	}
 
 	.card.dragging {

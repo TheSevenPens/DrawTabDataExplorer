@@ -18,7 +18,6 @@
 	import Tabs from '$lib/components/Tabs.svelte';
 	import Button from '$lib/components/Button.svelte';
 	import EmptyState from '$lib/components/EmptyState.svelte';
-	import SegmentedControl from '$lib/components/SegmentedControl.svelte';
 	import ExportDialog from '$lib/components/ExportDialog.svelte';
 	import ChartExportButton from '$lib/components/ChartExportButton.svelte';
 	import CompareMatrixImage from './CompareMatrixImage.svelte';
@@ -36,12 +35,16 @@
 	import {
 		MAX_COLUMNS,
 		addRefs,
+		addRefsToColumn,
+		createGroup,
 		emptyComparison,
 		holderOf,
 		isFull,
 		moveColumn,
 		refKey,
 		removeColumn,
+		removeRefFromColumn,
+		renameGroup,
 		toggleExcluded,
 		type CompareKind,
 		type Comparison,
@@ -54,7 +57,7 @@
 		type ResolvedRef,
 		type ResolveContext,
 	} from './resolve';
-	import { comparisons, updateComparison } from './store';
+	import { compareModes, comparisons, groupComparisons, updateComparison } from './store';
 	import {
 		buildSummaryGroups,
 		countIdenticalRows,
@@ -87,7 +90,12 @@
 		views?: Snippet<[string, ResolvedColumn<T>[], string[]]>;
 	} = $props();
 
-	const store = $derived(comparisons[kind]);
+	const modeStore = $derived(compareModes[kind]);
+	// "Custom groups": named columns of several models and families, kept in
+	// their own stored comparison (store.ts). Both kinds offer it.
+	let mode = $derived($modeStore);
+	let groupsMode = $derived(mode === 'groups');
+	const store = $derived(groupsMode ? groupComparisons[kind] : comparisons[kind]);
 	const subNavTabs = $derived(
 		kind === 'tablets'
 			? tabletSubNavTabs({ flaggedCount: $flaggedCount })
@@ -103,6 +111,8 @@
 	let diffsOnly = $state(false);
 	let activeTab = $state('specs');
 	let pickerOpen = $state(false);
+	/** Groups mode: the group the picker adds to. */
+	let pickerTarget: string | null = $state(null);
 
 	let allSummary = $derived(buildSummaryGroups(resolved, fields, groupOrder, display));
 	let summaryGroups = $derived(diffsOnly ? onlyDifferingRows(allSummary) : allSummary);
@@ -119,7 +129,15 @@
 	);
 	const presence = (c: Candidate) => presenceOf(c, resolved, ctx.modelId);
 
-	const update = (op: (c: Comparison) => Comparison) => updateComparison(kind, op);
+	const update = (op: (c: Comparison) => Comparison) => updateComparison(kind, op, mode);
+
+	// Groups hold models and families; units stay single-column picks.
+	let pickerCandidates = $derived(
+		groupsMode ? candidates.filter((c) => c.ref.type !== 'unit') : candidates,
+	);
+	let pickerGroupName = $derived(
+		pickerTarget ? (resolved.find((r) => r.id === pickerTarget)?.name ?? 'the group') : '',
+	);
 
 	// --- export: the visible matrix, as the export dialog's formats or Markdown ---
 
@@ -171,7 +189,16 @@
 				kind === 'tablets' ? 'tablet' : 'pen',
 			),
 			color: colors[i],
-			...cardLink(c.refs.length === 1 ? c.refs[0] : undefined),
+			...(c.kind === 'group'
+				? {
+						members: c.refs.map((r) => ({
+							key: refKey(r.ref),
+							label: r.label,
+							kindLabel: r.ref.type === 'family' ? 'family' : kind === 'tablets' ? 'tablet' : 'pen',
+							missing: r.missing,
+						})),
+					}
+				: cardLink(c.refs.length === 1 ? c.refs[0] : undefined)),
 		})),
 	);
 
@@ -209,15 +236,38 @@
 		<ColumnRail
 			{cards}
 			{full}
-			onadd={() => (pickerOpen = true)}
+			{mode}
+			{kindNoun}
+			onmode={(m) => modeStore.set(m)}
+			onadd={() => {
+				if (groupsMode) update((c) => createGroup(c));
+				else pickerOpen = true;
+			}}
+			onrename={(id, name) => update((c) => renameGroup(c, id, name))}
+			onaddto={(id) => {
+				pickerTarget = id;
+				pickerOpen = true;
+			}}
+			onremovemember={(id, key) =>
+				update((c) => {
+					const ref = c.columns.find((col) => col.id === id)?.refs.find((r) => refKey(r) === key);
+					return ref ? removeRefFromColumn(c, id, ref) : c;
+				})}
 			onremove={(id) => update((c) => removeColumn(c, id))}
 			onmove={(id, to) => update((c) => moveColumn(c, id, to))}
-			countLabel="{comparison.columns
-				.length} of {MAX_COLUMNS} columns · {flatMembers.length} {kindNoun}"
+			countLabel="{comparison.columns.length} of {MAX_COLUMNS} {groupsMode
+				? 'groups'
+				: 'columns'} · {flatMembers.length} {kindNoun}"
 			onclear={() => update(() => emptyComparison(kind))}
 		/>
 		<div class="main">
-			{#if resolved.length === 0}
+			{#if resolved.length === 0 && groupsMode}
+				<EmptyState>
+					No groups yet. Use <strong>new group</strong> on the left, name it, then
+					<strong>+ add</strong>
+					{kindNoun} or whole families to it — each group becomes one column.
+				</EmptyState>
+			{:else if resolved.length === 0}
 				<EmptyState>
 					Nothing to compare yet. Use <strong>add</strong> on the left to pick {kindNoun} or whole families
 					— each becomes a column — or use <strong>Compare</strong> on any {kind === 'tablets'
@@ -230,14 +280,16 @@
 					<!-- The tab's own controls sit under the tabs, like the other
 					     tabs' controls inside their views. -->
 					<div class="toolbar">
-						<SegmentedControl
-							ariaLabel="Group display"
-							options={[
-								{ value: 'summary', label: 'summary' },
-								{ value: 'members', label: 'members' },
-							]}
-							bind:value={view}
-						/>
+						<!-- Unchecked: one summarised column per family (view 'summary').
+						     Checked: each family spread into its member models ('members'). -->
+						<label class="diffs">
+							<input
+								type="checkbox"
+								checked={view === 'members'}
+								onchange={(e) => (view = e.currentTarget.checked ? 'members' : 'summary')}
+							/>
+							expand groups
+						</label>
 						<label class="diffs">
 							<input type="checkbox" bind:checked={diffsOnly} />
 							only differences{hiddenCount > 0 && view === 'summary'
@@ -291,14 +343,21 @@
 
 	{#if pickerOpen}
 		<ComparePicker
-			title="Add to the {kind === 'tablets' ? 'tablet' : 'pen'} comparison"
-			onclose={() => (pickerOpen = false)}
-			{candidates}
+			title={groupsMode
+				? `Add to ${pickerGroupName}`
+				: `Add to the ${kind === 'tablets' ? 'tablet' : 'pen'} comparison`}
+			onclose={() => {
+				pickerOpen = false;
+				pickerTarget = null;
+			}}
+			candidates={pickerCandidates}
 			{flagged}
-			slotsLeft={MAX_COLUMNS - comparison.columns.length}
+			slotsLeft={groupsMode ? pickerCandidates.length : MAX_COLUMNS - comparison.columns.length}
 			searchLabel={kind === 'tablets'
 				? 'Search tablets and families'
-				: 'Search pens, families and units'}
+				: groupsMode
+					? 'Search pens and families'
+					: 'Search pens, families and units'}
 			{presence}
 			heldIn={(c) => {
 				const col = holderOf(comparison, c.ref);
@@ -306,7 +365,10 @@
 					? { id: col.id, name: resolved.find((r) => r.id === col.id)?.name ?? '' }
 					: undefined;
 			}}
-			onconfirm={(refs) => update((c) => addRefs(c, refs))}
+			onconfirm={(refs) =>
+				update((c) =>
+					groupsMode && pickerTarget ? addRefsToColumn(c, pickerTarget, refs) : addRefs(c, refs),
+				)}
 			onclearflags={() => {
 				if (kind === 'tablets') {
 					clearFlags();

@@ -14,11 +14,12 @@
 	import PressureRankLanesChart, {
 		type RankLane,
 	} from '$lib/components/PressureRankLanesChart.svelte';
-	import PressureDistributionChart from '$lib/components/PressureDistributionChart.svelte';
 	import SegmentedControl from '$lib/components/SegmentedControl.svelte';
+	import RangeStatsInline from '$lib/components/RangeStatsInline.svelte';
 	import { PIAF_BANDS, PMAX_BANDS } from '$lib/bands.js';
 	import {
 		columnMeasurements,
+		columnRangeStats,
 		median,
 		columnRangeValues,
 		columnRangeSamples,
@@ -36,6 +37,7 @@
 		colors,
 		sessions,
 		measurements,
+		allMeasurements = measurements,
 		defectsByInventoryId,
 		tabletNameById = new Map<string, string>(),
 		penIdById = new Map<string, string>(),
@@ -47,6 +49,8 @@
 		sessions: PressureResponse[];
 		/** This metric's direct measurements. */
 		measurements: PressureRange[];
+		/** IAF and MAX measurements, for the Numbers table (which shows both). */
+		allMeasurements?: PressureRange[];
 		defectsByInventoryId: ReadonlyMap<string, DefectInfo>;
 		/** TabletEntityId → name, for the Readings tooltips. */
 		tabletNameById?: ReadonlyMap<string, string>;
@@ -56,8 +60,17 @@
 		penLabelById?: ReadonlyMap<string, string>;
 	} = $props();
 
-	type Style = 'ranges' | 'dist' | 'distSample' | 'lanes' | 'unitLanes';
-	let style = $state<Style>('ranges');
+	type Style = 'numbers' | 'ranges' | 'lanes' | 'unitLanes';
+	let style = $state<Style>('numbers');
+
+	// Numbers: IAF and MAX min ← median → max per column, on both tabs.
+	let numberRows = $derived(
+		style !== 'numbers'
+			? []
+			: columns.map((col) =>
+					columnRangeStats(col, sessions, allMeasurements, defectsByInventoryId),
+				),
+	);
 
 	// Same axes as PressureRangeTab: IAF runs to 15 gf (values clamp), MAX to 1000.
 	let axisMax = $derived(metric === 'IAF' ? 15 : 1000);
@@ -90,7 +103,7 @@
 			),
 		),
 	);
-	// Ranges and Distribution rows/keys name the column and its models.
+	// Ranges rows name the column and its models.
 	let labelled: RangeRow[] = $derived(
 		rows.map((r, i) => (modelIds[i] ? { ...r, label: `${r.label} — ${modelIds[i]}` } : r)),
 	);
@@ -145,22 +158,6 @@
 						})),
 					})),
 	);
-	// Distribution by sample: every sample of each column, not unit medians.
-	let sampleSeries = $derived(
-		style !== 'distSample'
-			? []
-			: columns.map((col, i) => ({
-					label: modelIds[i] ? `${col.name} — ${modelIds[i]}` : col.name,
-					color: colors[i],
-					values: columnRangeSamples(
-						metric,
-						columnSessions(col, sessions),
-						columnMeasurements(col, measurements),
-						defectsByInventoryId,
-					).map((s) => s.value),
-				})),
-	);
-	let sampleTotal = $derived(sampleSeries.reduce((n, s) => n + s.values.length, 0));
 	let dotCount = $derived(lanes.reduce((n, l) => n + l.points.length, 0));
 </script>
 
@@ -170,36 +167,35 @@
 			ariaLabel="Chart style"
 			bind:value={style}
 			options={[
+				{ value: 'numbers', label: 'Numbers' },
 				{ value: 'ranges', label: 'Ranges' },
-				{ value: 'dist', label: 'Distribution by unit' },
-				{ value: 'distSample', label: 'Distribution by sample' },
 				{ value: 'unitLanes', label: 'Readings by unit' },
 				{ value: 'lanes', label: 'Readings by sample' },
 			]}
 		/>
 	</div>
-	{#if style === 'dist'}
-		<PressureDistributionChart
-			bands={metric === 'IAF' ? PIAF_BANDS : PMAX_BANDS}
-			series={labelled.map((r) => ({ label: r.label, color: r.color, values: r.values }))}
-			axisMax={metric === 'IAF' ? 15 : 1000}
-			{axisStep}
-			axisTitle="{metric} per pen unit (gf)"
-			heading="{metric} comparison"
-			subtitle="smoothed distribution of per-unit values · median called out · {unitCount} units"
-			title="compare-{metric.toLowerCase()}-distribution-by-unit"
-		/>
-	{:else if style === 'distSample'}
-		<PressureDistributionChart
-			bands={metric === 'IAF' ? PIAF_BANDS : PMAX_BANDS}
-			series={sampleSeries}
-			axisMax={metric === 'IAF' ? 15 : 1000}
-			{axisStep}
-			axisTitle="{metric} per sample (gf)"
-			heading="{metric} comparison"
-			subtitle="smoothed distribution of every sample · median called out · {sampleTotal} samples"
-			title="compare-{metric.toLowerCase()}-distribution-by-sample"
-		/>
+	{#if style === 'numbers'}
+		<table class="numbers">
+			<thead>
+				<tr>
+					<th scope="col">Column</th>
+					<th scope="col">IAF</th>
+					<th scope="col">MAX</th>
+				</tr>
+			</thead>
+			<tbody>
+				{#each columns as col, i (col.id)}
+					<tr>
+						<th scope="row"
+							><span class="swatch" style:background={colors[i]} aria-hidden="true"
+							></span>{col.name}</th
+						>
+						<td><RangeStatsInline stats={numberRows[i]?.iaf ?? null} counts /></td>
+						<td><RangeStatsInline stats={numberRows[i]?.max ?? null} counts /></td>
+					</tr>
+				{/each}
+			</tbody>
+		</table>
 	{:else if style === 'lanes' || style === 'unitLanes'}
 		<PressureRankLanesChart
 			bands={metric === 'IAF' ? PIAF_BANDS : PMAX_BANDS}
@@ -239,5 +235,23 @@
 	}
 	.style-toggle {
 		margin-bottom: 8px;
+	}
+	.numbers {
+		border-collapse: collapse;
+		font-variant-numeric: tabular-nums;
+	}
+	.numbers th[scope='row'] {
+		font-weight: 600;
+		color: var(--text);
+		text-transform: none;
+		letter-spacing: normal;
+		white-space: nowrap;
+	}
+	.numbers .swatch {
+		display: inline-block;
+		width: 10px;
+		height: 10px;
+		margin-right: 8px;
+		vertical-align: baseline;
 	}
 </style>
