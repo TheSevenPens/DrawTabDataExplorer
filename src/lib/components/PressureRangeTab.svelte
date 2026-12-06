@@ -8,6 +8,7 @@
 	import type { PressureResponse, PressureRange } from '$data/lib/drawtab-loader.js';
 	import type { DefectInfo } from '$data/lib/pressure/defects.js';
 	import { fmtP } from '$data/lib/pressure/interpolate.js';
+	import { cleanRangeUnits, outlierDefectKind, rangeStats } from '$lib/pressure/range-summary.js';
 	import {
 		resolveRangeByUnit,
 		type RangeMetric,
@@ -62,29 +63,20 @@
 	// IAF, pressure-outlier-max for MAX) are known-bad for the metric: kept out
 	// of the chart and stats so they can't skew them, but still listed (marked)
 	// in the by-unit / by-sample tables and noted in the summary.
-	let OUTLIER_KIND = $derived(metric === 'IAF' ? 'pressure-outlier-iaf' : 'pressure-outlier-max');
+	let OUTLIER_KIND = $derived(outlierDefectKind(metric));
 	function hasOutlierDefect(inventoryId: string): boolean {
 		const info = defectsByInventoryId.get(inventoryId);
 		return !!info && info.defects.some((d) => d.Kind === OUTLIER_KIND);
 	}
-
-	let nonDefectiveSessions = $derived(
-		pressureSessions.filter((s) => !defectsByInventoryId.has(s.InventoryId)),
-	);
 
 	const byValue = (a: { value: number }, b: { value: number }) => a.value - b.value;
 
 	// Clean set — drives the chart, stats, and summary. One resolved value per
 	// unit (direct measurement wins, else the median session estimate);
 	// outlier-defect units are excluded from both sources.
+	// (cleanRangeUnits — shared with the pen family Basics IAF / MAX rows.)
 	let resolved = $derived(
-		[
-			...resolveRangeByUnit(
-				metric,
-				nonDefectiveSessions,
-				measurements.filter((m) => !hasOutlierDefect(m.PenInventoryId)),
-			),
-		].sort(byValue),
+		cleanRangeUnits(metric, pressureSessions, measurements, defectsByInventoryId),
 	);
 
 	// Outlier-defect units, resolved from their own data — listed in the tables
@@ -136,15 +128,7 @@
 		return id ? (tabletNameById.get(id) ?? id) : '';
 	}
 
-	let stats = $derived.by(() => {
-		const xs = resolved.map((r) => r.value).sort((a, b) => a - b);
-		if (xs.length === 0) return null;
-		const min = xs[0];
-		const max = xs[xs.length - 1];
-		const mid = Math.floor(xs.length / 2);
-		const median = xs.length % 2 === 0 ? (xs[mid - 1] + xs[mid]) / 2 : xs[mid];
-		return { min, median, max };
-	});
+	let stats = $derived(rangeStats(resolved));
 
 	// The old Summary, By unit and By sample marker views were replaced by the
 	// two Distribution views; their tables stay: Distribution by unit shows the

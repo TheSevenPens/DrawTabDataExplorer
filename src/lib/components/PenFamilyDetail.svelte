@@ -28,6 +28,14 @@
 		toggleInSet,
 	} from '$lib/pressure/chart-session-state.js';
 	import type { DefectInfo } from '$data/lib/pressure/defects.js';
+	import type { AnyFieldDisplayDef } from '@thesevenpens/queriton';
+	import {
+		cleanRangeUnits,
+		formatRangeStats,
+		rangeStats,
+		rangeStatsText,
+		type RangeStats,
+	} from '$lib/pressure/range-summary.js';
 	import type { InventoryPen } from '$data/lib/entities/inventory-pen-fields.js';
 	import EmptyState from '$lib/components/EmptyState.svelte';
 
@@ -69,6 +77,36 @@
 		hiddenSessionIds = toggleInSet(hiddenSessionIds, id);
 	}
 
+	// Basics: IAF and MAX rows under Model IDs, summarising the same per-unit
+	// values the IAF / MAX tabs chart (cleanRangeUnits).
+	const rangeRow = (metric: 'IAF' | 'MAX', text: string): AnyFieldDisplayDef => ({
+		key: `Range${metric}`,
+		label: metric,
+		computed: true,
+		type: 'string',
+		group: 'Pen Family',
+		getValue: () => text,
+	});
+	let iafStats = $derived(
+		rangeStats(
+			cleanRangeUnits('IAF', pressureSessions, data.iafMeasurements ?? [], defectsByInventoryId),
+		),
+	);
+	let maxStats = $derived(
+		rangeStats(
+			cleanRangeUnits('MAX', pressureSessions, data.maxMeasurements ?? [], defectsByInventoryId),
+		),
+	);
+	let basicsFields = $derived.by(() => {
+		const at = PEN_FAMILY_FIELDS.findIndex((fd) => fd.key === 'ModelIds') + 1;
+		return [
+			...PEN_FAMILY_FIELDS.slice(0, at),
+			rangeRow('IAF', formatRangeStats(iafStats)),
+			rangeRow('MAX', formatRangeStats(maxStats)),
+			...PEN_FAMILY_FIELDS.slice(at),
+		];
+	});
+
 	let activeTab = $state<'basics' | 'inventory' | 'pressure' | 'iaf' | 'max'>('basics');
 
 	let sortedMemberPens: Pen[] = $derived([...memberPens].sort(comparePenByYearDesc));
@@ -103,7 +141,20 @@
 
 {#if activeTab === 'basics'}
 	<div class="tab-content">
-		<DetailView item={family} fields={PEN_FAMILY_FIELDS} fieldGroups={PEN_FAMILY_FIELD_GROUPS} />
+		{#snippet rangeCell(s: RangeStats | null)}
+			{#if s}
+				{@const t = rangeStatsText(s)}
+				{t.range} · median <strong>{t.median}</strong> · {t.counts}
+			{:else}—{/if}
+		{/snippet}
+		{#snippet iafCell()}{@render rangeCell(iafStats)}{/snippet}
+		{#snippet maxCell()}{@render rangeCell(maxStats)}{/snippet}
+		<DetailView
+			item={family}
+			fields={basicsFields}
+			fieldGroups={PEN_FAMILY_FIELD_GROUPS}
+			cells={{ RangeIAF: iafCell, RangeMAX: maxCell }}
+		/>
 
 		<!-- The family's pen models — was its own "Pens" tab. -->
 		<SectionHeader title="Pens" count={sortedMemberPens.length}>

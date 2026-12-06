@@ -1,0 +1,72 @@
+import { describe, expect, it } from 'vitest';
+import type { PressureRange } from '$data/lib/drawtab-loader.js';
+import type { DefectInfo } from '$data/lib/pressure/defects.js';
+import { cleanRangeUnits, formatRangeStats, rangeStats, rangeStatsText } from './range-summary';
+
+const m = (unit: string, metric: 'IAF' | 'MAX', value: number) =>
+	({
+		Metric: metric,
+		Value: String(value),
+		PenInventoryId: unit,
+		PenEntityId: 'wacom.pen.kp504e',
+		TabletEntityId: '',
+		Driver: '',
+		Date: '2026-01-01',
+	}) as unknown as PressureRange;
+
+const defects = (kind: string): DefectInfo => ({
+	defects: [{ Kind: kind, Notes: '' }],
+	kindsLabel: kind,
+	detailsLabel: kind,
+});
+
+describe('cleanRangeUnits + rangeStats', () => {
+	const ms = [
+		m('A', 'IAF', 2),
+		m('A', 'IAF', 4),
+		m('B', 'IAF', 6),
+		m('C', 'IAF', 1),
+		m('A', 'MAX', 400),
+	];
+
+	it('takes one value per unit (the median of its readings) and summarises across units', () => {
+		const units = cleanRangeUnits('IAF', [], ms, new Map());
+		expect(units.map((u) => [u.inventoryId, u.value])).toEqual([
+			['C', 1],
+			['A', 3],
+			['B', 6],
+		]);
+		expect(rangeStats(units)).toEqual({ min: 1, median: 3, max: 6, units: 3, readings: 4 });
+	});
+
+	it("leaves out a unit with this metric's outlier defect, but not another metric's", () => {
+		const iafBad = new Map([['B', defects('pressure-outlier-iaf')]]);
+		expect(cleanRangeUnits('IAF', [], ms, iafBad).map((u) => u.inventoryId)).toEqual(['C', 'A']);
+		const maxBad = new Map([['B', defects('pressure-outlier-max')]]);
+		expect(cleanRangeUnits('IAF', [], ms, maxBad)).toHaveLength(3);
+	});
+
+	it('has no stats without data', () => {
+		expect(rangeStats([])).toBeNull();
+	});
+});
+
+describe('formatRangeStats', () => {
+	it('shows range, median and counts, or a dash', () => {
+		expect(formatRangeStats({ min: 1, median: 3, max: 6, units: 3, readings: 4 })).toBe(
+			'1.0 – 6.0 gf · median 3.0 · 3 units, 4 readings',
+		);
+		expect(formatRangeStats({ min: 2, median: 2, max: 2, units: 1, readings: 1 })).toBe(
+			'2.0 gf · median 2.0 · 1 unit, 1 reading',
+		);
+		expect(formatRangeStats(null)).toBe('—');
+	});
+
+	it('splits into pieces so a page can bold the median', () => {
+		expect(rangeStatsText({ min: 1, median: 3, max: 6, units: 3, readings: 4 })).toEqual({
+			range: '1.0 – 6.0 gf',
+			median: '3.0',
+			counts: '3 units, 4 readings',
+		});
+	});
+});
