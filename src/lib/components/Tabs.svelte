@@ -2,7 +2,7 @@
 	import { page } from '$app/state';
 	import { goto } from '$app/navigation';
 	import { untrack } from 'svelte';
-	import { nextTabIndex } from '$lib/tab-keys.js';
+	import { nextTabIndex, tabForHash } from '$lib/tab-keys.js';
 
 	export interface Tab {
 		id: string;
@@ -17,6 +17,7 @@
 		tabs,
 		active = $bindable(),
 		hashed = true,
+		hashAliases = {},
 	}: {
 		tabs: Tab[];
 		active: string;
@@ -25,6 +26,9 @@
 		 * Mirrors the pattern used by `SectionedPage`. Set false on pages
 		 * that already use the hash for something else. */
 		hashed?: boolean;
+		/** Old tab ids → current ones, so a renamed tab's old #hash links
+		 * still open it (e.g. `{ specs: 'basics' }`). */
+		hashAliases?: Record<string, string>;
 	} = $props();
 
 	let visibleTabs = $derived(tabs.filter((t) => t.visible !== false));
@@ -41,8 +45,7 @@
 	// sets the tab itself isn't overridden by this effect.
 	$effect(() => {
 		if (!hashed) return;
-		const hash = page.url.hash.slice(1);
-		const target = hash ? (validIds.has(hash) ? hash : null) : defaultTab;
+		const target = tabForHash(page.url.hash.slice(1), validIds, defaultTab, hashAliases);
 		if (target && target !== untrack(() => active)) active = target;
 	});
 

@@ -51,6 +51,7 @@
 		findOverlaps,
 		resolveColumns,
 		type ResolvedColumn,
+		type ResolvedRef,
 		type ResolveContext,
 	} from './resolve';
 	import { comparisons, updateComparison } from './store';
@@ -152,6 +153,14 @@
 
 	const kindNoun = $derived(kind === 'tablets' ? 'tablets' : 'pens');
 
+	// Where a card's name links: a model or family page, or a unit page.
+	const cardLink = (r: ResolvedRef | undefined) =>
+		!r || r.missing
+			? {}
+			: r.ref.type === 'unit'
+				? { unitId: candidateByKey.get(refKey(r.ref))?.unitPageId }
+				: { entityId: r.ref.id };
+
 	let cards = $derived(
 		resolved.map((c, i) => ({
 			id: c.id,
@@ -162,6 +171,7 @@
 				kind === 'tablets' ? 'tablet' : 'pen',
 			),
 			color: colors[i],
+			...cardLink(c.refs.length === 1 ? c.refs[0] : undefined),
 		})),
 	);
 

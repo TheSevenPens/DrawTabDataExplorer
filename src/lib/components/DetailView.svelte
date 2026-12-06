@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { AnyFieldDisplayDef } from '@thesevenpens/queriton';
+	import type { Snippet } from 'svelte';
 	import { base } from '$app/paths';
 	import type { ResolvedPathname } from '$app/types';
 	import { unitPreference } from '$lib/unit-store.js';
@@ -12,10 +13,14 @@
 		item,
 		fields,
 		fieldGroups,
+		cells = {},
 	}: {
 		item: Record<string, any> | null;
 		fields: AnyFieldDisplayDef[];
 		fieldGroups: string[];
+		/** Custom value markup for some fields, by key — e.g. a bold median.
+		 * The field's getValue still decides whether its row shows. */
+		cells?: Record<string, Snippet>;
 	} = $props();
 
 	function isUrl(val: string): boolean {
@@ -47,7 +52,9 @@
 							<div class="field-row">
 								<dt>{getFieldLabel(f.label, f.unit, $unitPreference)}</dt>
 								<dd>
-									{#if href}
+									{#if cells[f.key]}
+										{@render cells[f.key]()}
+									{:else if href}
 										{@const linkHref = `${base}${href}` as ResolvedPathname}
 										<a href={linkHref}>{displayVal}</a>
 									{:else if isUrl(val)}

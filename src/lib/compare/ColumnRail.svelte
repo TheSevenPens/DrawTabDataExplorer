@@ -7,6 +7,10 @@
 		/** "pen display", "family · 4 tablets", "group · 3 items" … */
 		kindLabel: string;
 		color: string;
+		/** The card's detail page: a model or family EntityId… */
+		entityId?: string;
+		/** …or a pen unit's page id. */
+		unitId?: string;
 	}
 </script>
 
@@ -15,7 +19,17 @@
 	// column order. A card is removed with ✕ and reordered by dragging its
 	// handle — or, from the keyboard, by focusing the handle and pressing
 	// ↑ / ↓. Order here is the order of the matrix, colours and charts.
+	import { resolve } from '$app/paths';
 	import Button from '$lib/components/Button.svelte';
+
+	// The name links to the card's detail page. Only the handle is
+	// draggable, so clicking the name never starts a reorder.
+	const cardHref = (c: RailCard) =>
+		c.unitId
+			? resolve('/pen-inventory/[id]', { id: c.unitId })
+			: c.entityId
+				? resolve('/entity/[entityId]', { entityId: c.entityId })
+				: undefined;
 
 	let {
 		cards,
@@ -87,6 +101,7 @@
 	{#if cards.length > 0}
 		<ol class="cards">
 			{#each cards as card, i (card.id)}
+				{@const href = cardHref(card)}
 				<li
 					class="card"
 					class:dragging={dragId === card.id}
@@ -111,7 +126,9 @@
 						onkeydown={(e) => handleKey(e, card.id, i)}>⠿</button
 					>
 					<div class="body">
-						<div class="name">{card.name}</div>
+						<div class="name">
+							{#if href}<a {href} title="Open {card.name}">{card.name}</a>{:else}{card.name}{/if}
+						</div>
 						{#if card.detail}<div class="detail">{card.detail}</div>{/if}
 						<div class="kind">{card.kindLabel}</div>
 					</div>
@@ -204,6 +221,17 @@
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;
+	}
+
+	.name a {
+		color: inherit;
+		text-decoration: none;
+	}
+
+	.name a:hover,
+	.name a:focus-visible {
+		color: var(--accent);
+		text-decoration: underline;
 	}
 
 	.detail {

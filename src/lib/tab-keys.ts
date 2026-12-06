@@ -21,3 +21,20 @@ export function nextTabIndex(current: number, count: number, key: string): numbe
 			return null;
 	}
 }
+
+/**
+ * The tab a URL hash names: a visible tab's id, or a renamed tab's old id
+ * through `aliases` (old → new), so links made before a rename still land.
+ * An empty hash means the page's default tab; anything else unknown, null
+ * (leave the current tab alone).
+ */
+export function tabForHash(
+	hash: string,
+	validIds: ReadonlySet<string>,
+	defaultTab: string,
+	aliases: Readonly<Record<string, string>> = {},
+): string | null {
+	if (!hash) return defaultTab;
+	const id = aliases[hash] ?? hash;
+	return validIds.has(id) ? id : null;
+}

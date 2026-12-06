@@ -10,6 +10,7 @@
 	import DetailView from '$lib/components/DetailView.svelte';
 	import ExportTableButton from '$lib/components/ExportTableButton.svelte';
 	import Tabs, { type Tab } from '$lib/components/Tabs.svelte';
+	import SectionHeader from '$lib/components/SectionHeader.svelte';
 	import { comparePenByYearDesc } from '$lib/pen-helpers.js';
 	import PressureResponseChart from '$lib/components/PressureResponseChart.svelte';
 	import SessionStats from '$lib/components/SessionStats.svelte';
@@ -27,11 +28,18 @@
 		toggleInSet,
 	} from '$lib/pressure/chart-session-state.js';
 	import type { DefectInfo } from '$data/lib/pressure/defects.js';
+	import type { ResolvedRangeUnit } from '$data/lib/pressure/range-resolve.js';
+	import { cleanRangeUnits, rangeStats, rangeStatsField } from '$lib/pressure/range-summary.js';
+	import RangeStatsInline from '$lib/components/RangeStatsInline.svelte';
+	import type { InventoryPen } from '$data/lib/entities/inventory-pen-fields.js';
+	import EmptyState from '$lib/components/EmptyState.svelte';
 
 	let { data } = $props();
 	let family: PenFamily = $derived(data.family);
 	let memberPens: Pen[] = $derived(data.memberPens);
 	let pressureSessions: PressureResponse[] = $derived(data.pressureSessions ?? []);
+	// The units in inventory whose pen is in this family.
+	let inventoryUnits: InventoryPen[] = $derived(data.inventoryUnits ?? []);
 	let defectsByInventoryId: ReadonlyMap<string, DefectInfo> = $derived(
 		data.defectsByInventoryId ?? new Map(),
 	);
@@ -64,7 +72,45 @@
 		hiddenSessionIds = toggleInSet(hiddenSessionIds, id);
 	}
 
-	let activeTab = $state<'specs' | 'members' | 'pressure' | 'iaf' | 'max'>('specs');
+	// Basics: IAF and MAX rows under Model IDs, summarising the same per-unit
+	// values the IAF / MAX tabs chart (cleanRangeUnits).
+	let iafStats = $derived(
+		rangeStats(
+			cleanRangeUnits('IAF', pressureSessions, data.iafMeasurements ?? [], defectsByInventoryId),
+		),
+	);
+	let maxStats = $derived(
+		rangeStats(
+			cleanRangeUnits('MAX', pressureSessions, data.maxMeasurements ?? [], defectsByInventoryId),
+		),
+	);
+	// Per pen: the same per-unit rule, over that pen's units only.
+	const statsByPen = (units: ResolvedRangeUnit[]) => {
+		const byPen = new Map<string, ResolvedRangeUnit[]>();
+		for (const u of units) byPen.set(u.penEntityId, [...(byPen.get(u.penEntityId) ?? []), u]);
+		return new Map([...byPen].map(([id, us]) => [id, rangeStats(us)]));
+	};
+	let penIaf = $derived(
+		statsByPen(
+			cleanRangeUnits('IAF', pressureSessions, data.iafMeasurements ?? [], defectsByInventoryId),
+		),
+	);
+	let penMax = $derived(
+		statsByPen(
+			cleanRangeUnits('MAX', pressureSessions, data.maxMeasurements ?? [], defectsByInventoryId),
+		),
+	);
+	let basicsFields = $derived.by(() => {
+		const at = PEN_FAMILY_FIELDS.findIndex((fd) => fd.key === 'ModelIds') + 1;
+		return [
+			...PEN_FAMILY_FIELDS.slice(0, at),
+			rangeStatsField('IAF', 'Pen Family', iafStats),
+			rangeStatsField('MAX', 'Pen Family', maxStats),
+			...PEN_FAMILY_FIELDS.slice(at),
+		];
+	});
+
+	let activeTab = $state<'basics' | 'inventory' | 'pressure' | 'iaf' | 'max'>('basics');
 
 	let sortedMemberPens: Pen[] = $derived([...memberPens].sort(comparePenByYearDesc));
 </script>
@@ -86,42 +132,59 @@
 
 <Tabs
 	tabs={[
-		{ id: 'specs', label: 'Specs' },
-		{ id: 'members', label: 'Pens', badge: memberPens.length },
-		{ id: 'pressure', label: 'Pressure Response', badge: pressureSessions.length },
+		{ id: 'basics', label: 'Basics' },
+		{ id: 'inventory', label: 'Inventory', badge: inventoryUnits.length },
 		{ id: 'iaf', label: 'IAF' },
 		{ id: 'max', label: 'MAX' },
+		{ id: 'pressure', label: 'Pressure Response', badge: pressureSessions.length },
 	] satisfies Tab[]}
 	bind:active={activeTab}
+	hashAliases={{ specs: 'basics', members: 'basics' }}
 />
 
-{#if activeTab === 'specs'}
+{#if activeTab === 'basics'}
 	<div class="tab-content">
-		<DetailView item={family} fields={PEN_FAMILY_FIELDS} fieldGroups={PEN_FAMILY_FIELD_GROUPS} />
-	</div>
-{/if}
+		{#snippet iafCell()}<RangeStatsInline stats={iafStats} counts />{/snippet}
+		{#snippet maxCell()}<RangeStatsInline stats={maxStats} counts />{/snippet}
+		<DetailView
+			item={family}
+			fields={basicsFields}
+			fieldGroups={PEN_FAMILY_FIELD_GROUPS}
+			cells={{ RangeIAF: iafCell, RangeMAX: maxCell }}
+		/>
 
-{#if activeTab === 'members'}
-	<div class="tab-content">
+		<!-- The family's pen models — was its own "Pens" tab. -->
+		<SectionHeader title="Pens" count={sortedMemberPens.length}>
+			{#snippet actions()}
+				{#if sortedMemberPens.length > 0}
+					<ExportTableButton
+						entityType="pen-family-members"
+						title={`${family.FamilyName} — Members`}
+						filename={`${family.EntityId}-members`}
+						headers={['Pen', 'Pen ID', 'Entity ID', 'Year', 'In inventory']}
+						rows={sortedMemberPens.map((p) => [
+							penBrandAndName(p),
+							p.PenId,
+							p.EntityId,
+							p.ReleaseYear ?? '',
+							inventoryPenCounts.get(p.EntityId) ?? 0,
+						])}
+					/>
+				{/if}
+			{/snippet}
+		</SectionHeader>
 		{#if sortedMemberPens.length > 0}
-			<div class="table-header">
-				<ExportTableButton
-					entityType="pen-family-members"
-					title={`${family.FamilyName} — Members`}
-					filename={`${family.EntityId}-members`}
-					headers={['Pen', 'Pen ID', 'Entity ID', 'Year', 'In inventory']}
-					rows={sortedMemberPens.map((p) => [
-						penBrandAndName(p),
-						p.PenId,
-						p.EntityId,
-						p.ReleaseYear ?? '',
-						inventoryPenCounts.get(p.EntityId) ?? 0,
-					])}
-				/>
-			</div>
 			<table class="pen-table">
 				<thead>
-					<tr><th>Name</th><th>Year</th><th class="num">In inventory</th></tr>
+					<tr>
+						<th>Name</th>
+						<th>Year</th>
+						<th class="num">Buttons</th>
+						<th>Eraser</th>
+						<th>IAF</th>
+						<th>MAX</th>
+						<th class="num">In inventory</th>
+					</tr>
 				</thead>
 				<tbody>
 					{#each sortedMemberPens as p (p.EntityId)}
@@ -134,6 +197,10 @@
 								</a>
 							</td>
 							<td class="year">{p.ReleaseYear || ''}</td>
+							<td class="num">{p.ButtonCount ?? ''}</td>
+							<td>{p.Eraser ?? ''}</td>
+							<td class="range"><RangeStatsInline stats={penIaf.get(p.EntityId) ?? null} /></td>
+							<td class="range"><RangeStatsInline stats={penMax.get(p.EntityId) ?? null} /></td>
 							<td class="num"
 								>{#if inv > 0}{inv}{:else}<span class="dim">0</span>{/if}</td
 							>
@@ -143,6 +210,45 @@
 			</table>
 		{:else}
 			<p class="dim">No pens are linked to this family.</p>
+		{/if}
+	</div>
+{/if}
+
+{#if activeTab === 'inventory'}
+	<div class="tab-content">
+		{#if inventoryUnits.length > 0}
+			<table class="pen-table">
+				<thead>
+					<tr>
+						<th>Inventory ID</th>
+						<th>Pen</th>
+						<th>Tech</th>
+						<th>Came With Tablet</th>
+						<th>Defective</th>
+					</tr>
+				</thead>
+				<tbody>
+					{#each inventoryUnits as u (u._id)}
+						{@const pen = memberPens.find((p) => p.EntityId === u.PenEntityId)}
+						<tr>
+							<td><a href={resolve('/pen-inventory/[id]', { id: u._id })}>{u.InventoryId}</a></td>
+							<td>
+								{#if pen}
+									<a href={resolve('/entity/[entityId]', { entityId: pen.EntityId })}>
+										{penBrandAndName(pen)}
+										{#if !penIdRedundantInName(pen)}<span class="dim">({pen.PenId})</span>{/if}
+									</a>
+								{:else}{u.PenEntityId}{/if}
+							</td>
+							<td>{u.PenTech}{u.PenTechSubtype ? ` (${u.PenTechSubtype})` : ''}</td>
+							<td>{u.WithTabletInventoryId || ''}</td>
+							<td>{(u.Defects?.length ?? 0) > 0 ? 'YES' : ''}</td>
+						</tr>
+					{/each}
+				</tbody>
+			</table>
+		{:else}
+			<EmptyState>You don't own a unit of any pen in this family.</EmptyState>
 		{/if}
 	</div>
 {/if}
@@ -213,12 +319,6 @@
 	.tab-content {
 		margin-bottom: 24px;
 	}
-	.table-header {
-		display: flex;
-		justify-content: flex-end;
-		margin-bottom: 8px;
-	}
-
 	.pen-table {
 		border-collapse: collapse;
 		font-size: 13px;
@@ -249,6 +349,10 @@
 		color: var(--text-muted);
 		width: 60px;
 	}
+	.pen-table td.range {
+		white-space: nowrap;
+	}
+
 	.pen-table th.num,
 	.pen-table td.num {
 		text-align: right;

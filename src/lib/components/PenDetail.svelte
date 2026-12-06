@@ -5,6 +5,9 @@
 	import type { DefectInfo } from '$data/lib/pressure/defects.js';
 	import DetailPageFrame from '$lib/components/DetailPageFrame.svelte';
 	import { type Pen, PEN_FIELDS, penFamilyName } from '$data/lib/entities/pen-fields.js';
+	import { entityHref, withFieldHref } from '$lib/field-links.js';
+	// Basics links the pen's family, as the summary strip above does.
+	const MODEL_FIELDS = withFieldHref(PEN_FIELDS, 'PenFamily', (p: Pen) => entityHref(p.PenFamily));
 	import type { InventoryPen } from '$data/lib/entities/inventory-pen-fields.js';
 	import DetailView from '$lib/components/DetailView.svelte';
 	import JsonTab from '$lib/components/JsonTab.svelte';
@@ -21,6 +24,8 @@
 	import CompareMenu from '$lib/compare/CompareMenu.svelte';
 	import PressureRangeTab from '$lib/components/PressureRangeTab.svelte';
 	import EmptyState from '$lib/components/EmptyState.svelte';
+	import RangeStatsInline from '$lib/components/RangeStatsInline.svelte';
+	import { cleanRangeUnits, rangeStats, rangeStatsField } from '$lib/pressure/range-summary.js';
 	import {
 		tabletFullName,
 		buildTabletNameMap,
@@ -67,6 +72,24 @@
 	// only offer Session / Unit / Tablet in the dropdown. The same color
 	// map feeds the embedded Piaf and Pmax charts below so the
 	// visual reading stays consistent across all three tabs.
+	// Basics: IAF and MAX rows at the end of the Model column, the same
+	// per-unit summary the IAF / MAX tabs show.
+	let iafStats = $derived(
+		rangeStats(
+			cleanRangeUnits('IAF', pressureSessions, data.iafMeasurements ?? [], defectsByInventoryId),
+		),
+	);
+	let maxStats = $derived(
+		rangeStats(
+			cleanRangeUnits('MAX', pressureSessions, data.maxMeasurements ?? [], defectsByInventoryId),
+		),
+	);
+	let basicsFields = $derived([
+		...MODEL_FIELDS,
+		rangeStatsField('IAF', 'Model', iafStats),
+		rangeStatsField('MAX', 'Model', maxStats),
+	]);
+
 	let colorBy = $state<ColorBy>('session');
 	let sessionColors = $derived(buildSessionColorsBy(pressureSessions, colorBy, $theme));
 
@@ -85,18 +108,8 @@
 
 	let links = $derived(pen.Links ?? []);
 	let activeTab = $state<
-		| 'model'
-		| 'specs'
-		| 'tablets'
-		| 'included'
-		| 'inventory'
-		| 'pressure'
-		| 'iaf'
-		| 'max'
-		| 'recs'
-		| 'links'
-		| 'json'
-	>('model');
+		'basics' | 'tablets' | 'inventory' | 'pressure' | 'iaf' | 'max' | 'recs' | 'links' | 'json'
+	>('basics');
 
 	function tabletExportRows(tablets: Tablet[]): (string | number)[][] {
 		return tablets.map((t) => [
@@ -187,60 +200,77 @@
 
 <Tabs
 	tabs={[
-		{ id: 'model', label: 'Model' },
-		{ id: 'specs', label: 'Specs' },
-		{ id: 'tablets', label: 'Compatible Tablets' },
-		{ id: 'included', label: 'Included With' },
+		{ id: 'basics', label: 'Basics' },
+		{ id: 'tablets', label: 'Tablets' },
 		{ id: 'inventory', label: 'Inventory', badge: inventoryUnits.length },
-		{ id: 'pressure', label: 'Pressure Response' },
 		{ id: 'iaf', label: 'IAF' },
 		{ id: 'max', label: 'MAX' },
+		{ id: 'pressure', label: 'Pressure Response' },
 		{ id: 'recs', label: 'Rating & Price', visible: !recs.isEmpty },
 		{ id: 'links', label: 'Links', badge: links.length, visible: links.length > 0 },
 		{ id: 'json', label: 'JSON' },
 	] satisfies Tab[]}
 	bind:active={activeTab}
+	hashAliases={{ model: 'basics', specs: 'basics', included: 'tablets' }}
 />
 
-{#if activeTab === 'model'}
+{#if activeTab === 'basics'}
 	<div class="tab-content">
-		<DetailView item={pen} fields={PEN_FIELDS} fieldGroups={['Model', 'Physical']} />
+		<!-- Everything about the pen in one place (Model and Specs were two
+			 tabs): the model on the left, its specs on the right. -->
+		<div class="basics-cols">
+			<div>
+				{#snippet iafCell()}<RangeStatsInline stats={iafStats} counts />{/snippet}
+				{#snippet maxCell()}<RangeStatsInline stats={maxStats} counts />{/snippet}
+				<DetailView
+					item={pen}
+					fields={basicsFields}
+					fieldGroups={['Model']}
+					cells={{ RangeIAF: iafCell, RangeMAX: maxCell }}
+				/>
+			</div>
+			<div>
+				<DetailView
+					item={pen}
+					fields={PEN_FIELDS}
+					fieldGroups={['Physical', 'Sensors', 'Controls']}
+				/>
+			</div>
+		</div>
 	</div>
 {/if}
 
-{#if activeTab === 'specs'}
-	<div class="tab-content">
-		<DetailView item={pen} fields={PEN_FIELDS} fieldGroups={['Sensors', 'Controls']} />
-	</div>
-{/if}
-
+<!-- One Tablets tab: the tablets that ship with this pen, then every tablet
+	 it works with. (These were two tabs; #included still lands here.) -->
 {#if activeTab === 'tablets'}
 	<div class="tab-content">
-		<CompatEntityTable
-			columns={['Tablet', 'Type', 'Year', 'Inventory']}
-			rows={tabletCompatRows(compatibleTablets)}
-			emptyMessage="No tablet compatibility data available for this pen."
-			exportEntityType="pen-tablets"
-			exportTitle={`Compatible Tablets — ${penBrandAndName(pen)}`}
-			exportFilename={`${pen.EntityId}-compatible-tablets`}
-			exportHeaders={['Tablet', 'Entity ID', 'Type', 'Year', 'Inventory']}
-			exportRows={tabletExportRows(compatibleTablets)}
-		/>
-	</div>
-{/if}
+		<section class="tablet-section">
+			<CompatEntityTable
+				title="Included with"
+				columns={['Tablet', 'Type', 'Year', 'Inventory']}
+				rows={tabletCompatRows(includedWithTablets)}
+				emptyMessage="No tablets list this pen as included."
+				exportEntityType="pen-tablets"
+				exportTitle={`Included With — ${penBrandAndName(pen)}`}
+				exportFilename={`${pen.EntityId}-included-with-tablets`}
+				exportHeaders={['Tablet', 'Entity ID', 'Type', 'Year', 'Inventory']}
+				exportRows={tabletExportRows(includedWithTablets)}
+			/>
+		</section>
 
-{#if activeTab === 'included'}
-	<div class="tab-content">
-		<CompatEntityTable
-			columns={['Tablet', 'Type', 'Year', 'Inventory']}
-			rows={tabletCompatRows(includedWithTablets)}
-			emptyMessage="No tablets list this pen as included."
-			exportEntityType="pen-tablets"
-			exportTitle={`Included With — ${penBrandAndName(pen)}`}
-			exportFilename={`${pen.EntityId}-included-with-tablets`}
-			exportHeaders={['Tablet', 'Entity ID', 'Type', 'Year', 'Inventory']}
-			exportRows={tabletExportRows(includedWithTablets)}
-		/>
+		<section class="tablet-section">
+			<CompatEntityTable
+				title="Compatible tablets"
+				columns={['Tablet', 'Type', 'Year', 'Inventory']}
+				rows={tabletCompatRows(compatibleTablets)}
+				emptyMessage="No tablet compatibility data available for this pen."
+				exportEntityType="pen-tablets"
+				exportTitle={`Compatible Tablets — ${penBrandAndName(pen)}`}
+				exportFilename={`${pen.EntityId}-compatible-tablets`}
+				exportHeaders={['Tablet', 'Entity ID', 'Type', 'Year', 'Inventory']}
+				exportRows={tabletExportRows(compatibleTablets)}
+			/>
+		</section>
 	</div>
 {/if}
 
@@ -406,6 +436,23 @@
 
 	.tab-content {
 		margin-bottom: 24px;
+	}
+
+	/* Basics: two columns, stacking on narrow screens. */
+	.basics-cols {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+		gap: 0 40px;
+		align-items: start;
+	}
+	.basics-cols > div {
+		min-width: 0;
+	}
+
+	/* The Tablets tab's two lists: clear space between them, so the second
+	   heading reads as a new section, not a row of the first table. */
+	.tablet-section + .tablet-section {
+		margin-top: 32px;
 	}
 
 	.pr-toolbar {

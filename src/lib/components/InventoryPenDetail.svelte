@@ -4,6 +4,7 @@
 	import Nav from '$lib/components/Nav.svelte';
 	import CompareMenu from '$lib/compare/CompareMenu.svelte';
 	import DetailView from '$lib/components/DetailView.svelte';
+	import { entityHref, withFieldHref } from '$lib/field-links.js';
 	import PressureResponseChart from '$lib/components/PressureResponseChart.svelte';
 	import SessionStats from '$lib/components/SessionStats.svelte';
 	import PressureResponseChartLegendTable from '$lib/components/PressureResponseChartLegendTable.svelte';
@@ -22,6 +23,11 @@
 		buildChartSessions,
 		toggleInSet,
 	} from '$lib/pressure/chart-session-state.js';
+
+	// Basics links the unit's pen model, as the title row does.
+	const UNIT_FIELDS = withFieldHref(INVENTORY_PEN_FIELDS, 'PenEntityId', (u: InventoryPen) =>
+		entityHref(u.PenEntityId),
+	);
 
 	let { data } = $props();
 	let item: InventoryPen = $derived(data.item);
@@ -47,7 +53,7 @@
 		hiddenSessionIds = toggleInSet(hiddenSessionIds, id);
 	}
 
-	let activeTab = $state<'specs' | 'pressure' | 'iaf' | 'max'>('specs');
+	let activeTab = $state<'basics' | 'pressure' | 'iaf' | 'max'>('basics');
 </script>
 
 <Nav />
@@ -56,6 +62,10 @@
 	<h1>{item.InventoryId}</h1>
 	<span class="model-link">
 		<a href={resolve('/entity/[entityId]', { entityId: item.PenEntityId })}>{modelName}</a>
+		{#if data.family}
+			<span class="sep">·</span>
+			<a href={resolve('/entity/[entityId]', { entityId: data.family.id })}>{data.family.name}</a>
+		{/if}
 	</span>
 	<CompareMenu
 		kind="pens"
@@ -67,21 +77,18 @@
 
 <Tabs
 	tabs={[
-		{ id: 'specs', label: 'Specs' },
-		{ id: 'pressure', label: 'Pressure Response', badge: pressureSessions.length },
+		{ id: 'basics', label: 'Basics' },
 		{ id: 'iaf', label: 'IAF' },
 		{ id: 'max', label: 'MAX' },
+		{ id: 'pressure', label: 'Pressure Response', badge: pressureSessions.length },
 	] satisfies Tab[]}
 	bind:active={activeTab}
+	hashAliases={{ specs: 'basics' }}
 />
 
-{#if activeTab === 'specs'}
+{#if activeTab === 'basics'}
 	<div class="tab-content">
-		<DetailView
-			item={{ ...item }}
-			fields={INVENTORY_PEN_FIELDS}
-			fieldGroups={INVENTORY_PEN_FIELD_GROUPS}
-		/>
+		<DetailView item={{ ...item }} fields={UNIT_FIELDS} fieldGroups={INVENTORY_PEN_FIELD_GROUPS} />
 	</div>
 {/if}
 
@@ -159,6 +166,10 @@
 	.model-link {
 		font-size: 16px;
 		color: var(--text-muted);
+	}
+	.model-link .sep {
+		margin: 0 0.4em;
+		color: var(--text-dim);
 	}
 	.model-link a {
 		color: var(--link);
