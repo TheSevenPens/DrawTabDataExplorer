@@ -237,7 +237,7 @@
 								checked={view === 'members'}
 								onchange={(e) => (view = e.currentTarget.checked ? 'members' : 'summary')}
 							/>
-							expand families
+							expand groups
 						</label>
 						<label class="diffs">
 							<input type="checkbox" bind:checked={diffsOnly} />
