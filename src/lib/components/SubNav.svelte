@@ -10,15 +10,16 @@
 	{#each tabs as t (t.href)}
 		{@const tabHref = `${base}${t.href}` as ResolvedPathname}
 		<a href={tabHref} class:active={page.url.pathname === base + t.href}
-			>{t.label}{#if t.badge !== undefined && t.badge > 0}<span class="badge">{t.badge}</span
-				>{/if}</a
+			><span class="chrome-word" data-label={t.label}>{t.label}</span
+			>{#if t.badge !== undefined && t.badge > 0}<span class="badge">{t.badge}</span>{/if}</a
 		>
 	{/each}
 </div>
 
 <style>
-	/* The Nav word list one step down the scale: same brightness-not-chrome
-	   rule for active state, with the accent reserved for the badge. It
+	/* The Nav word list one step down the scale: the same active state —
+	   full ink and semi-bold (.chrome-word, +layout.svelte) — with the
+	   accent reserved for the badge. It
 	   sits on its own full-bleed band, one step lighter than the Nav's;
 	   directly after the Nav it cancels the Nav's bottom margin to join it. */
 	.sub-nav {

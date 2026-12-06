@@ -567,4 +567,27 @@
 	:global(a) {
 		color: var(--link);
 	}
+
+	/* A Nav / SubNav word. The active one is semi-bold — colour alone (grey
+	   vs full ink) was too close to tell apart at a glance. An invisible
+	   bold copy of the label (data-label) holds every word at its bold
+	   width, so the row doesn't shift when the selection changes; being
+	   visibility: hidden, the copy isn't read out either. */
+	:global(.chrome-word) {
+		display: inline-flex;
+		flex-direction: column;
+	}
+	:global(.chrome-word)::after {
+		content: attr(data-label);
+		font-weight: 600;
+		height: 0;
+		overflow: hidden;
+		visibility: hidden;
+		pointer-events: none;
+		user-select: none;
+	}
+	:global(.active.chrome-word),
+	:global(.active > .chrome-word) {
+		font-weight: 600;
+	}
 </style>

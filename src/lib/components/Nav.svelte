@@ -47,8 +47,11 @@
 	<div class="nav-links">
 		{#each links as link (link.href)}
 			{@const linkHref = `${base}${link.href}` as ResolvedPathname}
-			<a href={linkHref} class:active={isActive(link, page.url.pathname)} data-label={link.label}
-				>{link.label}</a
+			<a
+				href={linkHref}
+				class="chrome-word"
+				class:active={isActive(link, page.url.pathname)}
+				data-label={link.label}>{link.label}</a
 			>
 		{/each}
 	</div>
@@ -130,9 +133,6 @@
 	}
 
 	a {
-		/* A column, so the hidden bold copy below can reserve its width. */
-		display: inline-flex;
-		flex-direction: column;
 		padding: 0;
 		font-size: var(--type-title);
 		font-weight: var(--weight-display);
@@ -150,24 +150,10 @@
 		color: var(--chrome-text-muted);
 	}
 
-	/* Active = the full-ink, semi-bold word among thin grey ones. Colour
-	   alone (dim vs bright) was too close to tell apart at a glance; weight
-	   makes the difference obvious in both themes. */
+	/* Active = the full-ink word among grey ones; it also turns semi-bold,
+	   without shifting the row (.chrome-word, +layout.svelte). */
 	a.active {
 		color: var(--chrome-text);
-		font-weight: 600;
-	}
-
-	/* An invisible bold copy of the label holds every word at its bold
-	   width, so the row doesn't shift when the active word changes. */
-	a::after {
-		content: attr(data-label);
-		font-weight: 600;
-		height: 0;
-		overflow: hidden;
-		visibility: hidden;
-		pointer-events: none;
-		user-select: none;
 	}
 
 	.nav-toggles {
