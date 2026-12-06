@@ -10,6 +10,7 @@
 	import DetailView from '$lib/components/DetailView.svelte';
 	import ExportTableButton from '$lib/components/ExportTableButton.svelte';
 	import Tabs, { type Tab } from '$lib/components/Tabs.svelte';
+	import SectionHeader from '$lib/components/SectionHeader.svelte';
 	import { comparePenByYearDesc } from '$lib/pen-helpers.js';
 	import PressureResponseChart from '$lib/components/PressureResponseChart.svelte';
 	import SessionStats from '$lib/components/SessionStats.svelte';
@@ -64,7 +65,7 @@
 		hiddenSessionIds = toggleInSet(hiddenSessionIds, id);
 	}
 
-	let activeTab = $state<'basics' | 'members' | 'pressure' | 'iaf' | 'max'>('basics');
+	let activeTab = $state<'basics' | 'pressure' | 'iaf' | 'max'>('basics');
 
 	let sortedMemberPens: Pen[] = $derived([...memberPens].sort(comparePenByYearDesc));
 </script>
@@ -87,39 +88,39 @@
 <Tabs
 	tabs={[
 		{ id: 'basics', label: 'Basics' },
-		{ id: 'members', label: 'Pens', badge: memberPens.length },
 		{ id: 'pressure', label: 'Pressure Response', badge: pressureSessions.length },
 		{ id: 'iaf', label: 'IAF' },
 		{ id: 'max', label: 'MAX' },
 	] satisfies Tab[]}
 	bind:active={activeTab}
-	hashAliases={{ specs: 'basics' }}
+	hashAliases={{ specs: 'basics', members: 'basics' }}
 />
 
 {#if activeTab === 'basics'}
 	<div class="tab-content">
 		<DetailView item={family} fields={PEN_FAMILY_FIELDS} fieldGroups={PEN_FAMILY_FIELD_GROUPS} />
-	</div>
-{/if}
 
-{#if activeTab === 'members'}
-	<div class="tab-content">
+		<!-- The family's pen models — was its own "Pens" tab. -->
+		<SectionHeader title="Pens" count={sortedMemberPens.length}>
+			{#snippet actions()}
+				{#if sortedMemberPens.length > 0}
+					<ExportTableButton
+						entityType="pen-family-members"
+						title={`${family.FamilyName} — Members`}
+						filename={`${family.EntityId}-members`}
+						headers={['Pen', 'Pen ID', 'Entity ID', 'Year', 'In inventory']}
+						rows={sortedMemberPens.map((p) => [
+							penBrandAndName(p),
+							p.PenId,
+							p.EntityId,
+							p.ReleaseYear ?? '',
+							inventoryPenCounts.get(p.EntityId) ?? 0,
+						])}
+					/>
+				{/if}
+			{/snippet}
+		</SectionHeader>
 		{#if sortedMemberPens.length > 0}
-			<div class="table-header">
-				<ExportTableButton
-					entityType="pen-family-members"
-					title={`${family.FamilyName} — Members`}
-					filename={`${family.EntityId}-members`}
-					headers={['Pen', 'Pen ID', 'Entity ID', 'Year', 'In inventory']}
-					rows={sortedMemberPens.map((p) => [
-						penBrandAndName(p),
-						p.PenId,
-						p.EntityId,
-						p.ReleaseYear ?? '',
-						inventoryPenCounts.get(p.EntityId) ?? 0,
-					])}
-				/>
-			</div>
 			<table class="pen-table">
 				<thead>
 					<tr><th>Name</th><th>Year</th><th class="num">In inventory</th></tr>
@@ -214,12 +215,6 @@
 	.tab-content {
 		margin-bottom: 24px;
 	}
-	.table-header {
-		display: flex;
-		justify-content: flex-end;
-		margin-bottom: 8px;
-	}
-
 	.pen-table {
 		border-collapse: collapse;
 		font-size: 13px;
