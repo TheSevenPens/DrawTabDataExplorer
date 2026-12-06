@@ -154,9 +154,9 @@
 	tabs={[
 		{ id: 'basics', label: 'Basics' },
 		{ id: 'specs', label: 'Specs' },
+		{ id: 'pens', label: 'Pens' },
 		{ id: 'size', label: 'Size' },
 		{ id: 'force', label: 'Force Proportions', visible: canShowForce },
-		{ id: 'pens', label: 'Pens' },
 		{ id: 'inventory', label: 'Inventory', badge: inventoryUnits.length },
 		{ id: 'similar', label: 'Similar Tablets' },
 		{ id: 'recs', label: 'Rating & Price', visible: !recs.isEmpty },
