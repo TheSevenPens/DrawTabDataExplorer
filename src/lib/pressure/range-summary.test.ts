@@ -5,6 +5,7 @@ import {
 	cleanRangeUnits,
 	formatRangeStats,
 	rangeStats,
+	rangeStatsByUnit,
 	rangeStatsField,
 	rangeStatsText,
 } from './range-summary';
@@ -86,5 +87,28 @@ describe('rangeStatsField', () => {
 		expect(f).toMatchObject({ key: 'RangeMAX', label: 'MAX', computed: true, group: 'Model' });
 		expect(f.getValue()).toBe(formatRangeStats(s));
 		expect(rangeStatsField('IAF', 'Model', null).getValue()).toBe('—');
+	});
+});
+
+describe('rangeStatsByUnit', () => {
+	const m = (inv: string, value: number): PressureRange =>
+		({
+			Brand: 'WACOM',
+			PenEntityId: 'wacom.pen.kp504e',
+			PenInventoryId: inv,
+			Metric: 'IAF',
+			Value: value,
+			Date: '2024-01-01',
+		}) as unknown as PressureRange;
+
+	it("summarises each unit's own readings, keyed by InventoryId", () => {
+		const by = rangeStatsByUnit(
+			'IAF',
+			[],
+			[m('WAP.0001', 3), m('WAP.0001', 5), m('WAP.0001', 4), m('WAP.0002', 6)],
+		);
+		expect(by.get('WAP.0001')).toMatchObject({ min: 3, median: 4, max: 5, units: 1, readings: 3 });
+		expect(by.get('WAP.0002')).toMatchObject({ min: 6, median: 6, max: 6, readings: 1 });
+		expect(by.has('WAP.0003')).toBe(false);
 	});
 });

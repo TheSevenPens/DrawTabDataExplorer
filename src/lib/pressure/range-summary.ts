@@ -112,3 +112,23 @@ export const rangeStatsField = (metric: RangeMetric, group: string, s: RangeStat
 	group,
 	getValue: () => formatRangeStats(s),
 });
+
+/**
+ * Per pen unit: min / median / max over that unit's own readings (its direct
+ * measurements, else its session estimates — the same per-unit source rule),
+ * keyed by InventoryId. For a unit's own row, so nothing is left out for
+ * being defective: the unit's values are shown as recorded.
+ */
+export function rangeStatsByUnit(
+	metric: RangeMetric,
+	sessions: readonly PressureResponse[],
+	measurements: readonly PressureRange[],
+): Map<string, RangeStats> {
+	return new Map(
+		resolveRangeByUnit(metric, sessions, measurements).map((u) => {
+			const xs = u.samples.map((s) => s.value);
+			const s = rangeStats(xs.map((value) => ({ ...u, value, count: 1 })))!;
+			return [u.inventoryId, { ...s, units: 1, readings: u.count }];
+		}),
+	);
+}

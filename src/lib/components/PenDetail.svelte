@@ -35,7 +35,12 @@
 	import PressureRangeTab from '$lib/components/PressureRangeTab.svelte';
 	import EmptyState from '$lib/components/EmptyState.svelte';
 	import RangeStatsInline from '$lib/components/RangeStatsInline.svelte';
-	import { cleanRangeUnits, rangeStats, rangeStatsField } from '$lib/pressure/range-summary.js';
+	import {
+		cleanRangeUnits,
+		rangeStats,
+		rangeStatsField,
+		rangeStatsByUnit,
+	} from '$lib/pressure/range-summary.js';
 	import {
 		tabletFullName,
 		buildTabletNameMap,
@@ -89,6 +94,9 @@
 			cleanRangeUnits('IAF', pressureSessions, data.iafMeasurements ?? [], defectsByInventoryId),
 		),
 	);
+	// Inventory tab: each unit's own IAF / MAX readings, as recorded.
+	let unitIaf = $derived(rangeStatsByUnit('IAF', pressureSessions, data.iafMeasurements ?? []));
+	let unitMax = $derived(rangeStatsByUnit('MAX', pressureSessions, data.maxMeasurements ?? []));
 	let maxStats = $derived(
 		rangeStats(
 			cleanRangeUnits('MAX', pressureSessions, data.maxMeasurements ?? [], defectsByInventoryId),
@@ -289,6 +297,8 @@
 						<th>Tech</th>
 						<th>Came With Tablet</th>
 						<th>Defective</th>
+						<th>IAF</th>
+						<th>MAX</th>
 					</tr>
 				</thead>
 				<tbody>
@@ -298,6 +308,8 @@
 							<td>{u.PenTech}{u.PenTechSubtype ? ` (${u.PenTechSubtype})` : ''}</td>
 							<td>{u.WithTabletInventoryId || ''}</td>
 							<td>{(u.Defects?.length ?? 0) > 0 ? 'YES' : ''}</td>
+							<td class="range"><RangeStatsInline stats={unitIaf.get(u.InventoryId) ?? null} /></td>
+							<td class="range"><RangeStatsInline stats={unitMax.get(u.InventoryId) ?? null} /></td>
 						</tr>
 					{/each}
 				</tbody>
@@ -401,6 +413,10 @@
 {/if}
 
 <style>
+	.compat-table td.range {
+		white-space: nowrap;
+	}
+
 	/* Metro drops the card: the key facts are separated from the tabs by
 	   space and a single hairline, not by a boxed surface. */
 	.basics-grid {
