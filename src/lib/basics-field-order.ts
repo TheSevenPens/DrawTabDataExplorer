@@ -57,6 +57,16 @@ export const PEN_MODEL_ORDER = [
 	'Notes',
 ];
 
+/** The pen family's own section: identity, then its pens and units. */
+export const PEN_FAMILY_ORDER = [
+	'EntityId',
+	'Brand',
+	'FamilyName',
+	'ModelIds',
+	'PenCount',
+	'InventoryCount',
+];
+
 /** `fields` with the named keys first, in `order`; the rest after, as they were. */
 export function orderFields<F extends { key: string }>(
 	fields: readonly F[],
