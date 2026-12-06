@@ -644,8 +644,10 @@ The pen, pen-family, inventory-unit detail views and the `/compare/pens`
 IAF / MAX tabs share
 one `PressureRangeTab.svelte` (prop `metric: "IAF" | "MAX"`) — it
 replaced the old `PiafTab` / `PmaxTab`. Three views — Range (default),
-Readings by unit, Readings by sample; the same three as the combined
-`CompareRangeChart` (the smoothed Distribution views were removed) — all
+Readings by unit, Readings by sample; the combined `CompareRangeChart`
+has the same three behind a **Numbers** view (its default): one row per
+column with IAF and MAX as min ← median → max (`columnRangeStats`), on both
+tabs (the smoothed Distribution views were removed) — all
 derive from
 `resolveRangeByUnit(metric, sessions, measurements)` in
 `data-repo/lib/pressure/range-resolve.ts` (was `iaf-resolve.ts`), which

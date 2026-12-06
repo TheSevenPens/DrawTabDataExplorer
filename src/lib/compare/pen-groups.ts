@@ -15,6 +15,7 @@ import {
 	type RangeSample,
 	type ResolvedRangeUnit,
 } from '$data/lib/pressure/range-resolve.js';
+import { rangeStats, type RangeStats } from '$lib/pressure/range-summary.js';
 import { sessionInColumn, type ResolvedColumn } from './resolve';
 
 type SessionScope = Pick<ResolvedColumn<unknown>, 'sessionModelIds' | 'sessionUnitIds'>;
@@ -127,6 +128,26 @@ export function columnRangeUnits(
 		sessions.filter((s) => !defects.has(s.InventoryId)),
 		measurements.filter((m) => m.Metric === metric && !isOutlier(m.PenInventoryId)),
 	);
+}
+
+/**
+ * IAF and MAX "min ← median → max" for one column — the Numbers view. Same
+ * per-unit rule as the pen pages (measured wins, defective units out), over
+ * the column's own sessions and measurements (both metrics' measurements
+ * may be passed; each metric keeps its own).
+ */
+export function columnRangeStats(
+	col: SessionScope,
+	sessions: readonly PressureResponse[],
+	measurements: readonly PressureRange[],
+	defects: ReadonlyMap<string, DefectInfo>,
+): { iaf: RangeStats | null; max: RangeStats | null } {
+	const s = columnSessions(col, sessions);
+	const m = columnMeasurements(col, measurements);
+	return {
+		iaf: rangeStats(columnRangeUnits('IAF', s, m, defects)),
+		max: rangeStats(columnRangeUnits('MAX', s, m, defects)),
+	};
 }
 
 export interface RangeRow {

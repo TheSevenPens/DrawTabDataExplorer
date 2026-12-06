@@ -15,9 +15,11 @@
 		type RankLane,
 	} from '$lib/components/PressureRankLanesChart.svelte';
 	import SegmentedControl from '$lib/components/SegmentedControl.svelte';
+	import RangeStatsInline from '$lib/components/RangeStatsInline.svelte';
 	import { PIAF_BANDS, PMAX_BANDS } from '$lib/bands.js';
 	import {
 		columnMeasurements,
+		columnRangeStats,
 		median,
 		columnRangeValues,
 		columnRangeSamples,
@@ -35,6 +37,7 @@
 		colors,
 		sessions,
 		measurements,
+		allMeasurements = measurements,
 		defectsByInventoryId,
 		tabletNameById = new Map<string, string>(),
 		penIdById = new Map<string, string>(),
@@ -46,6 +49,8 @@
 		sessions: PressureResponse[];
 		/** This metric's direct measurements. */
 		measurements: PressureRange[];
+		/** IAF and MAX measurements, for the Numbers table (which shows both). */
+		allMeasurements?: PressureRange[];
 		defectsByInventoryId: ReadonlyMap<string, DefectInfo>;
 		/** TabletEntityId → name, for the Readings tooltips. */
 		tabletNameById?: ReadonlyMap<string, string>;
@@ -55,8 +60,17 @@
 		penLabelById?: ReadonlyMap<string, string>;
 	} = $props();
 
-	type Style = 'ranges' | 'lanes' | 'unitLanes';
-	let style = $state<Style>('ranges');
+	type Style = 'numbers' | 'ranges' | 'lanes' | 'unitLanes';
+	let style = $state<Style>('numbers');
+
+	// Numbers: IAF and MAX min ← median → max per column, on both tabs.
+	let numberRows = $derived(
+		style !== 'numbers'
+			? []
+			: columns.map((col) =>
+					columnRangeStats(col, sessions, allMeasurements, defectsByInventoryId),
+				),
+	);
 
 	// Same axes as PressureRangeTab: IAF runs to 15 gf (values clamp), MAX to 1000.
 	let axisMax = $derived(metric === 'IAF' ? 15 : 1000);
@@ -153,13 +167,36 @@
 			ariaLabel="Chart style"
 			bind:value={style}
 			options={[
+				{ value: 'numbers', label: 'Numbers' },
 				{ value: 'ranges', label: 'Ranges' },
 				{ value: 'unitLanes', label: 'Readings by unit' },
 				{ value: 'lanes', label: 'Readings by sample' },
 			]}
 		/>
 	</div>
-	{#if style === 'lanes' || style === 'unitLanes'}
+	{#if style === 'numbers'}
+		<table class="numbers">
+			<thead>
+				<tr>
+					<th scope="col">Column</th>
+					<th scope="col">IAF</th>
+					<th scope="col">MAX</th>
+				</tr>
+			</thead>
+			<tbody>
+				{#each columns as col, i (col.id)}
+					<tr>
+						<th scope="row"
+							><span class="swatch" style:background={colors[i]} aria-hidden="true"
+							></span>{col.name}</th
+						>
+						<td><RangeStatsInline stats={numberRows[i]?.iaf ?? null} counts /></td>
+						<td><RangeStatsInline stats={numberRows[i]?.max ?? null} counts /></td>
+					</tr>
+				{/each}
+			</tbody>
+		</table>
+	{:else if style === 'lanes' || style === 'unitLanes'}
 		<PressureRankLanesChart
 			bands={metric === 'IAF' ? PIAF_BANDS : PMAX_BANDS}
 			{lanes}
@@ -198,5 +235,23 @@
 	}
 	.style-toggle {
 		margin-bottom: 8px;
+	}
+	.numbers {
+		border-collapse: collapse;
+		font-variant-numeric: tabular-nums;
+	}
+	.numbers th[scope='row'] {
+		font-weight: 600;
+		color: var(--text);
+		text-transform: none;
+		letter-spacing: normal;
+		white-space: nowrap;
+	}
+	.numbers .swatch {
+		display: inline-block;
+		width: 10px;
+		height: 10px;
+		margin-right: 8px;
+		vertical-align: baseline;
 	}
 </style>

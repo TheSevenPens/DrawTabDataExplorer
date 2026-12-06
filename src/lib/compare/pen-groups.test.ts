@@ -3,6 +3,7 @@ import type { PressureResponse, PressureRange } from '$data/lib/drawtab-loader.j
 import type { DefectInfo } from '$data/lib/pressure/defects.js';
 import {
 	columnMeasurements,
+	columnRangeStats,
 	columnRangeValues,
 	columnSessions,
 	median,
@@ -46,6 +47,33 @@ describe('column scoping', () => {
 		const ms = [measure('wacom.pen.kp504e', 'WAP.0031', 'IAF', 1)];
 		expect(columnMeasurements(byUnit, ms)).toEqual([]);
 		expect(columnMeasurements(byModel, ms)).toHaveLength(1);
+	});
+});
+
+describe('columnRangeStats', () => {
+	it('summarises IAF and MAX per column, per unit, skipping outlier units', () => {
+		const col = {
+			sessionModelIds: new Set(['wacom.pen.kp504e', 'wacom.pen.kp503e']),
+			sessionUnitIds: new Set<string>(),
+		};
+		const ms = [
+			measure('wacom.pen.kp504e', 'WAP.0030', 'IAF', 1),
+			measure('wacom.pen.kp504e', 'WAP.0030', 'IAF', 3),
+			measure('wacom.pen.kp504e', 'WAP.0031', 'IAF', 4),
+			measure('wacom.pen.kp504e', 'WAP.0031', 'MAX', 700),
+			measure('wacom.pen.kp503e', 'WAP.0010', 'IAF', 99),
+			measure('wacom.pen.other', 'WAP.0099', 'IAF', 50),
+		];
+		const defects = new Map([
+			['WAP.0010', { defects: [{ Kind: 'pressure-outlier-iaf' }] } as unknown as DefectInfo],
+		]);
+		expect(columnRangeStats(col, sessions, ms, defects)).toEqual({
+			// WAP.0030 → median of 1 and 3 = 2; WAP.0031 → 4.
+			iaf: { min: 2, median: 3, max: 4, units: 2, readings: 3 },
+			max: { min: 700, median: 700, max: 700, units: 1, readings: 1 },
+		});
+		const empty = { sessionModelIds: new Set<string>(), sessionUnitIds: new Set<string>() };
+		expect(columnRangeStats(empty, sessions, ms, defects)).toEqual({ iaf: null, max: null });
 	});
 });
 

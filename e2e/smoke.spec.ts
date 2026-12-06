@@ -667,6 +667,40 @@ test.describe('Separator-insensitive ID search', () => {
 		await page.locator('.rail input[type="search"]').fill('kp503e');
 		await expect(page.locator('.rail')).toContainText('KP-503E');
 	});
+
+	test('pen compare IAF / MAX open on Numbers: one row per column, IAF and MAX', async ({
+		page,
+	}) => {
+		await page.goto('/compare/pens');
+		await page.evaluate(() =>
+			localStorage.setItem(
+				'drawtabdata-compare-pens',
+				JSON.stringify({
+					kind: 'pens',
+					seq: 2,
+					columns: [
+						{ id: 'c1', refs: [{ type: 'model', id: 'wacom.pen.kp503e' }], excluded: [] },
+						{ id: 'c2', refs: [{ type: 'model', id: 'wacom.pen.kp504e' }], excluded: [] },
+					],
+				}),
+			),
+		);
+		await page.reload({ waitUntil: 'networkidle' });
+		await page.getByRole('tab', { name: 'IAF' }).click();
+		const style = page.getByRole('group', { name: 'Chart style' });
+		await expect(style.getByRole('button').first()).toHaveText('Numbers');
+		await expect(style.getByRole('button', { name: 'Numbers' })).toHaveAttribute(
+			'aria-pressed',
+			'true',
+		);
+		const table = page.locator('table.numbers');
+		await expect(table.locator('thead th')).toHaveText(['Column', 'IAF', 'MAX']);
+		await expect(table.locator('tbody tr')).toHaveCount(2);
+		// Each row: the column's name, then IAF and MAX as min ← median → max.
+		const cells = table.locator('tbody tr').first().locator('td');
+		await expect(cells.nth(0)).toContainText(/← .+ → .+ gf/);
+		await expect(cells.nth(1)).toContainText(/← .+ → .+ gf/);
+	});
 });
 
 // #348: API Explorer queries run in a Worker that can be stopped.
