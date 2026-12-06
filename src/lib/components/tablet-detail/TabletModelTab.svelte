@@ -148,7 +148,7 @@
 	.field-row {
 		display: flex;
 		gap: 16px;
-		padding: 6px 0;
+		padding: 3px 0;
 		border-bottom: 1px solid var(--border-light);
 	}
 
