@@ -47,7 +47,7 @@
 		hiddenSessionIds = toggleInSet(hiddenSessionIds, id);
 	}
 
-	let activeTab = $state<'specs' | 'pressure' | 'iaf' | 'max'>('specs');
+	let activeTab = $state<'basics' | 'pressure' | 'iaf' | 'max'>('basics');
 </script>
 
 <Nav />
@@ -56,6 +56,10 @@
 	<h1>{item.InventoryId}</h1>
 	<span class="model-link">
 		<a href={resolve('/entity/[entityId]', { entityId: item.PenEntityId })}>{modelName}</a>
+		{#if data.family}
+			<span class="sep">·</span>
+			<a href={resolve('/entity/[entityId]', { entityId: data.family.id })}>{data.family.name}</a>
+		{/if}
 	</span>
 	<CompareMenu
 		kind="pens"
@@ -67,15 +71,16 @@
 
 <Tabs
 	tabs={[
-		{ id: 'specs', label: 'Specs' },
-		{ id: 'pressure', label: 'Pressure Response', badge: pressureSessions.length },
+		{ id: 'basics', label: 'Basics' },
 		{ id: 'iaf', label: 'IAF' },
 		{ id: 'max', label: 'MAX' },
+		{ id: 'pressure', label: 'Pressure Response', badge: pressureSessions.length },
 	] satisfies Tab[]}
 	bind:active={activeTab}
+	hashAliases={{ specs: 'basics' }}
 />
 
-{#if activeTab === 'specs'}
+{#if activeTab === 'basics'}
 	<div class="tab-content">
 		<DetailView
 			item={{ ...item }}
@@ -159,6 +164,10 @@
 	.model-link {
 		font-size: 16px;
 		color: var(--text-muted);
+	}
+	.model-link .sep {
+		margin: 0 0.4em;
+		color: var(--text-dim);
 	}
 	.model-link a {
 		color: var(--link);
