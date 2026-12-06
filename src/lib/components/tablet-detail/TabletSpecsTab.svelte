@@ -9,7 +9,7 @@
 
 	let { tablet, isoSizes }: { tablet: Tablet; isoSizes: ISOPaperSize[] } = $props();
 
-	const specsCol1Groups = ['Digitizer'];
+	const specsCol1Groups = ['Active Area', 'Digitizer'];
 	const specsCol2Groups = ['Display'];
 	// Other Inputs and Connectivity apply to every tablet type; Power only when the
 	// manufacturer published it; Standalone only to STANDALONE.
@@ -19,6 +19,10 @@
 		...(tablet.Power ? ['Power'] : []),
 		...(tablet.Model.Type === 'STANDALONE' ? ['Standalone'] : []),
 	]);
+
+	// Shown in lists, filters, the export and the API, but not on this page:
+	// the raw area in mm² / cm² isn't useful next to the dimensions.
+	const HIDDEN_ON_PAGE = new Set(['DigitizerActiveAreaMm2', 'DigitizerActiveAreaCm2']);
 
 	function getGroupFields(groups: string[]) {
 		return TABLET_FIELDS.filter((f) => groups.includes(f.group));
@@ -56,7 +60,7 @@
 	});
 
 	let specsExport = $derived.by(() => {
-		const groups = ['Digitizer', 'Display', ...specsCol3Groups];
+		const groups = [...specsCol1Groups, 'Display', ...specsCol3Groups];
 		const rows: (string | number)[][] = [];
 		for (const group of groups) {
 			if (group === 'Power') {
@@ -96,7 +100,7 @@
 	{#each [specsCol1Groups, specsCol2Groups, specsCol3Groups] as groups, i (i)}
 		<div>
 			{#each groups as group (group)}
-				{@const groupFields = getGroupFields([group])}
+				{@const groupFields = getGroupFields([group]).filter((f) => !HIDDEN_ON_PAGE.has(f.key))}
 				{@const hasValues = groupFields.some((f) => {
 					const v = f.getValue(tablet);
 					return v && v !== '-';
@@ -155,7 +159,7 @@
 								{/if}
 							{/each}
 						</dl>
-						{#if group === 'Digitizer' && closestISO}
+						{#if group === 'Active Area' && closestISO}
 							<div class="field-row">
 								<dt>Similar ISO Paper</dt>
 								<dd>{closestISO} <span class="computed-badge">computed</span></dd>
