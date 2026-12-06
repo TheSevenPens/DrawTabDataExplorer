@@ -191,10 +191,6 @@
 				<dd>{formatPrice(recs.current.Amount, recs.current.Currency)}</dd>
 			</div>
 		{/if}
-		<div class="basics-item">
-			<dt>Units in Inventory</dt>
-			<dd>{inventoryUnits.length}</dd>
-		</div>
 	</dl>
 </section>
 
