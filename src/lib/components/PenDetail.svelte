@@ -6,8 +6,14 @@
 	import DetailPageFrame from '$lib/components/DetailPageFrame.svelte';
 	import { type Pen, PEN_FIELDS, penFamilyName } from '$data/lib/entities/pen-fields.js';
 	import { entityHref, withFieldHref } from '$lib/field-links.js';
+	import { orderFields, PEN_MODEL_ORDER } from '$lib/basics-field-order.js';
 	// Basics links the pen's family, as the summary strip above does.
-	const MODEL_FIELDS = withFieldHref(PEN_FIELDS, 'PenFamily', (p: Pen) => entityHref(p.PenFamily));
+	// Model fields in the order the tablet Basics uses too.
+	const MODEL_FIELDS = withFieldHref(
+		orderFields(PEN_FIELDS, PEN_MODEL_ORDER),
+		'PenFamily',
+		(p: Pen) => entityHref(p.PenFamily),
+	);
 	import type { InventoryPen } from '$data/lib/entities/inventory-pen-fields.js';
 	import DetailView from '$lib/components/DetailView.svelte';
 	import JsonTab from '$lib/components/JsonTab.svelte';
@@ -84,11 +90,17 @@
 			cleanRangeUnits('MAX', pressureSessions, data.maxMeasurements ?? [], defectsByInventoryId),
 		),
 	);
-	let basicsFields = $derived([
-		...MODEL_FIELDS,
-		rangeStatsField('IAF', 'Model', iafStats),
-		rangeStatsField('MAX', 'Model', maxStats),
-	]);
+	// IAF and MAX go with the other measured/owner rows, before the links.
+	let basicsFields = $derived.by(() => {
+		const at = MODEL_FIELDS.findIndex((f) => f.key === 'LinkCount');
+		const range = [
+			rangeStatsField('IAF', 'Model', iafStats),
+			rangeStatsField('MAX', 'Model', maxStats),
+		];
+		return at < 0
+			? [...MODEL_FIELDS, ...range]
+			: [...MODEL_FIELDS.slice(0, at), ...range, ...MODEL_FIELDS.slice(at)];
+	});
 
 	let colorBy = $state<ColorBy>('session');
 	let sessionColors = $derived(buildSessionColorsBy(pressureSessions, colorBy, $theme));

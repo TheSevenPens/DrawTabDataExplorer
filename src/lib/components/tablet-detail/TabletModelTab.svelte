@@ -2,6 +2,10 @@
 	import EntityLink from '$lib/components/EntityLink.svelte';
 	import { type Tablet } from '$data/lib/drawtab-loader.js';
 	import { TABLET_FIELDS } from '$data/lib/entities/tablet-fields.js';
+	import { orderFields, TABLET_MODEL_ORDER } from '$lib/basics-field-order.js';
+
+	// Model fields in the order the pen Basics uses too.
+	const ORDERED_FIELDS = orderFields(TABLET_FIELDS, TABLET_MODEL_ORDER);
 	import { type TabletFamily } from '$data/lib/entities/tablet-family-fields.js';
 	import { unitPreference, showAltUnits } from '$lib/unit-store.js';
 	import { stripUnit, formatValueWithAlt } from '$lib/field-display.js';
@@ -24,7 +28,7 @@
 	const modelTabGroups = ['Model', 'Physical'];
 
 	function getGroupFields(groups: string[]) {
-		return TABLET_FIELDS.filter((f) => groups.includes(f.group));
+		return ORDERED_FIELDS.filter((f) => groups.includes(f.group));
 	}
 
 	function isUrl(val: string): boolean {
