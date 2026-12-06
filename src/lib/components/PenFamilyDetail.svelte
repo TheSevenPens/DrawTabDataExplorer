@@ -162,14 +162,11 @@
 		{#snippet arrowRange(s: RangeStats | null)}
 			{#if s}
 				{@const t = rangeStatsText(s)}
-				{#if t.min}{t.min} ←
-				{/if}<strong>{t.median}</strong>{#if t.max}
-					→ {t.max}{/if} gf
+				{t.min ? `${t.min} ← ` : ''}<strong>{t.median}</strong>{t.max ? ` → ${t.max}` : ''} gf
 			{:else}—{/if}
 		{/snippet}
 		{#snippet rangeCell(s: RangeStats | null)}
-			{@render arrowRange(s)}{#if s}
-				· {rangeStatsText(s).counts}{/if}
+			{@render arrowRange(s)}{s ? ` · ${rangeStatsText(s).counts}` : ''}
 		{/snippet}
 		{#snippet iafCell()}{@render rangeCell(iafStats)}{/snippet}
 		{#snippet maxCell()}{@render rangeCell(maxStats)}{/snippet}

@@ -8,7 +8,12 @@
 	import type { PressureResponse, PressureRange } from '$data/lib/drawtab-loader.js';
 	import type { DefectInfo } from '$data/lib/pressure/defects.js';
 	import { fmtP } from '$data/lib/pressure/interpolate.js';
-	import { cleanRangeUnits, outlierDefectKind, rangeStats } from '$lib/pressure/range-summary.js';
+	import {
+		cleanRangeUnits,
+		outlierDefectKind,
+		rangeStats,
+		rangeStatsText,
+	} from '$lib/pressure/range-summary.js';
 	import {
 		resolveRangeByUnit,
 		type RangeMetric,
@@ -129,6 +134,7 @@
 	}
 
 	let stats = $derived(rangeStats(resolved));
+	let statsText = $derived(stats ? rangeStatsText(stats) : null);
 
 	// The old Summary, By unit and By sample marker views were replaced by the
 	// two Distribution views; their tables stay: Distribution by unit shows the
@@ -308,7 +314,7 @@
 	/>
 {/if}
 
-{#if stats}
+{#if stats && statsText}
 	{#if view === 'dist'}
 		{#if outlierUnits.length > 0}
 			<p class="outlier-note">
@@ -319,7 +325,7 @@
 		{/if}
 		<div class="table-block">
 			<div class="table-toolbar">
-				<span class="table-label">{metric} — min / median / max</span>
+				<span class="table-label">{metric} — min ← median → max</span>
 				<ExportTableButton
 					entityType="pressure-range"
 					title={`${displayName} — ${metric} summary`}
@@ -328,22 +334,11 @@
 					rows={summaryExportRows}
 				/>
 			</div>
-			<table class="range-summary-table">
-				<tbody>
-					<tr>
-						<th>Min <span class="unit">(gf)</span></th>
-						<td class="mono">{fmtP(stats.min)}</td>
-					</tr>
-					<tr>
-						<th>Median <span class="unit">(gf)</span></th>
-						<td class="mono">{fmtP(stats.median)}</td>
-					</tr>
-					<tr>
-						<th>Max <span class="unit">(gf)</span></th>
-						<td class="mono">{fmtP(stats.max)}</td>
-					</tr>
-				</tbody>
-			</table>
+			<p class="range-summary">
+				{statsText.min ? `${statsText.min} ← ` : ''}<strong>{statsText.median}</strong
+				>{statsText.max ? ` → ${statsText.max}` : ''} gf
+				<span class="counts">· {statsText.counts}</span>
+			</p>
 		</div>
 	{/if}
 	{#if view === 'dist' || view === 'unitLanes'}
@@ -498,31 +493,13 @@
 		color: var(--text-muted);
 	}
 
-	.range-summary-table {
-		border-collapse: collapse;
-		font-size: 13px;
+	.range-summary {
 		margin: 0;
-		width: fit-content;
-	}
-	.range-summary-table th {
-		text-align: left;
-		padding: 6px 14px;
-		font-weight: 600;
-		color: var(--text-muted);
-	}
-	.range-summary-table th .unit {
-		font-size: 11px;
-		font-weight: 400;
-	}
-	.range-summary-table td {
-		padding: 6px 14px;
+		font-size: var(--type-body);
 		font-variant-numeric: tabular-nums;
 	}
-	.range-summary-table tr {
-		border-bottom: 1px solid var(--border);
-	}
-	.range-summary-table tr:last-child {
-		border-bottom: none;
+	.range-summary .counts {
+		color: var(--text-muted);
 	}
 
 	.range-table {
