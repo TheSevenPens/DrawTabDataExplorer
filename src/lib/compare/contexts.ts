@@ -153,6 +153,7 @@ export function penCompareData(
 				label: u.InventoryId,
 				detail: pen ? penBrandAndName(pen) : u.PenEntityId,
 				modelId: lc(u.PenEntityId),
+				unitPageId: u._id,
 				searchTexts: pen ? [pen.PenId] : [],
 			};
 		}),
