@@ -86,7 +86,7 @@
 	let links = $derived(pen.Links ?? []);
 	let activeTab = $state<
 		| 'model'
-		| 'specs'
+		| 'basics'
 		| 'tablets'
 		| 'included'
 		| 'inventory'
@@ -188,18 +188,19 @@
 <Tabs
 	tabs={[
 		{ id: 'model', label: 'Model' },
-		{ id: 'specs', label: 'Specs' },
+		{ id: 'basics', label: 'Basics' },
 		{ id: 'tablets', label: 'Compatible Tablets' },
 		{ id: 'included', label: 'Included With' },
 		{ id: 'inventory', label: 'Inventory', badge: inventoryUnits.length },
-		{ id: 'pressure', label: 'Pressure Response' },
 		{ id: 'iaf', label: 'IAF' },
 		{ id: 'max', label: 'MAX' },
+		{ id: 'pressure', label: 'Pressure Response' },
 		{ id: 'recs', label: 'Rating & Price', visible: !recs.isEmpty },
 		{ id: 'links', label: 'Links', badge: links.length, visible: links.length > 0 },
 		{ id: 'json', label: 'JSON' },
 	] satisfies Tab[]}
 	bind:active={activeTab}
+	hashAliases={{ specs: 'basics' }}
 />
 
 {#if activeTab === 'model'}
@@ -208,7 +209,7 @@
 	</div>
 {/if}
 
-{#if activeTab === 'specs'}
+{#if activeTab === 'basics'}
 	<div class="tab-content">
 		<DetailView item={pen} fields={PEN_FIELDS} fieldGroups={['Sensors', 'Controls']} />
 	</div>
