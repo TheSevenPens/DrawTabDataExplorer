@@ -189,9 +189,14 @@ export async function load({ params, parent }) {
 			);
 			// How many of each member pen model are in the inventory.
 			const inventoryPenCounts = countByEntity(allInventory, (p) => p.PenEntityId);
+			// The family's own units, for its Inventory tab.
+			const inventoryUnits = allInventory
+				.filter((u) => memberPenIds.has(u.PenEntityId))
+				.sort((a, b) => a.InventoryId.localeCompare(b.InventoryId, undefined, { numeric: true }));
 			return {
 				entityType,
 				family,
+				inventoryUnits,
 				memberPens,
 				pressureSessions,
 				defectsByInventoryId,

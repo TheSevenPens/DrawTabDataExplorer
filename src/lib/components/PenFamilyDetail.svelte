@@ -28,11 +28,15 @@
 		toggleInSet,
 	} from '$lib/pressure/chart-session-state.js';
 	import type { DefectInfo } from '$data/lib/pressure/defects.js';
+	import type { InventoryPen } from '$data/lib/entities/inventory-pen-fields.js';
+	import EmptyState from '$lib/components/EmptyState.svelte';
 
 	let { data } = $props();
 	let family: PenFamily = $derived(data.family);
 	let memberPens: Pen[] = $derived(data.memberPens);
 	let pressureSessions: PressureResponse[] = $derived(data.pressureSessions ?? []);
+	// The units in inventory whose pen is in this family.
+	let inventoryUnits: InventoryPen[] = $derived(data.inventoryUnits ?? []);
 	let defectsByInventoryId: ReadonlyMap<string, DefectInfo> = $derived(
 		data.defectsByInventoryId ?? new Map(),
 	);
@@ -65,7 +69,7 @@
 		hiddenSessionIds = toggleInSet(hiddenSessionIds, id);
 	}
 
-	let activeTab = $state<'basics' | 'pressure' | 'iaf' | 'max'>('basics');
+	let activeTab = $state<'basics' | 'inventory' | 'pressure' | 'iaf' | 'max'>('basics');
 
 	let sortedMemberPens: Pen[] = $derived([...memberPens].sort(comparePenByYearDesc));
 </script>
@@ -88,6 +92,7 @@
 <Tabs
 	tabs={[
 		{ id: 'basics', label: 'Basics' },
+		{ id: 'inventory', label: 'Inventory', badge: inventoryUnits.length },
 		{ id: 'iaf', label: 'IAF' },
 		{ id: 'max', label: 'MAX' },
 		{ id: 'pressure', label: 'Pressure Response', badge: pressureSessions.length },
@@ -145,6 +150,45 @@
 			</table>
 		{:else}
 			<p class="dim">No pens are linked to this family.</p>
+		{/if}
+	</div>
+{/if}
+
+{#if activeTab === 'inventory'}
+	<div class="tab-content">
+		{#if inventoryUnits.length > 0}
+			<table class="pen-table">
+				<thead>
+					<tr>
+						<th>Inventory ID</th>
+						<th>Pen</th>
+						<th>Tech</th>
+						<th>Came With Tablet</th>
+						<th>Defective</th>
+					</tr>
+				</thead>
+				<tbody>
+					{#each inventoryUnits as u (u._id)}
+						{@const pen = memberPens.find((p) => p.EntityId === u.PenEntityId)}
+						<tr>
+							<td><a href={resolve('/pen-inventory/[id]', { id: u._id })}>{u.InventoryId}</a></td>
+							<td>
+								{#if pen}
+									<a href={resolve('/entity/[entityId]', { entityId: pen.EntityId })}>
+										{penBrandAndName(pen)}
+										{#if !penIdRedundantInName(pen)}<span class="dim">({pen.PenId})</span>{/if}
+									</a>
+								{:else}{u.PenEntityId}{/if}
+							</td>
+							<td>{u.PenTech}{u.PenTechSubtype ? ` (${u.PenTechSubtype})` : ''}</td>
+							<td>{u.WithTabletInventoryId || ''}</td>
+							<td>{(u.Defects?.length ?? 0) > 0 ? 'YES' : ''}</td>
+						</tr>
+					{/each}
+				</tbody>
+			</table>
+		{:else}
+			<EmptyState>You don't own a unit of any pen in this family.</EmptyState>
 		{/if}
 	</div>
 {/if}
