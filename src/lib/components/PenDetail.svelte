@@ -224,23 +224,20 @@
 {#if activeTab === 'basics'}
 	<div class="tab-content">
 		<!-- Everything about the pen in one place (Model and Specs were two
-			 tabs): the model on the left, its specs on the right. -->
+			 tabs): the model and its physical specs on the left; pressure, sensors and
+			 controls on the right. -->
+		{#snippet iafCell()}<RangeStatsInline stats={iafStats} counts />{/snippet}
+		{#snippet maxCell()}<RangeStatsInline stats={maxStats} counts />{/snippet}
 		<div class="basics-cols">
 			<div>
-				{#snippet iafCell()}<RangeStatsInline stats={iafStats} counts />{/snippet}
-				{#snippet maxCell()}<RangeStatsInline stats={maxStats} counts />{/snippet}
-				<DetailView
-					item={pen}
-					fields={basicsFields}
-					fieldGroups={['Model', 'Pressure']}
-					cells={{ RangeIAF: iafCell, RangeMAX: maxCell }}
-				/>
+				<DetailView item={pen} fields={basicsFields} fieldGroups={['Model', 'Physical']} />
 			</div>
 			<div>
 				<DetailView
 					item={pen}
-					fields={PEN_FIELDS}
-					fieldGroups={['Physical', 'Sensors', 'Controls']}
+					fields={basicsFields}
+					fieldGroups={['Pressure', 'Sensors', 'Controls']}
+					cells={{ RangeIAF: iafCell, RangeMAX: maxCell }}
 				/>
 			</div>
 		</div>
