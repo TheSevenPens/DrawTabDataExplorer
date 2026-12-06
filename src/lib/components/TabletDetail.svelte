@@ -15,7 +15,6 @@
 	import { buildPenNameMap } from '$lib/pen-helpers.js';
 	import JsonTab from '$lib/components/JsonTab.svelte';
 	import TabletModelTab from '$lib/components/tablet-detail/TabletModelTab.svelte';
-	import TabletSpecsTab from '$lib/components/tablet-detail/TabletSpecsTab.svelte';
 	import TabletCompatiblePensTab from '$lib/components/tablet-detail/TabletCompatiblePensTab.svelte';
 	import TabletInventoryTab from '$lib/components/tablet-detail/TabletInventoryTab.svelte';
 	import TabletSimilarTab from '$lib/components/tablet-detail/TabletSimilarTab.svelte';
@@ -37,16 +36,7 @@
 	);
 
 	let activeTab = $state<
-		| 'basics'
-		| 'specs'
-		| 'size'
-		| 'force'
-		| 'pens'
-		| 'inventory'
-		| 'similar'
-		| 'recs'
-		| 'links'
-		| 'json'
+		'basics' | 'size' | 'force' | 'pens' | 'inventory' | 'similar' | 'recs' | 'links' | 'json'
 	>('basics');
 
 	let isPenTablet = $derived(tablet.Model.Type === 'PENTABLET');
@@ -154,7 +144,6 @@
 <Tabs
 	tabs={[
 		{ id: 'basics', label: 'Basics' },
-		{ id: 'specs', label: 'Specs' },
 		{ id: 'pens', label: 'Pens' },
 		{ id: 'inventory', label: 'Inventory', badge: inventoryUnits.length },
 		{ id: 'size', label: 'Size' },
@@ -165,14 +154,18 @@
 		{ id: 'json', label: 'JSON' },
 	] satisfies Tab[]}
 	bind:active={activeTab}
-	hashAliases={{ model: 'basics' }}
+	hashAliases={{ model: 'basics', specs: 'basics' }}
 />
 
 <section class="tab-content">
 	{#if activeTab === 'basics'}
-		<TabletModelTab {tablet} {family} {includedPenItems} lastDriverIds={data.lastDriverIds ?? {}} />
-	{:else if activeTab === 'specs'}
-		<TabletSpecsTab {tablet} {isoSizes} />
+		<TabletModelTab
+			{tablet}
+			{family}
+			{isoSizes}
+			includedPens={data.includedPens ?? []}
+			lastDriverIds={data.lastDriverIds ?? {}}
+		/>
 	{:else if activeTab === 'size'}
 		<TabletSizeComparison {tablet} {allTablets} {isoSizes} />
 	{:else if activeTab === 'force' && canShowForce}

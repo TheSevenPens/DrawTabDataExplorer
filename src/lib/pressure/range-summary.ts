@@ -132,3 +132,28 @@ export function rangeStatsByUnit(
 		}),
 	);
 }
+
+/**
+ * One pen model's IAF and MAX summaries from the whole dataset — the same
+ * numbers its own Basics Pressure section shows (its sessions and
+ * measurements only, defective units left out). Used where another page
+ * talks about the pen, e.g. a tablet's included pen.
+ */
+export function penRangeSummary(
+	penEntityId: string,
+	allSessions: readonly PressureResponse[],
+	allMeasurements: readonly PressureRange[],
+	defectsByInventoryId: ReadonlyMap<string, DefectInfo>,
+): { iaf: RangeStats | null; max: RangeStats | null } {
+	const sessions = allSessions.filter((s) => s.PenEntityId === penEntityId);
+	const of = (metric: RangeMetric) =>
+		rangeStats(
+			cleanRangeUnits(
+				metric,
+				sessions,
+				allMeasurements.filter((m) => m.Metric === metric && m.PenEntityId === penEntityId),
+				defectsByInventoryId,
+			),
+		);
+	return { iaf: of('IAF'), max: of('MAX') };
+}
