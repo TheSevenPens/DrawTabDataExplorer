@@ -31,5 +31,7 @@ export function cardRows(
 			return { kindLabel: `${noun} unit` };
 		case 'family':
 			return { kindLabel: `family · ${plural(n, noun)}` };
+		case 'group':
+			return { kindLabel: `group · ${plural(n, noun)}` };
 	}
 }

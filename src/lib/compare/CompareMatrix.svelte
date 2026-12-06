@@ -66,6 +66,7 @@
 		model: '',
 		family: 'family',
 		unit: 'unit',
+		group: 'group',
 	};
 
 	let memberColumnCount = $derived(memberHeaders.reduce((n, h) => n + Math.max(1, h.length), 0));
@@ -106,7 +107,9 @@
 									onclick={(e) => columnMenu(e, col)}>⋯</button
 								>
 							</div>
-							{#if col.refs[0]?.ref.type === 'family'}
+							{#if col.kind === 'group'}
+								<span class="name">{col.name}</span>
+							{:else if col.refs[0]?.ref.type === 'family'}
 								<a
 									class="name"
 									href={resolve('/entity/[entityId]', { entityId: col.refs[0].ref.id })}
@@ -121,7 +124,7 @@
 							{:else}
 								<span class="name">{col.name}</span>
 							{/if}
-							{#if col.kind === 'family'}
+							{#if col.kind === 'family' || col.kind === 'group'}
 								<ul class="chips">
 									{#each col.refs as r (r.ref.type + r.ref.id)}
 										<li class="chip" class:missing={r.missing}>

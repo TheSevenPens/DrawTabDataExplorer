@@ -31,8 +31,8 @@ export interface ResolveContext<T> {
 	modelLabel(m: T): string;
 }
 
-/** What a column is: its one ref's type. */
-export type ColumnKind = MemberType;
+/** What a column is: its one ref's type, or a named custom group. */
+export type ColumnKind = MemberType | 'group';
 
 export interface ResolvedRef {
 	ref: MemberRef;
@@ -100,8 +100,8 @@ export function resolveColumn<T>(col: CompareColumn, ctx: ResolveContext<T>): Re
 		return { id, label: m ? ctx.modelLabel(m) : id };
 	});
 
-	const kind: ColumnKind = col.refs[0]?.type ?? 'model';
-	const name = refs[0]?.label ?? 'Empty';
+	const kind: ColumnKind = col.name !== undefined ? 'group' : (col.refs[0]?.type ?? 'model');
+	const name = col.name ?? refs[0]?.label ?? 'Empty';
 
 	return {
 		id: col.id,

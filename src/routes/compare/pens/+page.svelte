@@ -67,6 +67,7 @@
 </script>
 
 <CompareWorkspace
+	allowGroups
 	kind="pens"
 	ctx={compare.ctx}
 	candidates={compare.candidates}

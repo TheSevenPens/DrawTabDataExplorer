@@ -667,10 +667,26 @@ working comparison per kind**, kept in the browser
 up to `MAX_COLUMNS` (8) columns; each column is **one** model, family
 (expanded **live** from the data, minus excluded members) or, for pens,
 inventory unit (the unit's model for specs, only its own sessions for
-pressure). Grouping several refs into one column was removed for now (it
-will come back in a different form); saved group columns are split into
-one column per ref on load (`parseComparison`). Everything that changes a comparison is a pure function in
+pressure). Saved multi-ref columns are split into one column per ref on
+load (`parseComparison`). Everything that changes a comparison is a pure function in
 [`compare/model.ts`](src/lib/compare/model.ts); the UI only calls them.
+
+- **Custom groups (pens).** A "Compare" dropdown above the rail's add
+  button switches between **Pens and families** (the comparison above) and
+  **Custom groups** — a second working comparison, stored under its own
+  key (`groupComparisons`, `store.ts`; the mode is remembered too), so
+  switching loses nothing. There a column is a **named group**
+  (`CompareColumn.name`) of any number of model and family refs (no
+  units): **new group** adds an empty "Group N", the name is edited on its
+  rail card, and each card lists its members with ✕ plus a "+ add" that
+  opens the picker for that group (`createGroup` / `renameGroup` /
+  `addRefsToColumn` / `removeRefFromColumn`). A ref is in one group at
+  most; `parseComparison(raw, kind, 'groups')` keeps groups whole.
+  Downstream a group is one column (`ColumnKind` `'group'`, named by
+  the group): summary, "expand groups", IAF / MAX, pressure and exports
+  all treat it like a family. The column's `excluded` list applies to
+  every family inside it. `/compare/tablets` doesn't offer the mode
+  (`allowGroups` on `CompareWorkspace`).
 
 - **Resolve, then summarise.** `resolveColumns` turns refs into records;
   `buildSummaryGroups` summarises each column (shared value, smallest –
