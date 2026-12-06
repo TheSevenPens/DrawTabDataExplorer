@@ -64,7 +64,7 @@
 		hiddenSessionIds = toggleInSet(hiddenSessionIds, id);
 	}
 
-	let activeTab = $state<'specs' | 'members' | 'pressure' | 'iaf' | 'max'>('specs');
+	let activeTab = $state<'basics' | 'members' | 'pressure' | 'iaf' | 'max'>('basics');
 
 	let sortedMemberPens: Pen[] = $derived([...memberPens].sort(comparePenByYearDesc));
 </script>
@@ -86,16 +86,17 @@
 
 <Tabs
 	tabs={[
-		{ id: 'specs', label: 'Specs' },
+		{ id: 'basics', label: 'Basics' },
 		{ id: 'members', label: 'Pens', badge: memberPens.length },
 		{ id: 'pressure', label: 'Pressure Response', badge: pressureSessions.length },
 		{ id: 'iaf', label: 'IAF' },
 		{ id: 'max', label: 'MAX' },
 	] satisfies Tab[]}
 	bind:active={activeTab}
+	hashAliases={{ specs: 'basics' }}
 />
 
-{#if activeTab === 'specs'}
+{#if activeTab === 'basics'}
 	<div class="tab-content">
 		<DetailView item={family} fields={PEN_FAMILY_FIELDS} fieldGroups={PEN_FAMILY_FIELD_GROUPS} />
 	</div>
