@@ -699,6 +699,32 @@ test.describe('Separator-insensitive ID search', () => {
 		await expect(page.getByRole('heading', { name: 'digitizer dimensions' })).toHaveCount(0);
 	});
 
+	test('tablet compare Pens tab: each column’s included pens with IAF and MAX', async ({
+		page,
+	}) => {
+		await page.goto('/compare/tablets');
+		await page.evaluate(() =>
+			localStorage.setItem(
+				'drawtabdata-compare-tablets',
+				JSON.stringify({
+					kind: 'tablets',
+					seq: 1,
+					columns: [
+						{ id: 'c1', refs: [{ type: 'model', id: 'wacom.tablet.ptk1240' }], excluded: [] },
+					],
+				}),
+			),
+		);
+		await page.reload({ waitUntil: 'networkidle' });
+		await page.getByRole('tab', { name: 'Pens' }).click();
+		await expect(page).toHaveURL(/#pens$/);
+		const table = page.locator('table.pens');
+		await expect(table.locator('thead th')).toHaveText(['Pen', 'IAF', 'MAX']);
+		const pen = table.locator('tbody tr').nth(1);
+		await expect(pen.getByRole('link')).toHaveAttribute('href', /\/entity\/wacom\.pen\./);
+		await expect(pen.locator('td').nth(1)).toContainText(/← .+ → .+ gf/);
+	});
+
 	test('pen compare IAF / MAX open on Numbers: one row per column, IAF and MAX', async ({
 		page,
 	}) => {

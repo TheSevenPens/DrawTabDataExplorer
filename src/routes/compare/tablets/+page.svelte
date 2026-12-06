@@ -11,6 +11,7 @@
 	import CompareWorkspace from '$lib/compare/CompareWorkspace.svelte';
 	import TabletSizesView from '$lib/compare/TabletSizesView.svelte';
 	import TabletSizeDistributionView from '$lib/compare/TabletSizeDistributionView.svelte';
+	import TabletPensView from '$lib/compare/TabletPensView.svelte';
 	import { tabletCompareData } from '$lib/compare/contexts';
 	import type { MemberRef } from '$lib/compare/model';
 
@@ -54,6 +55,7 @@
 	extraTabs={[
 		{ id: 'sizes', label: 'Sizes' },
 		{ id: 'size-distribution', label: 'Size Distribution' },
+		{ id: 'pens', label: 'Pens' },
 	]}
 >
 	{#snippet views(tab, columns, colors)}
@@ -61,6 +63,13 @@
 			<TabletSizesView {columns} {colors} />
 		{:else if tab === 'size-distribution'}
 			<TabletSizeDistributionView {columns} {colors} {allTablets} />
+		{:else if tab === 'pens'}
+			<TabletPensView
+				{columns}
+				{colors}
+				allPens={data.allPens as Pen[]}
+				penRanges={data.penRanges}
+			/>
 		{/if}
 	{/snippet}
 </CompareWorkspace>
