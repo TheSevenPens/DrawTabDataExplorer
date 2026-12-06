@@ -49,7 +49,7 @@
 		{#if hasValues}
 			<div class="detail-col">
 				<section class="field-group" id="group-{group.toLowerCase()}">
-					<div class="group-header"><h2>{group}</h2></div>
+					<h2>{group}</h2>
 					<dl>
 						{#each groupFields as f (f.key)}
 							{@const val = f.getValue(tablet)}
@@ -111,10 +111,14 @@
 {/each}
 
 <style>
+	/* Looks like the pen Basics tab (DetailView inside PenDetail's
+	   .basics-cols): two columns that stack when narrow, wide-tracked caps
+	   headings, roomy rows. Keep the two in step. */
 	.detail-columns {
 		display: grid;
-		grid-template-columns: 1fr 1fr 1fr;
-		gap: 20px;
+		grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+		gap: 0 40px;
+		align-items: start;
 	}
 
 	.detail-col {
@@ -122,23 +126,17 @@
 	}
 
 	.field-group {
-		margin-bottom: 16px;
-	}
-
-	.group-header {
-		display: flex;
-		align-items: center;
-		gap: 8px;
-		margin-bottom: 6px;
-		padding-bottom: 3px;
-		border-bottom: 2px solid var(--border);
+		margin-bottom: 24px;
 	}
 
 	h2 {
-		font-size: 14px;
+		font-size: var(--type-micro);
 		font-weight: 600;
-		color: var(--text);
-		margin-bottom: 0;
+		color: var(--text-muted);
+		text-transform: uppercase;
+		letter-spacing: var(--track-wide);
+		margin-bottom: 10px;
+		padding-bottom: 0;
 	}
 
 	dl {
@@ -149,31 +147,31 @@
 
 	.field-row {
 		display: flex;
-		gap: 8px;
-		padding: 3px 0;
-		border-bottom: 1px solid var(--border);
-		font-size: 13px;
+		gap: 16px;
+		padding: 6px 0;
+		border-bottom: 1px solid var(--border-light);
 	}
 
 	dt {
-		min-width: 100px;
+		min-width: 180px;
 		font-weight: 600;
+		font-size: 13px;
 		color: var(--text-muted);
-		flex-shrink: 0;
 	}
 
 	dd {
+		font-size: 13px;
 		color: var(--text);
 		word-break: break-all;
 	}
 
 	dd a {
-		color: var(--link);
+		color: var(--accent);
 		text-decoration: none;
 	}
 
 	dd a:hover {
-		text-decoration: underline;
+		color: var(--accent-hover);
 	}
 
 	.box-items {
@@ -185,12 +183,14 @@
 
 	.computed-badge {
 		display: inline-block;
-		margin-left: 4px;
-		padding: 1px 4px;
-		font-size: 10px;
+		margin-left: 6px;
+		padding: 1px 5px;
+		font-size: var(--type-micro);
+		text-transform: uppercase;
+		letter-spacing: var(--track-wide);
 		color: var(--text-dim);
-		border: 1px solid var(--border-light);
-		border-radius: 3px;
+		border: 1px solid var(--border);
+		border-radius: var(--radius);
 		vertical-align: middle;
 	}
 </style>
