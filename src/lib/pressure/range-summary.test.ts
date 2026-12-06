@@ -52,21 +52,23 @@ describe('cleanRangeUnits + rangeStats', () => {
 });
 
 describe('formatRangeStats', () => {
-	it('shows range, median and counts, or a dash', () => {
+	it('reads min ← median → max, then the counts, or a dash', () => {
 		expect(formatRangeStats({ min: 1, median: 3, max: 6, units: 3, readings: 4 })).toBe(
-			'1.0 – 6.0 gf · median 3.0 · 3 units, 4 readings',
+			'1.0 ← 3.0 → 6.0 gf · 3 units, 4 readings',
 		);
 		expect(formatRangeStats({ min: 2, median: 2, max: 2, units: 1, readings: 1 })).toBe(
-			'2.0 gf · median 2.0 · 1 unit, 1 reading',
+			'2.0 gf · 1 unit, 1 reading',
 		);
 		expect(formatRangeStats(null)).toBe('—');
 	});
 
 	it('splits into pieces so a page can bold the median', () => {
 		expect(rangeStatsText({ min: 1, median: 3, max: 6, units: 3, readings: 4 })).toEqual({
-			range: '1.0 – 6.0 gf',
+			min: '1.0',
 			median: '3.0',
+			max: '6.0',
 			counts: '3 units, 4 readings',
 		});
+		expect(rangeStatsText({ min: 2, median: 2, max: 2, units: 1, readings: 1 }).min).toBe('');
 	});
 });

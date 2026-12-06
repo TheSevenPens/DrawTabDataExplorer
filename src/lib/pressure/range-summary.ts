@@ -68,27 +68,33 @@ export function rangeStats(units: readonly ResolvedRangeUnit[]): RangeStats | nu
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
+/**
+ * The pieces of "3.1 ← **3.6** → 4.1 gf": min, then the median (the page
+ * sets it in bold), then max — arrows point out from the median. When every
+ * unit agrees, `min` / `max` are empty and only "3.6 gf" shows.
+ */
 export interface RangeStatsText {
-	/** "4.2 – 6.8 gf", or "4.2 gf" when every unit agrees. */
-	range: string;
-	/** "5.1" — the page sets it in bold. */
+	min: string;
 	median: string;
+	max: string;
 	/** "9 units, 23 readings". */
 	counts: string;
 }
 
-/** The pieces of a summary line, so a page can style the median. */
 export function rangeStatsText(s: RangeStats): RangeStatsText {
+	const same = s.min === s.max;
 	return {
-		range: s.min === s.max ? `${fmtP(s.min)} gf` : `${fmtP(s.min)} – ${fmtP(s.max)} gf`,
+		min: same ? '' : fmtP(s.min),
 		median: fmtP(s.median),
+		max: same ? '' : fmtP(s.max),
 		counts: `${plural(s.units, 'unit')}, ${plural(s.readings, 'reading')}`,
 	};
 }
 
-/** "4.2 – 6.8 gf · median 5.1 · 9 units, 23 readings", or "—" with no data. */
+/** "3.1 ← 3.6 → 4.1 gf · 9 units, 23 readings" as plain text, or "—" with no data. */
 export function formatRangeStats(s: RangeStats | null): string {
 	if (!s) return '—';
 	const t = rangeStatsText(s);
-	return `${t.range} · median ${t.median} · ${t.counts}`;
+	const range = t.min ? `${t.min} ← ${t.median} → ${t.max} gf` : `${t.median} gf`;
+	return `${range} · ${t.counts}`;
 }

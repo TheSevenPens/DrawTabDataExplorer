@@ -29,6 +29,7 @@
 	} from '$lib/pressure/chart-session-state.js';
 	import type { DefectInfo } from '$data/lib/pressure/defects.js';
 	import type { AnyFieldDisplayDef } from '@thesevenpens/queriton';
+	import type { ResolvedRangeUnit } from '$data/lib/pressure/range-resolve.js';
 	import {
 		cleanRangeUnits,
 		formatRangeStats,
@@ -97,6 +98,22 @@
 			cleanRangeUnits('MAX', pressureSessions, data.maxMeasurements ?? [], defectsByInventoryId),
 		),
 	);
+	// Per pen: the same per-unit rule, over that pen's units only.
+	const statsByPen = (units: ResolvedRangeUnit[]) => {
+		const byPen = new Map<string, ResolvedRangeUnit[]>();
+		for (const u of units) byPen.set(u.penEntityId, [...(byPen.get(u.penEntityId) ?? []), u]);
+		return new Map([...byPen].map(([id, us]) => [id, rangeStats(us)]));
+	};
+	let penIaf = $derived(
+		statsByPen(
+			cleanRangeUnits('IAF', pressureSessions, data.iafMeasurements ?? [], defectsByInventoryId),
+		),
+	);
+	let penMax = $derived(
+		statsByPen(
+			cleanRangeUnits('MAX', pressureSessions, data.maxMeasurements ?? [], defectsByInventoryId),
+		),
+	);
 	let basicsFields = $derived.by(() => {
 		const at = PEN_FAMILY_FIELDS.findIndex((fd) => fd.key === 'ModelIds') + 1;
 		return [
@@ -141,11 +158,18 @@
 
 {#if activeTab === 'basics'}
 	<div class="tab-content">
-		{#snippet rangeCell(s: RangeStats | null)}
+		<!-- "3.1 ← **3.6** → 4.1 gf": min, median (bold), max. -->
+		{#snippet arrowRange(s: RangeStats | null)}
 			{#if s}
 				{@const t = rangeStatsText(s)}
-				{t.range} · median <strong>{t.median}</strong> · {t.counts}
+				{#if t.min}{t.min} ←
+				{/if}<strong>{t.median}</strong>{#if t.max}
+					→ {t.max}{/if} gf
 			{:else}—{/if}
+		{/snippet}
+		{#snippet rangeCell(s: RangeStats | null)}
+			{@render arrowRange(s)}{#if s}
+				· {rangeStatsText(s).counts}{/if}
 		{/snippet}
 		{#snippet iafCell()}{@render rangeCell(iafStats)}{/snippet}
 		{#snippet maxCell()}{@render rangeCell(maxStats)}{/snippet}
@@ -179,7 +203,15 @@
 		{#if sortedMemberPens.length > 0}
 			<table class="pen-table">
 				<thead>
-					<tr><th>Name</th><th>Year</th><th class="num">In inventory</th></tr>
+					<tr>
+						<th>Name</th>
+						<th>Year</th>
+						<th class="num">Buttons</th>
+						<th>Eraser</th>
+						<th>IAF</th>
+						<th>MAX</th>
+						<th class="num">In inventory</th>
+					</tr>
 				</thead>
 				<tbody>
 					{#each sortedMemberPens as p (p.EntityId)}
@@ -192,6 +224,10 @@
 								</a>
 							</td>
 							<td class="year">{p.ReleaseYear || ''}</td>
+							<td class="num">{p.ButtonCount ?? ''}</td>
+							<td>{p.Eraser ?? ''}</td>
+							<td class="range">{@render arrowRange(penIaf.get(p.EntityId) ?? null)}</td>
+							<td class="range">{@render arrowRange(penMax.get(p.EntityId) ?? null)}</td>
 							<td class="num"
 								>{#if inv > 0}{inv}{:else}<span class="dim">0</span>{/if}</td
 							>
@@ -340,6 +376,10 @@
 		color: var(--text-muted);
 		width: 60px;
 	}
+	.pen-table td.range {
+		white-space: nowrap;
+	}
+
 	.pen-table th.num,
 	.pen-table td.num {
 		text-align: right;
