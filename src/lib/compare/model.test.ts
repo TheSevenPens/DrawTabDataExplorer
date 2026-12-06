@@ -154,15 +154,39 @@ describe('moveColumn', () => {
 describe('custom groups', () => {
 	const unit = (id: string): MemberRef => ({ type: 'unit', id });
 
-	it('creates empty groups named Group 1, Group 2 … reusing the smallest free number', () => {
+	it('creates empty groups named Untitled group 1, 2 … reusing the smallest free number', () => {
 		let c = createGroup(createGroup(emptyComparison('pens')));
 		expect(c.columns.map((col) => [col.name, col.refs])).toEqual([
-			['Group 1', []],
-			['Group 2', []],
+			['Untitled group 1', []],
+			['Untitled group 2', []],
 		]);
 		c = removeColumn(c, c.columns[0].id);
-		expect(createGroup(c).columns.map((col) => col.name)).toEqual(['Group 2', 'Group 1']);
+		expect(createGroup(c).columns.map((col) => col.name)).toEqual([
+			'Untitled group 2',
+			'Untitled group 1',
+		]);
 		expect(createGroup(emptyComparison('pens'), '  Mine ').columns[0].name).toBe('Mine');
+	});
+
+	it('numbers past saved names, and leaves an old "Group N" name alone', () => {
+		let c = parseComparison(
+			{
+				kind: 'pens',
+				seq: 2,
+				columns: [
+					{ id: 'c1', name: 'Group 1', refs: [], excluded: [] },
+					{ id: 'c2', name: 'Untitled group 1', refs: [], excluded: [] },
+				],
+			},
+			'pens',
+			'groups',
+		);
+		c = createGroup(c);
+		expect(c.columns.map((col) => col.name)).toEqual([
+			'Group 1',
+			'Untitled group 1',
+			'Untitled group 2',
+		]);
 	});
 
 	it('stops at MAX_COLUMNS', () => {
@@ -178,7 +202,7 @@ describe('custom groups', () => {
 		expect(c.columns[0].name).toBe('Slim pens');
 		c = renameGroup(c, b, '   ');
 		expect(c.columns[1].name).toBe(defaultGroupName(c, b));
-		expect(c.columns[1].name).toBe('Group 1');
+		expect(c.columns[1].name).toBe('Untitled group 1');
 	});
 
 	it('adds refs to one group, lowercased, skipping any ref another group holds', () => {
@@ -219,7 +243,7 @@ describe('custom groups', () => {
 		expect(c.columns).toEqual([
 			{ id: 'c1', name: 'Wacom', refs: [model('a'), family('f')], excluded: ['x'] },
 			// The duplicate 'a' is dropped; a nameless column gets a default name.
-			{ id: 'c2', name: 'Group 1', refs: [unit('u1')], excluded: [] },
+			{ id: 'c2', name: 'Untitled group 1', refs: [unit('u1')], excluded: [] },
 		]);
 		// The same data in the normal comparison splits into one column per ref.
 		const flat = parseComparison(stored, 'pens');

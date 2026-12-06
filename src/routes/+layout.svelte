@@ -242,6 +242,11 @@
 		/* Faint accent-tinted ground for "this cell matters" highlights
 		   (compare diffs, filter pills). Not for text — pair with --text. */
 		--accent-wash: #e4f0f8;
+		/* Ground of a compare-matrix row whose columns differ. Lavender
+		   (oklch 0.90 0.055 300), not the accent wash: the pale blue was
+		   nearly invisible on the grey page. --text on it 11.6:1, --text-dim
+		   4.9:1. */
+		--diff-wash: #e3d6fe;
 		--danger-wash: #f9e8e6;
 		--bg: #efefef;
 		--bg-card: #fafafa;
@@ -308,6 +313,9 @@
 		--danger: #ff4d2e;
 
 		--accent-wash: #1f3743;
+		/* Deep violet (oklch 0.32 0.075 300): --text on it 11.2:1,
+		   --text-dim 4.6:1. */
+		--diff-wash: #392953;
 		--danger-wash: #3a2320;
 		--bg: #222222;
 		--bg-card: #2b2b2b;
@@ -566,5 +574,28 @@
 
 	:global(a) {
 		color: var(--link);
+	}
+
+	/* A Nav / SubNav word. The active one is semi-bold — colour alone (grey
+	   vs full ink) was too close to tell apart at a glance. An invisible
+	   bold copy of the label (data-label) holds every word at its bold
+	   width, so the row doesn't shift when the selection changes; being
+	   visibility: hidden, the copy isn't read out either. */
+	:global(.chrome-word) {
+		display: inline-flex;
+		flex-direction: column;
+	}
+	:global(.chrome-word)::after {
+		content: attr(data-label);
+		font-weight: 600;
+		height: 0;
+		overflow: hidden;
+		visibility: hidden;
+		pointer-events: none;
+		user-select: none;
+	}
+	:global(.active.chrome-word),
+	:global(.active > .chrome-word) {
+		font-weight: 600;
 	}
 </style>

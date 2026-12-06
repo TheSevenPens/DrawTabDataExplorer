@@ -12,10 +12,12 @@
 	import type { ResolvedColumn } from './resolve';
 	import type { SummaryGroup } from './summary';
 	import type { MemberHeader } from './dnd';
+	import { matrixKindLabel } from './rail-cards';
 
 	let {
 		columns,
 		colors,
+		noun,
 		view,
 		summaryGroups,
 		memberGroups,
@@ -27,6 +29,8 @@
 	}: {
 		columns: ResolvedColumn<T>[];
 		colors: string[];
+		/** Singular, for the header's "family · 4 pens". */
+		noun: 'tablet' | 'pen';
 		view: 'summary' | 'members';
 		summaryGroups: SummaryGroup[];
 		/** buildCompareGroups over every column's members, flattened in column order. */
@@ -62,13 +66,6 @@
 		openMenu(e, [{ label: 'Remove column', onclick: () => onremovecolumn(col.id), danger: true }]);
 	}
 
-	const KIND_LABEL: Record<string, string> = {
-		model: '',
-		family: 'family',
-		unit: 'unit',
-		group: 'group',
-	};
-
 	let memberColumnCount = $derived(memberHeaders.reduce((n, h) => n + Math.max(1, h.length), 0));
 
 	// Start offset of each column's members inside the flattened member rows.
@@ -94,11 +91,7 @@
 						<div class="head-card">
 							<div class="head-top">
 								<span class="swatch" style="background: {colors[ci]}" aria-hidden="true"></span>
-								<span class="kind"
-									>{KIND_LABEL[col.kind] || 'model'}{col.models.length > 1
-										? ` · ${col.models.length}`
-										: ''}</span
-								>
+								<span class="kind">{matrixKindLabel(col, noun)}</span>
 								<span class="spacer"></span>
 								<button
 									type="button"
@@ -243,6 +236,10 @@
 	.matrix-wrap {
 		overflow: auto;
 		max-height: calc(100vh - 24px);
+		/* Only as wide as the table, so the vertical scrollbar sits beside
+		   the last column instead of across an empty stretch of page. */
+		width: fit-content;
+		max-width: 100%;
 	}
 
 	.matrix thead {
@@ -252,11 +249,25 @@
 		background: var(--bg);
 	}
 
+	/* A rule under the stuck header, so a row scrolled beneath it reads as
+	   passing under an edge rather than being overlapped. Drawn as a
+	   background: a collapsed border doesn't travel with a sticky head. */
+	.matrix thead tr:last-child > th {
+		background:
+			linear-gradient(var(--border), var(--border)) bottom / 100% 1px no-repeat,
+			var(--bg);
+	}
+
 	/* Natural width, not 100%: with a stretched table the spare width went to
 	   whichever column held the longest text, so one note made one group
 	   several times wider than the others. Every column gets the same width
 	   and its text wraps. */
 	.matrix {
+		/* The global `table { width: 100% }` (+layout.svelte) applied here
+		   too: with the data columns at a fixed 260px, every spare pixel of a
+		   wide window went to the label column — over half the page with two
+		   columns. */
+		width: auto;
 		border-collapse: collapse;
 		font-size: var(--type-body);
 	}
@@ -306,10 +317,12 @@
 		z-index: 1;
 	}
 
+	/* As wide as the longest label, up to a cap; a longer one wraps. */
 	.spec-label {
+		max-width: 220px;
 		font-weight: 600;
 		color: var(--text-muted);
-		white-space: nowrap;
+		white-space: normal;
 		position: sticky;
 		left: 0;
 		background: var(--bg);
@@ -387,7 +400,9 @@
 		color: var(--text);
 	}
 
+	/* A long unbroken name (an id) wraps rather than widening its column. */
 	.name {
+		overflow-wrap: anywhere;
 		font-size: var(--type-subhead);
 		font-weight: 600;
 		color: var(--text);
@@ -486,10 +501,10 @@
 		left: 10px;
 	}
 
-	/* Rows whose columns differ keep the accent-tinted ground the old compare
-	   matrix used — the reason the page is open. */
+	/* Rows whose columns differ — the reason the page is open — on their
+	   own lavender ground (--diff-wash), distinct from the grey page. */
 	tr.differs td {
-		background: var(--accent-wash);
+		background: var(--diff-wash);
 	}
 
 	.note {

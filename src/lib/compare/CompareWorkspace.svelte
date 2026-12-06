@@ -255,9 +255,6 @@
 				})}
 			onremove={(id) => update((c) => removeColumn(c, id))}
 			onmove={(id, to) => update((c) => moveColumn(c, id, to))}
-			countLabel="{comparison.columns.length} of {MAX_COLUMNS} {groupsMode
-				? 'groups'
-				: 'columns'} · {flatMembers.length} {kindNoun}"
 			onclear={() => update(() => emptyComparison(kind))}
 		/>
 		<div class="main">
@@ -309,6 +306,7 @@
 					<CompareMatrix
 						columns={resolved}
 						{colors}
+						noun={kind === 'tablets' ? 'tablet' : 'pen'}
 						{view}
 						{summaryGroups}
 						{memberGroups}

@@ -301,7 +301,7 @@ test.describe('Compare workflow', () => {
 		await page.getByRole('button', { name: 'select all shown' }).click();
 		await page.getByRole('button', { name: 'Add 1' }).click();
 		await expect(page.getByRole('dialog')).toHaveCount(0);
-		await expect(page.locator('.count')).toContainText('1 of 8 columns');
+		await expect(page.locator('.column-rail .card')).toHaveCount(1);
 		await expect(page.locator('.col-head')).toHaveCount(1);
 		// The matrix is drawn off screen for image export (#378).
 		await expect(page.getByRole('button', { name: 'image ▾' })).toBeVisible();
@@ -316,7 +316,7 @@ test.describe('Compare workflow', () => {
 		await expect(page.locator('.bar')).toContainText('2 tablets selected');
 		await page.getByRole('button', { name: 'compare these' }).click();
 		await expect(page).toHaveURL(/\/compare\/tablets$/);
-		await expect(page.locator('.count')).toContainText('2 of 8 columns');
+		await expect(page.locator('.column-rail .card')).toHaveCount(2);
 	});
 
 	test('the old compare URLs land on the new workspace', async ({ page }) => {
@@ -384,7 +384,7 @@ test.describe('Compare workflow', () => {
 		await expect(page.getByRole('dialog')).toBeVisible();
 		await page.getByRole('button', { name: 'Add 2' }).click();
 		await expect(page.getByRole('dialog')).toHaveCount(0);
-		await expect(page.locator('.count')).toContainText('2 of 8 columns');
+		await expect(page.locator('.column-rail .card')).toHaveCount(2);
 		await expect(page.locator('.column-rail .card')).toHaveCount(2);
 
 		// The same tablet can't be added twice: it shows checked and disabled.
@@ -428,7 +428,7 @@ test.describe('Compare workflow', () => {
 		// ✕ removes a column.
 		await page.getByRole('button', { name: `Remove ${before[0]}` }).click();
 		await expect(names).toHaveText([before[1], before[2]]);
-		await expect(page.locator('.count')).toContainText('2 of 8 columns');
+		await expect(page.locator('.column-rail .card')).toHaveCount(2);
 	});
 });
 

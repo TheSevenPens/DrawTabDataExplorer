@@ -128,9 +128,11 @@ export function toggleExcluded(c: Comparison, columnId: string, modelId: string)
 
 // --- custom groups ---
 
-const GROUP_NAME = /^Group (\d+)$/;
+// "Untitled", so a default name reads as a placeholder to replace. Names
+// saved under the old "Group N" default are left as they are.
+const GROUP_NAME = /^Untitled group (\d+)$/;
 
-/** "Group N" with the smallest N no other column uses. */
+/** "Untitled group N" with the smallest N no other column uses. */
 export function defaultGroupName(c: Comparison, exceptId?: string): string {
 	const used = new Set(
 		c.columns
@@ -140,7 +142,7 @@ export function defaultGroupName(c: Comparison, exceptId?: string): string {
 	);
 	let n = 1;
 	while (used.has(n)) n++;
-	return `Group ${n}`;
+	return `Untitled group ${n}`;
 }
 
 /** Append an empty, named group column; refused past MAX_COLUMNS. */
@@ -156,7 +158,7 @@ export function createGroup(c: Comparison, name?: string): Comparison {
 	return { ...c, seq, columns: [...c.columns, col] };
 }
 
-/** Rename a group; a blank name falls back to the default "Group N". */
+/** Rename a group; a blank name falls back to the default "Untitled group N". */
 export function renameGroup(c: Comparison, columnId: string, name: string): Comparison {
 	const next = name.trim() || defaultGroupName(c, columnId);
 	return {
@@ -209,7 +211,7 @@ export function removeRefFromColumn(c: Comparison, columnId: string, ref: Member
  * keeping each ref's first occurrence and stopping at MAX_COLUMNS; names are
  * dropped. In the custom-groups comparison ('groups') a column keeps all its
  * refs (each ref's first occurrence across the comparison) and its name —
- * a column saved without one gets the default "Group N".
+ * a column saved without one gets the default "Untitled group N".
  */
 export function parseComparison(
 	raw: unknown,

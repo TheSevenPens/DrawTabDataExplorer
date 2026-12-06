@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cardRows } from './rail-cards';
+import { cardRows, matrixKindLabel } from './rail-cards';
 
 const col = (kind: 'model' | 'family' | 'unit' | 'group', refs: number, models: number) => ({
 	kind,
@@ -44,5 +44,27 @@ describe('cardRows', () => {
 			kindLabel: 'family · 4 tablets',
 		});
 		expect(cardRows(col('family', 1, 1), undefined, 'pen').kindLabel).toBe('family · 1 pen');
+	});
+});
+
+describe('matrixKindLabel', () => {
+	const col = (kind: 'model' | 'unit' | 'family' | 'group', n: number) => ({
+		kind,
+		models: Array.from({ length: n }),
+	});
+	it('counts a family or group with the noun, like the rail card', () => {
+		expect(matrixKindLabel(col('group', 3), 'pen')).toBe('group · 3 pens');
+		expect(matrixKindLabel(col('family', 1), 'tablet')).toBe('family · 1 tablet');
+		expect(matrixKindLabel(col('group', 0), 'pen')).toBe('group · 0 pens');
+	});
+	it('a model or unit column says what it is', () => {
+		expect(matrixKindLabel(col('model', 1), 'pen')).toBe('model');
+		expect(matrixKindLabel(col('unit', 1), 'pen')).toBe('pen unit');
+	});
+	it('agrees with the rail card for families and groups', () => {
+		for (const kind of ['family', 'group'] as const)
+			expect(matrixKindLabel(col(kind, 4), 'tablet')).toBe(
+				cardRows(col(kind, 4) as never, undefined, 'tablet').kindLabel,
+			);
 	});
 });

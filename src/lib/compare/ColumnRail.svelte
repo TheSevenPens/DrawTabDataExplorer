@@ -32,7 +32,10 @@
 	// ↑ / ↓. Order here is the order of the matrix, colours and charts.
 	import { resolve } from '$app/paths';
 	import Button from '$lib/components/Button.svelte';
-	import type { CompareMode } from './model';
+	import { MAX_COLUMNS, type CompareMode } from './model';
+
+	// The cap shows only when it matters: on the disabled add / new group.
+	const CAP_REASON = `${MAX_COLUMNS} columns is the most a comparison holds — remove one first`;
 
 	// The name links to the card's detail page. Only the handle is
 	// draggable, so clicking the name never starts a reorder.
@@ -49,7 +52,6 @@
 		onadd,
 		onremove,
 		onmove,
-		countLabel,
 		onclear,
 		mode = 'refs',
 		kindNoun = 'pens',
@@ -64,8 +66,6 @@
 		onremove: (id: string) => void;
 		/** Move card `id` to position `toIndex`. */
 		onmove: (id: string, toIndex: number) => void;
-		/** "3 of 8 columns · 13 tablets". */
-		countLabel: string;
 		/** Empties the comparison. */
 		onclear: () => void;
 		/** Which comparison is shown; the mode dropdown appears only with `onmode`. */
@@ -154,18 +154,12 @@
 		</label>
 	{/if}
 	{#if mode === 'groups'}
-		<Button
-			variant="primary"
-			onclick={onadd}
-			disabled={full}
-			disabledReason="All 8 columns are used — remove one first">new group</Button
+		<Button variant="primary" onclick={onadd} disabled={full} disabledReason={CAP_REASON}
+			>new group</Button
 		>
 	{:else}
-		<Button
-			variant="primary"
-			onclick={onadd}
-			disabled={full}
-			disabledReason="All 8 columns are used — remove one first">add</Button
+		<Button variant="primary" onclick={onadd} disabled={full} disabledReason={CAP_REASON}
+			>add</Button
 		>
 	{/if}
 
@@ -256,7 +250,6 @@
 			{/each}
 		</ol>
 		<div class="foot">
-			<span class="count">{countLabel}</span>
 			<Button variant="subtle" onclick={onclear}>clear</Button>
 		</div>
 	{/if}
@@ -483,16 +476,11 @@
 		outline: none;
 	}
 
+	/* Just clear, right-aligned. No "n of 8" count: the cards show how many
+	   there are, and the cap shows on the disabled add button. */
 	.foot {
 		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: 8px;
-	}
-
-	.count {
-		font-size: var(--type-caption);
-		color: var(--text-muted);
+		justify-content: flex-end;
 	}
 
 	@media (max-width: 900px) {

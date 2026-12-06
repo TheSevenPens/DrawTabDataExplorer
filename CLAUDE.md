@@ -296,7 +296,7 @@ yourself writing a hex, you are probably re-creating one of those bugs.
 | Token group       | Tokens                                                                                        |
 | ----------------- | --------------------------------------------------------------------------------------------- |
 | Emphasis          | `--accent`, `--accent-hover`, `--accent-contrast`, `--accent-wash`                            |
-| Status            | `--good`, `--warning`, `--danger`, `--danger-wash`                                            |
+| Status            | `--good`, `--warning`, `--danger`, `--danger-wash`, `--diff-wash` (compare rows that differ)  |
 | Type scale        | `--type-display/title/heading/subhead/body/caption/micro`                                     |
 | Tracking / weight | `--track-display`, `--track-tight`, `--track-wide`, `--weight-display`                        |
 | Shape             | `--radius` (0 — Metro is square)                                                              |
@@ -679,7 +679,7 @@ load (`parseComparison`). Everything that changes a comparison is a pure functio
   key per kind (`groupComparisons`, `store.ts`; the mode is remembered too), so
   switching loses nothing. There a column is a **named group**
   (`CompareColumn.name`) of any number of model and family refs (no
-  units): **new group** adds an empty "Group N", the name is edited on its
+  units): **new group** adds an empty "Untitled group N", the name is edited on its
   rail card, and each card lists its members with ✕ plus a "+ add" that
   opens the picker for that group (`createGroup` / `renameGroup` /
   `addRefsToColumn` / `removeRefFromColumn`). A ref is in one group at

@@ -47,7 +47,12 @@
 	<div class="nav-links">
 		{#each links as link (link.href)}
 			{@const linkHref = `${base}${link.href}` as ResolvedPathname}
-			<a href={linkHref} class:active={isActive(link, page.url.pathname)}>{link.label}</a>
+			<a
+				href={linkHref}
+				class="chrome-word"
+				class:active={isActive(link, page.url.pathname)}
+				data-label={link.label}>{link.label}</a
+			>
 		{/each}
 	</div>
 	<div class="nav-toggles">
@@ -145,9 +150,8 @@
 		color: var(--chrome-text-muted);
 	}
 
-	/* Active = the bright word among dim ones, nothing more. Alternatives
-	   for making it more distinct (weight, accent marker, …) were explored
-	   and deferred — see GitHub issue on nav active-state options. */
+	/* Active = the full-ink word among grey ones; it also turns semi-bold,
+	   without shifting the row (.chrome-word, +layout.svelte). */
 	a.active {
 		color: var(--chrome-text);
 	}

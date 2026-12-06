@@ -5,6 +5,27 @@ import type { ColumnKind } from './resolve';
 
 const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;
 
+/**
+ * The kind line of a spec-matrix column header: "model", "pen unit",
+ * "family · 4 pens", "group · 3 tablets" — the same count and noun as the
+ * rail card (`cardRows`), so the two never read differently.
+ */
+export function matrixKindLabel(
+	col: { kind: ColumnKind; models: readonly unknown[] },
+	noun: 'tablet' | 'pen',
+): string {
+	const n = col.models.length;
+	switch (col.kind) {
+		case 'model':
+			return 'model';
+		case 'unit':
+			return `${noun} unit`;
+		case 'family':
+		case 'group':
+			return `${col.kind} · ${plural(n, noun)}`;
+	}
+}
+
 export interface CardRows {
 	/** Second row: a model's number. Absent when it would restate the name
 	 * (same rule as the full-name formatters). */
