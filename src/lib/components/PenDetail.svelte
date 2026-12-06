@@ -5,6 +5,9 @@
 	import type { DefectInfo } from '$data/lib/pressure/defects.js';
 	import DetailPageFrame from '$lib/components/DetailPageFrame.svelte';
 	import { type Pen, PEN_FIELDS, penFamilyName } from '$data/lib/entities/pen-fields.js';
+	import { entityHref, withFieldHref } from '$lib/field-links.js';
+	// Basics links the pen's family, as the summary strip above does.
+	const BASICS_FIELDS = withFieldHref(PEN_FIELDS, 'PenFamily', (p: Pen) => entityHref(p.PenFamily));
 	import type { InventoryPen } from '$data/lib/entities/inventory-pen-fields.js';
 	import DetailView from '$lib/components/DetailView.svelte';
 	import JsonTab from '$lib/components/JsonTab.svelte';
@@ -197,7 +200,7 @@
 			 tabs): the model on the left, its specs on the right. -->
 		<div class="basics-cols">
 			<div>
-				<DetailView item={pen} fields={PEN_FIELDS} fieldGroups={['Model']} />
+				<DetailView item={pen} fields={BASICS_FIELDS} fieldGroups={['Model']} />
 			</div>
 			<div>
 				<DetailView

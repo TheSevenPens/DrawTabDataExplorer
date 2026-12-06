@@ -4,6 +4,7 @@
 	import Nav from '$lib/components/Nav.svelte';
 	import CompareMenu from '$lib/compare/CompareMenu.svelte';
 	import DetailView from '$lib/components/DetailView.svelte';
+	import { entityHref, withFieldHref } from '$lib/field-links.js';
 	import PressureResponseChart from '$lib/components/PressureResponseChart.svelte';
 	import SessionStats from '$lib/components/SessionStats.svelte';
 	import PressureResponseChartLegendTable from '$lib/components/PressureResponseChartLegendTable.svelte';
@@ -22,6 +23,11 @@
 		buildChartSessions,
 		toggleInSet,
 	} from '$lib/pressure/chart-session-state.js';
+
+	// Basics links the unit's pen model, as the title row does.
+	const UNIT_FIELDS = withFieldHref(INVENTORY_PEN_FIELDS, 'PenEntityId', (u: InventoryPen) =>
+		entityHref(u.PenEntityId),
+	);
 
 	let { data } = $props();
 	let item: InventoryPen = $derived(data.item);
@@ -82,11 +88,7 @@
 
 {#if activeTab === 'basics'}
 	<div class="tab-content">
-		<DetailView
-			item={{ ...item }}
-			fields={INVENTORY_PEN_FIELDS}
-			fieldGroups={INVENTORY_PEN_FIELD_GROUPS}
-		/>
+		<DetailView item={{ ...item }} fields={UNIT_FIELDS} fieldGroups={INVENTORY_PEN_FIELD_GROUPS} />
 	</div>
 {/if}
 
