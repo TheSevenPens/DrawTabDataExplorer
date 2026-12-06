@@ -30,7 +30,7 @@
 				y={r.y}
 				width={r.w}
 				height={r.h}
-				fill={r.kind === 'wash' ? 'var(--accent-wash)' : (r.color ?? 'var(--text-dim)')}
+				fill={r.kind === 'wash' ? 'var(--diff-wash)' : (r.color ?? 'var(--text-dim)')}
 			/>
 		{/each}
 		{#each layout.rules as l, i (i)}

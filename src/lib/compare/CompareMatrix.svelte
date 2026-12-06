@@ -501,10 +501,10 @@
 		left: 10px;
 	}
 
-	/* Rows whose columns differ keep the accent-tinted ground the old compare
-	   matrix used — the reason the page is open. */
+	/* Rows whose columns differ — the reason the page is open — on their
+	   own lavender ground (--diff-wash), distinct from the grey page. */
 	tr.differs td {
-		background: var(--accent-wash);
+		background: var(--diff-wash);
 	}
 
 	.note {

@@ -296,7 +296,7 @@ yourself writing a hex, you are probably re-creating one of those bugs.
 | Token group       | Tokens                                                                                        |
 | ----------------- | --------------------------------------------------------------------------------------------- |
 | Emphasis          | `--accent`, `--accent-hover`, `--accent-contrast`, `--accent-wash`                            |
-| Status            | `--good`, `--warning`, `--danger`, `--danger-wash`                                            |
+| Status            | `--good`, `--warning`, `--danger`, `--danger-wash`, `--diff-wash` (compare rows that differ)  |
 | Type scale        | `--type-display/title/heading/subhead/body/caption/micro`                                     |
 | Tracking / weight | `--track-display`, `--track-tight`, `--track-wide`, `--weight-display`                        |
 | Shape             | `--radius` (0 — Metro is square)                                                              |
