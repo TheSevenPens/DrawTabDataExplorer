@@ -37,7 +37,7 @@
 	);
 
 	let activeTab = $state<
-		| 'model'
+		| 'basics'
 		| 'specs'
 		| 'size'
 		| 'force'
@@ -47,7 +47,7 @@
 		| 'recs'
 		| 'links'
 		| 'json'
-	>('model');
+	>('basics');
 
 	let isPenTablet = $derived(tablet.Model.Type === 'PENTABLET');
 	let activeAreaW = $derived(tablet.Digitizer?.Dimensions?.Width ?? 0);
@@ -152,11 +152,11 @@
 
 <Tabs
 	tabs={[
-		{ id: 'model', label: 'Model' },
+		{ id: 'basics', label: 'Basics' },
 		{ id: 'specs', label: 'Specs' },
-		{ id: 'size', label: 'Size Comparison' },
+		{ id: 'size', label: 'Size' },
 		{ id: 'force', label: 'Force Proportions', visible: canShowForce },
-		{ id: 'pens', label: 'Compatible Pens' },
+		{ id: 'pens', label: 'Pens' },
 		{ id: 'inventory', label: 'Inventory', badge: inventoryUnits.length },
 		{ id: 'similar', label: 'Similar Tablets' },
 		{ id: 'recs', label: 'Rating & Price', visible: !recs.isEmpty },
@@ -164,10 +164,11 @@
 		{ id: 'json', label: 'JSON' },
 	] satisfies Tab[]}
 	bind:active={activeTab}
+	hashAliases={{ model: 'basics' }}
 />
 
 <section class="tab-content">
-	{#if activeTab === 'model'}
+	{#if activeTab === 'basics'}
 		<TabletModelTab {tablet} {family} {includedPenItems} lastDriverIds={data.lastDriverIds ?? {}} />
 	{:else if activeTab === 'specs'}
 		<TabletSpecsTab {tablet} {isoSizes} />
