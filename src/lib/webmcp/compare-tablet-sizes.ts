@@ -13,7 +13,7 @@ export function createCompareTabletSizesTool(context: CompareTabletSizesContext)
 	return {
 		name: 'compare_tablet_sizes',
 		description:
-			'Compare drawing tablets visually in the Explorer browser. Resolves 2 to 8 tablet names or model IDs, replaces the working tablet comparison with exactly those tablets in separate columns, and opens its Sizes tab directly. Shows active drawing area outlines and diagonal sizes, not outer body dimensions. Ambiguous names or missing dimensions leave the comparison unchanged.',
+			'Compare drawing tablets visually in the Explorer browser. Resolves 2 to 8 tablet names or model IDs, replaces the working tablet comparison with exactly those tablets in separate columns, and opens its Sizes tab directly. Shows active drawing area outlines, not outer body dimensions (diagonal sizes are on the neighbouring Size Distribution tab). Ambiguous names or missing dimensions leave the comparison unchanged.',
 		inputSchema: {
 			type: 'object',
 			properties: {

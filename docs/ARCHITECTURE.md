@@ -289,7 +289,7 @@ See [CLAUDE.md](../CLAUDE.md) § Compare workspace for the model. Files:
   localStorage, plus a custom-groups comparison and the chosen mode). Components: `CompareWorkspace` (frame, including the custom-groups mode for both kinds), `ColumnRail` (column cards:
   remove, reorder; in groups mode the mode dropdown, new group, inline rename, members), `ComparePicker` (the add dialog around `AddRail`),
   `CompareMatrix` (summary / members views, switched by the "expand groups" checkbox; one model, family or unit — or a named custom group — per column),
-  `TabletSizesView`, `PenPressureView`, `CompareMenu`.
+  `TabletSizesView`, `TabletSizeDistributionView`, `PenPressureView`, `CompareMenu`.
 - **Routes** — `/compare/tablets`, `/compare/pens`; `/compare`,
   `/tablet-compare` and `/pen-compare` redirect.
 - **Flags** — `src/lib/flagged-store.ts`: the inbox the add picker offers.

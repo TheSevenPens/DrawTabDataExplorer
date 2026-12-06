@@ -689,7 +689,7 @@ load (`parseComparison`). Everything that changes a comparison is a pure functio
   exports all treat it like a family. The column's `excluded` list
   applies to every family inside it. All of this lives in the shared
   `CompareWorkspace` / `ColumnRail` / `model.ts`; the pages supply only
-  their lookups, fields and kind-specific tabs (tablet Sizes; pen IAF / MAX).
+  their lookups, fields and kind-specific tabs (tablet Sizes and Size Distribution; pen IAF / MAX).
 
 - **Resolve, then summarise.** `resolveColumns` turns refs into records;
   `buildSummaryGroups` summarises each column (shared value, smallest –

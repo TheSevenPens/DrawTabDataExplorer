@@ -668,6 +668,37 @@ test.describe('Separator-insensitive ID search', () => {
 		await expect(page.locator('.rail')).toContainText('KP-503E');
 	});
 
+	test('tablet compare: the diagonal histogram is the Size Distribution tab, right of Sizes', async ({
+		page,
+	}) => {
+		await page.goto('/compare/tablets');
+		await page.evaluate(() =>
+			localStorage.setItem(
+				'drawtabdata-compare-tablets',
+				JSON.stringify({
+					kind: 'tablets',
+					seq: 2,
+					columns: [
+						{ id: 'c1', refs: [{ type: 'model', id: 'wacom.tablet.ptk1240' }], excluded: [] },
+						{ id: 'c2', refs: [{ type: 'model', id: 'wacom.tablet.ctl4100' }], excluded: [] },
+					],
+				}),
+			),
+		);
+		await page.reload({ waitUntil: 'networkidle' });
+		const tabs = page.getByRole('tab');
+		const names = await tabs.allTextContents();
+		const i = names.findIndex((n) => /^sizes$/i.test(n.trim()));
+		expect(names[i + 1]?.trim()).toMatch(/^size distribution$/i);
+		await tabs.nth(i).click();
+		await expect(page.getByRole('heading', { name: 'digitizer dimensions' })).toBeVisible();
+		await expect(page.getByRole('heading', { name: 'diagonal size' })).toHaveCount(0);
+		await tabs.nth(i + 1).click();
+		await expect(page).toHaveURL(/#size-distribution$/);
+		await expect(page.getByRole('heading', { name: 'diagonal size' })).toBeVisible();
+		await expect(page.getByRole('heading', { name: 'digitizer dimensions' })).toHaveCount(0);
+	});
+
 	test('pen compare IAF / MAX open on Numbers: one row per column, IAF and MAX', async ({
 		page,
 	}) => {
