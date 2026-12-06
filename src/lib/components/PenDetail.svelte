@@ -6,8 +6,18 @@
 	import DetailPageFrame from '$lib/components/DetailPageFrame.svelte';
 	import { type Pen, PEN_FIELDS, penFamilyName } from '$data/lib/entities/pen-fields.js';
 	import { entityHref, withFieldHref } from '$lib/field-links.js';
-	// Basics links the pen's family, as the summary strip above does.
-	const MODEL_FIELDS = withFieldHref(PEN_FIELDS, 'PenFamily', (p: Pen) => entityHref(p.PenFamily));
+	import { orderFields, PEN_MODEL_ORDER } from '$lib/basics-field-order.js';
+	import { penAgeField } from '$lib/pen-age.js';
+	// Model fields in the order the tablet Basics uses too, plus an Age row
+	// right after Year (as on the tablet). Basics links the pen's family, as
+	// the summary strip above does.
+	const ORDERED_FIELDS = orderFields(PEN_FIELDS, PEN_MODEL_ORDER);
+	const AFTER_YEAR = ORDERED_FIELDS.findIndex((f) => f.key === 'ReleaseYear') + 1;
+	const MODEL_FIELDS = withFieldHref(
+		[...ORDERED_FIELDS.slice(0, AFTER_YEAR), penAgeField, ...ORDERED_FIELDS.slice(AFTER_YEAR)],
+		'PenFamily',
+		(p: Pen) => entityHref(p.PenFamily),
+	);
 	import type { InventoryPen } from '$data/lib/entities/inventory-pen-fields.js';
 	import DetailView from '$lib/components/DetailView.svelte';
 	import JsonTab from '$lib/components/JsonTab.svelte';
@@ -25,7 +35,12 @@
 	import PressureRangeTab from '$lib/components/PressureRangeTab.svelte';
 	import EmptyState from '$lib/components/EmptyState.svelte';
 	import RangeStatsInline from '$lib/components/RangeStatsInline.svelte';
-	import { cleanRangeUnits, rangeStats, rangeStatsField } from '$lib/pressure/range-summary.js';
+	import {
+		cleanRangeUnits,
+		rangeStats,
+		rangeStatsField,
+		rangeStatsByUnit,
+	} from '$lib/pressure/range-summary.js';
 	import {
 		tabletFullName,
 		buildTabletNameMap,
@@ -79,15 +94,19 @@
 			cleanRangeUnits('IAF', pressureSessions, data.iafMeasurements ?? [], defectsByInventoryId),
 		),
 	);
+	// Inventory tab: each unit's own IAF / MAX readings, as recorded.
+	let unitIaf = $derived(rangeStatsByUnit('IAF', pressureSessions, data.iafMeasurements ?? []));
+	let unitMax = $derived(rangeStatsByUnit('MAX', pressureSessions, data.maxMeasurements ?? []));
 	let maxStats = $derived(
 		rangeStats(
 			cleanRangeUnits('MAX', pressureSessions, data.maxMeasurements ?? [], defectsByInventoryId),
 		),
 	);
+	// IAF and MAX get their own Pressure section, under Model.
 	let basicsFields = $derived([
 		...MODEL_FIELDS,
-		rangeStatsField('IAF', 'Model', iafStats),
-		rangeStatsField('MAX', 'Model', maxStats),
+		rangeStatsField('IAF', 'Pressure', iafStats),
+		rangeStatsField('MAX', 'Pressure', maxStats),
 	]);
 
 	let colorBy = $state<ColorBy>('session');
@@ -147,56 +166,53 @@
 			family={pen.PenFamily ? { type: 'family', id: pen.PenFamily } : undefined}
 		/>
 	{/snippet}
+	{#snippet summary()}
+		<section class="basics">
+			<dl class="basics-grid">
+				<div class="basics-item">
+					<dt>Brand</dt>
+					<dd>
+						<EntityLink entityId={pen.Brand.toLowerCase()}>{brandName(pen.Brand)}</EntityLink>
+					</dd>
+				</div>
+				<div class="basics-item">
+					<dt>Name</dt>
+					<dd>{pen.PenName}</dd>
+				</div>
+				<div class="basics-item">
+					<dt>Model ID</dt>
+					<dd>{pen.PenId}</dd>
+				</div>
+				{#if pen.ReleaseYear}
+					<div class="basics-item">
+						<dt>Year</dt>
+						<dd>{pen.ReleaseYear}</dd>
+					</div>
+				{/if}
+				{#if pen.PenFamily}
+					<div class="basics-item">
+						<dt>Family</dt>
+						<dd>
+							<EntityLink entityId={pen.PenFamily}>{penFamilyName(pen)}</EntityLink>
+						</dd>
+					</div>
+				{/if}
+				{#if recs.rating}
+					<div class="basics-item">
+						<dt>Seven Pens Rating</dt>
+						<dd>{recs.rating.rating}</dd>
+					</div>
+				{/if}
+				{#if recs.current}
+					<div class="basics-item">
+						<dt>Price (U.S.)</dt>
+						<dd>{formatPrice(recs.current.Amount, recs.current.Currency)}</dd>
+					</div>
+				{/if}
+			</dl>
+		</section>
+	{/snippet}
 </DetailPageFrame>
-
-<section class="basics">
-	<dl class="basics-grid">
-		<div class="basics-item">
-			<dt>Brand</dt>
-			<dd>
-				<EntityLink entityId={pen.Brand.toLowerCase()}>{brandName(pen.Brand)}</EntityLink>
-			</dd>
-		</div>
-		<div class="basics-item">
-			<dt>Name</dt>
-			<dd>{pen.PenName}</dd>
-		</div>
-		<div class="basics-item">
-			<dt>Model ID</dt>
-			<dd>{pen.PenId}</dd>
-		</div>
-		{#if pen.ReleaseYear}
-			<div class="basics-item">
-				<dt>Year</dt>
-				<dd>{pen.ReleaseYear}</dd>
-			</div>
-		{/if}
-		{#if pen.PenFamily}
-			<div class="basics-item">
-				<dt>Family</dt>
-				<dd>
-					<EntityLink entityId={pen.PenFamily}>{penFamilyName(pen)}</EntityLink>
-				</dd>
-			</div>
-		{/if}
-		{#if recs.rating}
-			<div class="basics-item">
-				<dt>Seven Pens Rating</dt>
-				<dd>{recs.rating.rating}</dd>
-			</div>
-		{/if}
-		{#if recs.current}
-			<div class="basics-item">
-				<dt>Price (U.S.)</dt>
-				<dd>{formatPrice(recs.current.Amount, recs.current.Currency)}</dd>
-			</div>
-		{/if}
-		<div class="basics-item">
-			<dt>Units in Inventory</dt>
-			<dd>{inventoryUnits.length}</dd>
-		</div>
-	</dl>
-</section>
 
 <Tabs
 	tabs={[
@@ -217,23 +233,20 @@
 {#if activeTab === 'basics'}
 	<div class="tab-content">
 		<!-- Everything about the pen in one place (Model and Specs were two
-			 tabs): the model on the left, its specs on the right. -->
+			 tabs): the model and its physical specs on the left; pressure, sensors and
+			 controls on the right. -->
+		{#snippet iafCell()}<RangeStatsInline stats={iafStats} counts />{/snippet}
+		{#snippet maxCell()}<RangeStatsInline stats={maxStats} counts />{/snippet}
 		<div class="basics-cols">
 			<div>
-				{#snippet iafCell()}<RangeStatsInline stats={iafStats} counts />{/snippet}
-				{#snippet maxCell()}<RangeStatsInline stats={maxStats} counts />{/snippet}
-				<DetailView
-					item={pen}
-					fields={basicsFields}
-					fieldGroups={['Model']}
-					cells={{ RangeIAF: iafCell, RangeMAX: maxCell }}
-				/>
+				<DetailView item={pen} fields={basicsFields} fieldGroups={['Model', 'Physical']} />
 			</div>
 			<div>
 				<DetailView
 					item={pen}
-					fields={PEN_FIELDS}
-					fieldGroups={['Physical', 'Sensors', 'Controls']}
+					fields={basicsFields}
+					fieldGroups={['Pressure', 'Sensors', 'Controls']}
+					cells={{ RangeIAF: iafCell, RangeMAX: maxCell }}
 				/>
 			</div>
 		</div>
@@ -284,6 +297,8 @@
 						<th>Tech</th>
 						<th>Came With Tablet</th>
 						<th>Defective</th>
+						<th>IAF</th>
+						<th>MAX</th>
 					</tr>
 				</thead>
 				<tbody>
@@ -293,6 +308,10 @@
 							<td>{u.PenTech}{u.PenTechSubtype ? ` (${u.PenTechSubtype})` : ''}</td>
 							<td>{u.WithTabletInventoryId || ''}</td>
 							<td>{(u.Defects?.length ?? 0) > 0 ? 'YES' : ''}</td>
+							<td class="range"><RangeStatsInline stats={unitIaf.get(u.InventoryId) ?? null} /></td>
+							<td class="range"
+								><RangeStatsInline stats={unitMax.get(u.InventoryId) ?? null} medianOnly /></td
+							>
 						</tr>
 					{/each}
 				</tbody>
@@ -396,16 +415,12 @@
 {/if}
 
 <style>
+	.compat-table td.range {
+		white-space: nowrap;
+	}
+
 	/* Metro drops the card: the key facts are separated from the tabs by
 	   space and a single hairline, not by a boxed surface. */
-	.basics {
-		margin-bottom: 20px;
-		padding: 0 0 16px;
-		background: transparent;
-		border: none;
-		border-bottom: 1px solid var(--border);
-		border-radius: var(--radius);
-	}
 	.basics-grid {
 		display: flex;
 		flex-wrap: wrap;

@@ -8,17 +8,44 @@
 	import type { Snippet } from 'svelte';
 	import Nav from '$lib/components/Nav.svelte';
 
-	let { title, actions }: { title: string; actions?: Snippet } = $props();
+	let {
+		title,
+		actions,
+		summary,
+	}: {
+		title: string;
+		actions?: Snippet;
+		/** Key facts under the title (brand, family, year …). With one, the
+		 * title and summary share a lighter full-bleed band under the nav. */
+		summary?: Snippet;
+	} = $props();
 </script>
 
 <Nav />
 
-<div class="detail-header">
-	<h1>{title}</h1>
-	{#if actions}{@render actions()}{/if}
+<div class="detail-band" class:banded={!!summary}>
+	<div class="detail-header">
+		<h1>{title}</h1>
+		{#if actions}{@render actions()}{/if}
+	</div>
+	{#if summary}{@render summary()}{/if}
 </div>
 
 <style>
+	/* The band runs edge to edge like the nav (undoing the body's 24px
+	   padding) and starts right under it; the text keeps the page's left
+	   edge. One step lighter than the ground: --bg-band. */
+	.detail-band.banded {
+		margin: -11px -24px 20px;
+		padding: 16px 24px 16px;
+		background: var(--bg-band);
+		border-bottom: 1px solid var(--border);
+	}
+
+	.detail-band.banded .detail-header {
+		margin-bottom: 14px;
+	}
+
 	.detail-header {
 		display: flex;
 		align-items: center;

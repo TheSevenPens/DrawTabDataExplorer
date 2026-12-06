@@ -9,7 +9,7 @@
 
 	let { tablet, isoSizes }: { tablet: Tablet; isoSizes: ISOPaperSize[] } = $props();
 
-	const specsCol1Groups = ['Digitizer'];
+	const specsCol1Groups = ['Active Area', 'Digitizer'];
 	const specsCol2Groups = ['Display'];
 	// Other Inputs and Connectivity apply to every tablet type; Power only when the
 	// manufacturer published it; Standalone only to STANDALONE.
@@ -19,6 +19,10 @@
 		...(tablet.Power ? ['Power'] : []),
 		...(tablet.Model.Type === 'STANDALONE' ? ['Standalone'] : []),
 	]);
+
+	// Shown in lists, filters, the export and the API, but not on this page:
+	// the raw area in mm² / cm² isn't useful next to the dimensions.
+	const HIDDEN_ON_PAGE = new Set(['DigitizerActiveAreaMm2', 'DigitizerActiveAreaCm2']);
 
 	function getGroupFields(groups: string[]) {
 		return TABLET_FIELDS.filter((f) => groups.includes(f.group));
@@ -56,7 +60,7 @@
 	});
 
 	let specsExport = $derived.by(() => {
-		const groups = ['Digitizer', 'Display', ...specsCol3Groups];
+		const groups = [...specsCol1Groups, 'Display', ...specsCol3Groups];
 		const rows: (string | number)[][] = [];
 		for (const group of groups) {
 			if (group === 'Power') {
@@ -90,11 +94,13 @@
 		rows={specsExport.rows}
 	/>
 </div>
-<div class="detail-columns">
+<!-- Drawn inside the Basics tab's right column (the Specs tab is gone):
+     its sections stack, styled like the rest of Basics. -->
+<div class="specs-sections">
 	{#each [specsCol1Groups, specsCol2Groups, specsCol3Groups] as groups, i (i)}
-		<div class="detail-col">
+		<div>
 			{#each groups as group (group)}
-				{@const groupFields = getGroupFields([group])}
+				{@const groupFields = getGroupFields([group]).filter((f) => !HIDDEN_ON_PAGE.has(f.key))}
 				{@const hasValues = groupFields.some((f) => {
 					const v = f.getValue(tablet);
 					return v && v !== '-';
@@ -102,7 +108,7 @@
 				{#if group === 'Power'}
 					{#if powerBlocks.length > 0}
 						<section class="field-group" id="group-power">
-							<div class="group-header"><h2>Power</h2></div>
+							<h2>Power</h2>
 							{#each powerBlocks as block (block.heading)}
 								<h3 class="sub-header">{block.heading}</h3>
 								<dl>
@@ -125,7 +131,7 @@
 					{/if}
 				{:else if hasValues}
 					<section class="field-group" id="group-{group.toLowerCase().replace(/\s+/g, '-')}">
-						<div class="group-header"><h2>{group}</h2></div>
+						<h2>{group}</h2>
 						<dl>
 							{#each groupFields as f (f.key)}
 								{@const val = f.getValue(tablet)}
@@ -153,7 +159,7 @@
 								{/if}
 							{/each}
 						</dl>
-						{#if group === 'Digitizer' && closestISO}
+						{#if group === 'Active Area' && closestISO}
 							<div class="field-row">
 								<dt>Similar ISO Paper</dt>
 								<dd>{closestISO} <span class="computed-badge">computed</span></dd>
@@ -167,49 +173,19 @@
 </div>
 
 <style>
-	.specs-header {
-		display: flex;
-		align-items: center;
-		justify-content: flex-end;
-		gap: 8px;
-		margin-bottom: 12px;
-	}
-
-	.detail-columns {
-		display: grid;
-		grid-template-columns: 1fr 1fr 1fr;
-		gap: 20px;
-	}
-
-	.detail-col {
-		min-width: 0;
-	}
-
+	/* Same look as the Basics sections around it (TabletModelTab). */
 	.field-group {
-		margin-bottom: 16px;
-	}
-
-	.group-header {
-		display: flex;
-		align-items: center;
-		gap: 8px;
-		margin-bottom: 6px;
-		padding-bottom: 3px;
-		border-bottom: 2px solid var(--border);
+		margin-bottom: 24px;
 	}
 
 	h2 {
-		font-size: 14px;
+		font-size: var(--type-subhead);
 		font-weight: 600;
-		color: var(--text);
-		margin-bottom: 0;
-	}
-
-	.sub-header {
-		font-size: var(--type-caption);
-		font-weight: 600;
-		color: var(--text-dim);
-		margin: 8px 0 2px;
+		color: var(--text-muted);
+		text-transform: uppercase;
+		letter-spacing: var(--track-wide);
+		margin-bottom: 10px;
+		padding-bottom: 0;
 	}
 
 	dl {
@@ -220,41 +196,56 @@
 
 	.field-row {
 		display: flex;
-		gap: 8px;
+		gap: 16px;
 		padding: 3px 0;
-		border-bottom: 1px solid var(--border);
-		font-size: 13px;
+		border-bottom: 1px solid var(--border-light);
 	}
 
 	dt {
-		min-width: 100px;
+		min-width: 180px;
 		font-weight: 600;
+		font-size: 13px;
 		color: var(--text-muted);
-		flex-shrink: 0;
 	}
 
 	dd {
+		font-size: 13px;
 		color: var(--text);
 		word-break: break-all;
 	}
 
 	dd a {
-		color: var(--link);
+		color: var(--accent);
 		text-decoration: none;
 	}
 
 	dd a:hover {
-		text-decoration: underline;
+		color: var(--accent-hover);
+	}
+
+	.specs-header {
+		display: flex;
+		justify-content: flex-end;
+		margin-bottom: 4px;
+	}
+
+	.sub-header {
+		font-size: var(--type-caption);
+		font-weight: 600;
+		color: var(--text-dim);
+		margin: 8px 0 2px;
 	}
 
 	.computed-badge {
 		display: inline-block;
-		margin-left: 4px;
-		padding: 1px 4px;
-		font-size: 10px;
+		margin-left: 6px;
+		padding: 1px 5px;
+		font-size: var(--type-micro);
+		text-transform: uppercase;
+		letter-spacing: var(--track-wide);
 		color: var(--text-dim);
-		border: 1px solid var(--border-light);
-		border-radius: 3px;
+		border: 1px solid var(--border);
+		border-radius: var(--radius);
 		vertical-align: middle;
 	}
 </style>

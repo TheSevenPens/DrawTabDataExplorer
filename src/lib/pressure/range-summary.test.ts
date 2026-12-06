@@ -5,6 +5,8 @@ import {
 	cleanRangeUnits,
 	formatRangeStats,
 	rangeStats,
+	penRangeSummary,
+	rangeStatsByUnit,
 	rangeStatsField,
 	rangeStatsText,
 } from './range-summary';
@@ -86,5 +88,53 @@ describe('rangeStatsField', () => {
 		expect(f).toMatchObject({ key: 'RangeMAX', label: 'MAX', computed: true, group: 'Model' });
 		expect(f.getValue()).toBe(formatRangeStats(s));
 		expect(rangeStatsField('IAF', 'Model', null).getValue()).toBe('—');
+	});
+});
+
+describe('rangeStatsByUnit', () => {
+	const m = (inv: string, value: number): PressureRange =>
+		({
+			Brand: 'WACOM',
+			PenEntityId: 'wacom.pen.kp504e',
+			PenInventoryId: inv,
+			Metric: 'IAF',
+			Value: value,
+			Date: '2024-01-01',
+		}) as unknown as PressureRange;
+
+	it("summarises each unit's own readings, keyed by InventoryId", () => {
+		const by = rangeStatsByUnit(
+			'IAF',
+			[],
+			[m('WAP.0001', 3), m('WAP.0001', 5), m('WAP.0001', 4), m('WAP.0002', 6)],
+		);
+		expect(by.get('WAP.0001')).toMatchObject({ min: 3, median: 4, max: 5, units: 1, readings: 3 });
+		expect(by.get('WAP.0002')).toMatchObject({ min: 6, median: 6, max: 6, readings: 1 });
+		expect(by.has('WAP.0003')).toBe(false);
+	});
+});
+
+describe('penRangeSummary', () => {
+	const m = (pen: string, inv: string, metric: string, value: number): PressureRange =>
+		({
+			Brand: 'WACOM',
+			PenEntityId: pen,
+			PenInventoryId: inv,
+			Metric: metric,
+			Value: value,
+			Date: '2024-01-01',
+		}) as unknown as PressureRange;
+
+	it("summarises only that pen's units, per metric", () => {
+		const all = [
+			m('wacom.pen.a', 'U1', 'IAF', 2),
+			m('wacom.pen.a', 'U2', 'IAF', 4),
+			m('wacom.pen.a', 'U1', 'MAX', 700),
+			m('wacom.pen.b', 'U3', 'IAF', 9),
+		];
+		const s = penRangeSummary('wacom.pen.a', [], all, new Map());
+		expect(s.iaf).toMatchObject({ min: 2, median: 3, max: 4, units: 2 });
+		expect(s.max).toMatchObject({ min: 700, max: 700, units: 1 });
+		expect(penRangeSummary('wacom.pen.c', [], all, new Map())).toEqual({ iaf: null, max: null });
 	});
 });

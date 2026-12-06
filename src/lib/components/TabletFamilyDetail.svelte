@@ -1,8 +1,11 @@
 <script lang="ts">
 	import EmptyState from '$lib/components/EmptyState.svelte';
 	import { resolve } from '$app/paths';
-	import { getDiagonal, type Tablet } from '$data/lib/drawtab-loader.js';
+	import { brandName, getDiagonal, type Tablet } from '$data/lib/drawtab-loader.js';
 	import DetailPageFrame from '$lib/components/DetailPageFrame.svelte';
+	import SummaryStrip from '$lib/components/SummaryStrip.svelte';
+	import { yearSpan } from '$lib/year-span.js';
+	import { tabletTypeLabel } from '$lib/tablet-analysis/helpers.js';
 	import FlagButton from '$lib/components/FlagButton.svelte';
 	import CompareMenu from '$lib/compare/CompareMenu.svelte';
 	import { flaggedTabletFamilies, toggleFlaggedTabletFamily } from '$lib/flagged-store.js';
@@ -90,6 +93,19 @@
 			kind="tablets"
 			item={{ type: 'family', id: family.EntityId }}
 			members={familyTablets.map((t) => ({ type: 'model' as const, id: t.Meta.EntityId }))}
+		/>
+	{/snippet}
+	{#snippet summary()}
+		<SummaryStrip
+			items={[
+				{ label: 'Brand', value: brandName(family.Brand), entityId: family.Brand.toLowerCase() },
+				{
+					label: 'Type',
+					value: [...new Set(familyTablets.map((t) => tabletTypeLabel(t.Model.Type)))].join(', '),
+				},
+				{ label: 'Tablets', value: familyTablets.length },
+				{ label: 'Years', value: yearSpan(familyTablets.map((t) => t.Model.ReleaseYear)) },
+			]}
 		/>
 	{/snippet}
 </DetailPageFrame>

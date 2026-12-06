@@ -466,13 +466,13 @@ test.describe('Tab history and saved views', () => {
 	test('Back to the hashless URL restores the default tab', async ({ page }) => {
 		await page.goto('/entity/wacom.tablet.ctl4100');
 		const active = page.locator('.detail-tabs button.active');
-		await expect(active).toHaveText(/model/i);
-		await page.locator('.detail-tabs button', { hasText: /^specs$/i }).click();
-		await expect(active).toHaveText(/specs/i);
+		await expect(active).toHaveText(/basics/i);
+		await page.locator('.detail-tabs button', { hasText: /^pens$/i }).click();
+		await expect(active).toHaveText(/^pens$/i);
 		await page.goBack();
-		await expect(active).toHaveText(/model/i);
+		await expect(active).toHaveText(/basics/i);
 		await page.goForward();
-		await expect(active).toHaveText(/specs/i);
+		await expect(active).toHaveText(/^pens$/i);
 	});
 
 	test('a loaded user view can be renamed, and a name collision is refused', async ({ page }) => {
@@ -534,11 +534,11 @@ test.describe('Keyboard access', () => {
 	test('detail tabs are a tablist: arrows move focus, Enter selects', async ({ page }) => {
 		await page.goto('/entity/wacom.tablet.ctl4100');
 		const selected = page.getByRole('tab', { selected: true });
-		await expect(selected).toHaveText(/model/i);
+		await expect(selected).toHaveText(/basics/i);
 		await selected.focus();
 		await page.keyboard.press('ArrowRight');
 		const focusedTab = page.locator('[role="tab"]:focus');
-		await expect(focusedTab).not.toHaveText(/model/i);
+		await expect(focusedTab).not.toHaveText(/basics/i);
 		const label = (await focusedTab.textContent())?.trim() ?? '';
 		await page.keyboard.press('Enter');
 		await expect(page.getByRole('tab', { selected: true })).toHaveText(label);

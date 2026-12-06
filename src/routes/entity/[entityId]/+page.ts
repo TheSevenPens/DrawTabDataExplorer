@@ -17,6 +17,8 @@ import {
 import { buildInventoryDefects } from '$data/lib/pressure/defects.js';
 import { buildTabletNameAndIdMap } from '$lib/tablet-helpers.js';
 import { recsFor, type DeviceRecs } from '$lib/recommendation-view.js';
+import { penRangeSummary } from '$lib/pressure/range-summary.js';
+import { penFullName } from '$lib/pen-helpers.js';
 
 /** Count assigned (non-UNASSIGNED) inventory records per entity id, so the
  * compat tables can show "how many of this model you own". */
@@ -97,9 +99,39 @@ export async function load({ params, parent }) {
 			const inventoryUnits = allInventoryTablets.filter((u) => u.TabletEntityId === entityId);
 			// How many of each compatible pen model are in the inventory.
 			const inventoryPenCounts = countByEntity(allInventoryPens, (p) => p.PenEntityId);
+			// Basics "Included Pen" section: each included pen that resolves, with
+			// its IAF / MAX summary (same numbers as the pen's own Basics).
+			const includedIds = (tablet.Model.IncludedPen ?? []).map((id) => id.toLowerCase());
+			const includedPensFound = allPens.filter((p) =>
+				includedIds.includes(p.EntityId.toLowerCase()),
+			);
+			// IAF / MAX per pen (the pen page's own numbers), for the Included Pen
+			// section and the Pens tab. Pressure data loads only if there are pens.
+			const rangePens = [...includedPensFound, ...compatiblePens];
+			const penRanges: Record<string, ReturnType<typeof penRangeSummary>> = {};
+			if (rangePens.length > 0) {
+				const [allPressure, allRange] = await Promise.all([
+					ds.PressureResponse.toArray(),
+					ds.PressureRange.toArray(),
+				]);
+				const defects = buildInventoryDefects(allInventoryPens);
+				for (const p of rangePens) {
+					penRanges[p.EntityId] ??= penRangeSummary(p.EntityId, allPressure, allRange, defects);
+				}
+			}
+			const includedPens = includedIds
+				.map((id) => includedPensFound.find((p) => p.EntityId.toLowerCase() === id))
+				.filter((p) => p !== undefined)
+				.map((p) => ({
+					entityId: p.EntityId,
+					label: penFullName(p),
+					...penRanges[p.EntityId],
+				}));
 			return {
 				entityType,
 				tablet,
+				includedPens,
+				penRanges,
 				allTablets,
 				allPens,
 				compatiblePens,

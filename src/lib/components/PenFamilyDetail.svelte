@@ -1,6 +1,8 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import type { Pen, PressureResponse } from '$data/lib/drawtab-loader.js';
+	import { brandName, type Pen, type PressureResponse } from '$data/lib/drawtab-loader.js';
+	import SummaryStrip from '$lib/components/SummaryStrip.svelte';
+	import { yearSpan } from '$lib/year-span.js';
 	import DetailPageFrame from '$lib/components/DetailPageFrame.svelte';
 	import {
 		type PenFamily,
@@ -29,8 +31,14 @@
 	} from '$lib/pressure/chart-session-state.js';
 	import type { DefectInfo } from '$data/lib/pressure/defects.js';
 	import type { ResolvedRangeUnit } from '$data/lib/pressure/range-resolve.js';
-	import { cleanRangeUnits, rangeStats, rangeStatsField } from '$lib/pressure/range-summary.js';
+	import {
+		cleanRangeUnits,
+		rangeStats,
+		rangeStatsField,
+		rangeStatsByUnit,
+	} from '$lib/pressure/range-summary.js';
 	import RangeStatsInline from '$lib/components/RangeStatsInline.svelte';
+	import { orderFields, PEN_FAMILY_ORDER } from '$lib/basics-field-order.js';
 	import type { InventoryPen } from '$data/lib/entities/inventory-pen-fields.js';
 	import EmptyState from '$lib/components/EmptyState.svelte';
 
@@ -79,6 +87,9 @@
 			cleanRangeUnits('IAF', pressureSessions, data.iafMeasurements ?? [], defectsByInventoryId),
 		),
 	);
+	// Inventory tab: each unit's own IAF / MAX readings, as recorded.
+	let unitIaf = $derived(rangeStatsByUnit('IAF', pressureSessions, data.iafMeasurements ?? []));
+	let unitMax = $derived(rangeStatsByUnit('MAX', pressureSessions, data.maxMeasurements ?? []));
 	let maxStats = $derived(
 		rangeStats(
 			cleanRangeUnits('MAX', pressureSessions, data.maxMeasurements ?? [], defectsByInventoryId),
@@ -100,15 +111,13 @@
 			cleanRangeUnits('MAX', pressureSessions, data.maxMeasurements ?? [], defectsByInventoryId),
 		),
 	);
-	let basicsFields = $derived.by(() => {
-		const at = PEN_FAMILY_FIELDS.findIndex((fd) => fd.key === 'ModelIds') + 1;
-		return [
-			...PEN_FAMILY_FIELDS.slice(0, at),
-			rangeStatsField('IAF', 'Pen Family', iafStats),
-			rangeStatsField('MAX', 'Pen Family', maxStats),
-			...PEN_FAMILY_FIELDS.slice(at),
-		];
-	});
+	// Laid out like the pen Basics: the family on the left, its IAF and MAX
+	// in a Pressure section on the right.
+	let basicsFields = $derived([
+		...orderFields(PEN_FAMILY_FIELDS, PEN_FAMILY_ORDER),
+		rangeStatsField('IAF', 'Pressure', iafStats),
+		rangeStatsField('MAX', 'Pressure', maxStats),
+	]);
 
 	let activeTab = $state<'basics' | 'inventory' | 'pressure' | 'iaf' | 'max'>('basics');
 
@@ -126,6 +135,16 @@
 			kind="pens"
 			item={{ type: 'family', id: family.EntityId }}
 			members={memberPens.map((p) => ({ type: 'model' as const, id: p.EntityId }))}
+		/>
+	{/snippet}
+	{#snippet summary()}
+		<SummaryStrip
+			items={[
+				{ label: 'Brand', value: brandName(family.Brand), entityId: family.Brand.toLowerCase() },
+				{ label: 'Pens', value: memberPens.length },
+				{ label: 'Years', value: yearSpan(memberPens.map((p) => p.ReleaseYear)) },
+				{ label: 'Units in Inventory', value: inventoryUnits.length },
+			]}
 		/>
 	{/snippet}
 </DetailPageFrame>
@@ -146,12 +165,19 @@
 	<div class="tab-content">
 		{#snippet iafCell()}<RangeStatsInline stats={iafStats} counts />{/snippet}
 		{#snippet maxCell()}<RangeStatsInline stats={maxStats} counts />{/snippet}
-		<DetailView
-			item={family}
-			fields={basicsFields}
-			fieldGroups={PEN_FAMILY_FIELD_GROUPS}
-			cells={{ RangeIAF: iafCell, RangeMAX: maxCell }}
-		/>
+		<div class="basics-cols">
+			<div>
+				<DetailView item={family} fields={basicsFields} fieldGroups={PEN_FAMILY_FIELD_GROUPS} />
+			</div>
+			<div>
+				<DetailView
+					item={family}
+					fields={basicsFields}
+					fieldGroups={['Pressure']}
+					cells={{ RangeIAF: iafCell, RangeMAX: maxCell }}
+				/>
+			</div>
+		</div>
 
 		<!-- The family's pen models — was its own "Pens" tab. -->
 		<SectionHeader title="Pens" count={sortedMemberPens.length}>
@@ -225,6 +251,8 @@
 						<th>Tech</th>
 						<th>Came With Tablet</th>
 						<th>Defective</th>
+						<th>IAF</th>
+						<th>MAX</th>
 					</tr>
 				</thead>
 				<tbody>
@@ -243,6 +271,10 @@
 							<td>{u.PenTech}{u.PenTechSubtype ? ` (${u.PenTechSubtype})` : ''}</td>
 							<td>{u.WithTabletInventoryId || ''}</td>
 							<td>{(u.Defects?.length ?? 0) > 0 ? 'YES' : ''}</td>
+							<td class="range"><RangeStatsInline stats={unitIaf.get(u.InventoryId) ?? null} /></td>
+							<td class="range"
+								><RangeStatsInline stats={unitMax.get(u.InventoryId) ?? null} medianOnly /></td
+							>
 						</tr>
 					{/each}
 				</tbody>
@@ -316,6 +348,17 @@
 {/if}
 
 <style>
+	/* Same two columns as the pen Basics. */
+	.basics-cols {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+		gap: 0 40px;
+		align-items: start;
+	}
+	.basics-cols > div {
+		min-width: 0;
+	}
+
 	.tab-content {
 		margin-bottom: 24px;
 	}

@@ -15,7 +15,6 @@
 	import { buildPenNameMap } from '$lib/pen-helpers.js';
 	import JsonTab from '$lib/components/JsonTab.svelte';
 	import TabletModelTab from '$lib/components/tablet-detail/TabletModelTab.svelte';
-	import TabletSpecsTab from '$lib/components/tablet-detail/TabletSpecsTab.svelte';
 	import TabletCompatiblePensTab from '$lib/components/tablet-detail/TabletCompatiblePensTab.svelte';
 	import TabletInventoryTab from '$lib/components/tablet-detail/TabletInventoryTab.svelte';
 	import TabletSimilarTab from '$lib/components/tablet-detail/TabletSimilarTab.svelte';
@@ -37,17 +36,8 @@
 	);
 
 	let activeTab = $state<
-		| 'model'
-		| 'specs'
-		| 'size'
-		| 'force'
-		| 'pens'
-		| 'inventory'
-		| 'similar'
-		| 'recs'
-		| 'links'
-		| 'json'
-	>('model');
+		'basics' | 'size' | 'force' | 'pens' | 'inventory' | 'similar' | 'recs' | 'links' | 'json'
+	>('basics');
 
 	let isPenTablet = $derived(tablet.Model.Type === 'PENTABLET');
 	let activeAreaW = $derived(tablet.Digitizer?.Dimensions?.Width ?? 0);
@@ -77,100 +67,105 @@
 			family={tablet.Model.Family ? { type: 'family', id: tablet.Model.Family } : undefined}
 		/>
 	{/snippet}
+	{#snippet summary()}
+		<section class="basics">
+			<dl class="basics-grid">
+				<div class="basics-item">
+					<dt>Brand</dt>
+					<dd>
+						<EntityLink entityId={tablet.Model.Brand.toLowerCase()}
+							>{brandName(tablet.Model.Brand)}</EntityLink
+						>
+					</dd>
+				</div>
+				{#if family}
+					<div class="basics-item">
+						<dt>Family</dt>
+						<dd>
+							<EntityLink entityId={family.EntityId}>{family.FamilyName}</EntityLink>
+						</dd>
+					</div>
+				{/if}
+				<div class="basics-item">
+					<dt>Model ID</dt>
+					<dd>{tablet.Model.Id}</dd>
+				</div>
+				<div class="basics-item">
+					<dt>Type</dt>
+					<dd>{tablet.Model.Type}</dd>
+				</div>
+				{#if tablet.Model.ReleaseYear}
+					<div class="basics-item">
+						<dt>Year</dt>
+						<dd>{tablet.Model.ReleaseYear}</dd>
+					</div>
+				{/if}
+				{#if tablet.Model.Status}
+					<div class="basics-item">
+						<dt>Status</dt>
+						<dd>{tablet.Model.Status}</dd>
+					</div>
+				{/if}
+				{#if tablet.Model.Audience}
+					<div class="basics-item">
+						<dt>Audience</dt>
+						<dd>{tablet.Model.Audience}</dd>
+					</div>
+				{/if}
+				{#if recs.rating}
+					<div class="basics-item">
+						<dt>Seven Pens Rating</dt>
+						<dd>{recs.rating.rating}</dd>
+					</div>
+				{/if}
+				{#if recs.current}
+					<div class="basics-item">
+						<dt>Price (U.S.)</dt>
+						<dd>{formatPrice(recs.current.Amount, recs.current.Currency)}</dd>
+					</div>
+				{/if}
+				{#if includedPenItems.length > 0}
+					<div class="basics-item">
+						<dt>Included Pen</dt>
+						<dd>
+							{#each includedPenItems as pen, i (pen.entityId)}
+								{#if i > 0},
+								{/if}
+								<EntityLink entityId={pen.entityId}>{pen.name}</EntityLink>
+							{/each}
+						</dd>
+					</div>
+				{/if}
+			</dl>
+		</section>
+	{/snippet}
 </DetailPageFrame>
-
-<section class="basics">
-	<dl class="basics-grid">
-		<div class="basics-item">
-			<dt>Brand</dt>
-			<dd>
-				<EntityLink entityId={tablet.Model.Brand.toLowerCase()}
-					>{brandName(tablet.Model.Brand)}</EntityLink
-				>
-			</dd>
-		</div>
-		{#if family}
-			<div class="basics-item">
-				<dt>Family</dt>
-				<dd>
-					<EntityLink entityId={family.EntityId}>{family.FamilyName}</EntityLink>
-				</dd>
-			</div>
-		{/if}
-		<div class="basics-item">
-			<dt>Model ID</dt>
-			<dd>{tablet.Model.Id}</dd>
-		</div>
-		<div class="basics-item">
-			<dt>Type</dt>
-			<dd>{tablet.Model.Type}</dd>
-		</div>
-		{#if tablet.Model.ReleaseYear}
-			<div class="basics-item">
-				<dt>Year</dt>
-				<dd>{tablet.Model.ReleaseYear}</dd>
-			</div>
-		{/if}
-		{#if tablet.Model.Status}
-			<div class="basics-item">
-				<dt>Status</dt>
-				<dd>{tablet.Model.Status}</dd>
-			</div>
-		{/if}
-		{#if tablet.Model.Audience}
-			<div class="basics-item">
-				<dt>Audience</dt>
-				<dd>{tablet.Model.Audience}</dd>
-			</div>
-		{/if}
-		{#if recs.rating}
-			<div class="basics-item">
-				<dt>Seven Pens Rating</dt>
-				<dd>{recs.rating.rating}</dd>
-			</div>
-		{/if}
-		{#if recs.current}
-			<div class="basics-item">
-				<dt>Price (U.S.)</dt>
-				<dd>{formatPrice(recs.current.Amount, recs.current.Currency)}</dd>
-			</div>
-		{/if}
-		{#if includedPenItems.length > 0}
-			<div class="basics-item">
-				<dt>Included Pen</dt>
-				<dd>
-					{#each includedPenItems as pen, i (pen.entityId)}
-						{#if i > 0},
-						{/if}
-						<EntityLink entityId={pen.entityId}>{pen.name}</EntityLink>
-					{/each}
-				</dd>
-			</div>
-		{/if}
-	</dl>
-</section>
 
 <Tabs
 	tabs={[
-		{ id: 'model', label: 'Model' },
-		{ id: 'specs', label: 'Specs' },
-		{ id: 'size', label: 'Size Comparison' },
-		{ id: 'force', label: 'Force Proportions', visible: canShowForce },
-		{ id: 'pens', label: 'Compatible Pens' },
+		{ id: 'basics', label: 'Basics' },
+		{ id: 'pens', label: 'Pens' },
 		{ id: 'inventory', label: 'Inventory', badge: inventoryUnits.length },
+		{ id: 'size', label: 'Size' },
+		{ id: 'force', label: 'Force Proportions', visible: canShowForce },
 		{ id: 'similar', label: 'Similar Tablets' },
 		{ id: 'recs', label: 'Rating & Price', visible: !recs.isEmpty },
 		{ id: 'links', label: 'Links', badge: links.length, visible: links.length > 0 },
 		{ id: 'json', label: 'JSON' },
 	] satisfies Tab[]}
 	bind:active={activeTab}
+	hashAliases={{ model: 'basics', specs: 'basics' }}
 />
 
 <section class="tab-content">
-	{#if activeTab === 'model'}
-		<TabletModelTab {tablet} {family} {includedPenItems} lastDriverIds={data.lastDriverIds ?? {}} />
-	{:else if activeTab === 'specs'}
-		<TabletSpecsTab {tablet} {isoSizes} />
+	{#if activeTab === 'basics'}
+		<TabletModelTab
+			{tablet}
+			{family}
+			{isoSizes}
+			includedPens={data.includedPens ?? []}
+			lastDriverIds={data.lastDriverIds ?? {}}
+		/>
 	{:else if activeTab === 'size'}
 		<TabletSizeComparison {tablet} {allTablets} {isoSizes} />
 	{:else if activeTab === 'force' && canShowForce}
@@ -180,6 +175,7 @@
 			{tablet}
 			{compatiblePens}
 			inventoryPenCounts={data.inventoryPenCounts ?? new Map()}
+			penRanges={data.penRanges ?? {}}
 		/>
 	{:else if activeTab === 'inventory'}
 		<TabletInventoryTab {inventoryUnits} />
@@ -196,14 +192,6 @@
 
 <style>
 	/* Matches PenDetail: no card, just space and a hairline. */
-	.basics {
-		margin-bottom: 20px;
-		padding: 0 0 16px;
-		background: transparent;
-		border: none;
-		border-bottom: 1px solid var(--border);
-		border-radius: var(--radius);
-	}
 
 	.basics-grid {
 		display: flex;

@@ -11,14 +11,18 @@
 
 	import ExportTableButton from '$lib/components/ExportTableButton.svelte';
 	import TableFrame from '$lib/components/TableFrame.svelte';
+	import type { Snippet } from 'svelte';
 
-	type Cell = string | number | null | undefined;
+	/** Markup for a cell (e.g. a bold median): a snippet and its argument. */
+	// eslint-disable-next-line @typescript-eslint/no-explicit-any
+	export type SnippetCell = { snippet: Snippet<[any]>; arg: unknown };
+	type Cell = string | number | null | undefined | SnippetCell;
 
 	export type CompatRow = {
 		/** Anchor href (already resolved). Used by the first cell. */
 		href: string;
 		/** Display cells in column order; the first becomes the linked label. */
-		cells: [Cell, ...Cell[]];
+		cells: [string | number | null | undefined, ...Cell[]];
 	};
 
 	let {
@@ -76,7 +80,11 @@
 						<a href={row.href}>{row.cells[0] ?? ''}</a>
 					</td>
 					{#each row.cells.slice(1) as cell, j (j)}
-						<td>{cell ?? ''}</td>
+						<td>
+							{#if typeof cell === 'object' && cell !== null}{@render cell.snippet(
+									cell.arg,
+								)}{:else}{cell ?? ''}{/if}
+						</td>
 					{/each}
 				</tr>
 			{/each}

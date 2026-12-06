@@ -245,6 +245,10 @@
 		--danger-wash: #f9e8e6;
 		--bg: #efefef;
 		--bg-card: #fafafa;
+		/* A detail page's summary strip (brand, family, year …): one step
+		   lighter than the ground so it reads apart from the nav and the tabs,
+		   but still grey, not a white card. */
+		--bg-band: #f6f6f6;
 		/* Form fields and outlined toolbar buttons: white so they stand off
 		   the gray ground instead of taking it on. */
 		--bg-input: #fff;
@@ -307,6 +311,7 @@
 		--danger-wash: #3a2320;
 		--bg: #222222;
 		--bg-card: #2b2b2b;
+		--bg-band: #2a2a2a;
 		--bg-input: #333333;
 		/* Same rule as light: one ink, one dim step (the old muted). */
 		--text: #eee;
