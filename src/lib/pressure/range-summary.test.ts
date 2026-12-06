@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import type { PressureRange } from '$data/lib/drawtab-loader.js';
 import type { DefectInfo } from '$data/lib/pressure/defects.js';
-import { cleanRangeUnits, formatRangeStats, rangeStats, rangeStatsText } from './range-summary';
+import {
+	cleanRangeUnits,
+	formatRangeStats,
+	rangeStats,
+	rangeStatsField,
+	rangeStatsText,
+} from './range-summary';
 
 const m = (unit: string, metric: 'IAF' | 'MAX', value: number) =>
 	({
@@ -70,5 +76,15 @@ describe('formatRangeStats', () => {
 			counts: '3 units, 4 readings',
 		});
 		expect(rangeStatsText({ min: 2, median: 2, max: 2, units: 1, readings: 1 }).min).toBe('');
+	});
+});
+
+describe('rangeStatsField', () => {
+	it('is a computed row keyed by metric that reads as the plain-text summary', () => {
+		const s = { min: 1, median: 2, max: 3, units: 2, readings: 3 };
+		const f = rangeStatsField('MAX', 'Model', s);
+		expect(f).toMatchObject({ key: 'RangeMAX', label: 'MAX', computed: true, group: 'Model' });
+		expect(f.getValue()).toBe(formatRangeStats(s));
+		expect(rangeStatsField('IAF', 'Model', null).getValue()).toBe('—');
 	});
 });

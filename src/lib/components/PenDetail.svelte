@@ -7,7 +7,7 @@
 	import { type Pen, PEN_FIELDS, penFamilyName } from '$data/lib/entities/pen-fields.js';
 	import { entityHref, withFieldHref } from '$lib/field-links.js';
 	// Basics links the pen's family, as the summary strip above does.
-	const BASICS_FIELDS = withFieldHref(PEN_FIELDS, 'PenFamily', (p: Pen) => entityHref(p.PenFamily));
+	const MODEL_FIELDS = withFieldHref(PEN_FIELDS, 'PenFamily', (p: Pen) => entityHref(p.PenFamily));
 	import type { InventoryPen } from '$data/lib/entities/inventory-pen-fields.js';
 	import DetailView from '$lib/components/DetailView.svelte';
 	import JsonTab from '$lib/components/JsonTab.svelte';
@@ -24,6 +24,8 @@
 	import CompareMenu from '$lib/compare/CompareMenu.svelte';
 	import PressureRangeTab from '$lib/components/PressureRangeTab.svelte';
 	import EmptyState from '$lib/components/EmptyState.svelte';
+	import RangeStatsInline from '$lib/components/RangeStatsInline.svelte';
+	import { cleanRangeUnits, rangeStats, rangeStatsField } from '$lib/pressure/range-summary.js';
 	import {
 		tabletFullName,
 		buildTabletNameMap,
@@ -70,6 +72,24 @@
 	// only offer Session / Unit / Tablet in the dropdown. The same color
 	// map feeds the embedded Piaf and Pmax charts below so the
 	// visual reading stays consistent across all three tabs.
+	// Basics: IAF and MAX rows at the end of the Model column, the same
+	// per-unit summary the IAF / MAX tabs show.
+	let iafStats = $derived(
+		rangeStats(
+			cleanRangeUnits('IAF', pressureSessions, data.iafMeasurements ?? [], defectsByInventoryId),
+		),
+	);
+	let maxStats = $derived(
+		rangeStats(
+			cleanRangeUnits('MAX', pressureSessions, data.maxMeasurements ?? [], defectsByInventoryId),
+		),
+	);
+	let basicsFields = $derived([
+		...MODEL_FIELDS,
+		rangeStatsField('IAF', 'Model', iafStats),
+		rangeStatsField('MAX', 'Model', maxStats),
+	]);
+
 	let colorBy = $state<ColorBy>('session');
 	let sessionColors = $derived(buildSessionColorsBy(pressureSessions, colorBy, $theme));
 
@@ -200,7 +220,14 @@
 			 tabs): the model on the left, its specs on the right. -->
 		<div class="basics-cols">
 			<div>
-				<DetailView item={pen} fields={BASICS_FIELDS} fieldGroups={['Model']} />
+				{#snippet iafCell()}<RangeStatsInline stats={iafStats} counts />{/snippet}
+				{#snippet maxCell()}<RangeStatsInline stats={maxStats} counts />{/snippet}
+				<DetailView
+					item={pen}
+					fields={basicsFields}
+					fieldGroups={['Model']}
+					cells={{ RangeIAF: iafCell, RangeMAX: maxCell }}
+				/>
 			</div>
 			<div>
 				<DetailView

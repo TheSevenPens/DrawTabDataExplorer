@@ -98,3 +98,17 @@ export function formatRangeStats(s: RangeStats | null): string {
 	const range = t.min ? `${t.min} ← ${t.median} → ${t.max} gf` : `${t.median} gf`;
 	return `${range} · ${t.counts}`;
 }
+
+/**
+ * A computed detail-page row ("IAF", "MAX") holding the plain-text summary;
+ * pages draw it with `RangeStatsInline` through DetailView's `cells`, keyed
+ * `RangeIAF` / `RangeMAX`.
+ */
+export const rangeStatsField = (metric: RangeMetric, group: string, s: RangeStats | null) => ({
+	key: `Range${metric}`,
+	label: metric,
+	computed: true,
+	type: 'string' as const,
+	group,
+	getValue: () => formatRangeStats(s),
+});

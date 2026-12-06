@@ -8,17 +8,13 @@
 	import type { PressureResponse, PressureRange } from '$data/lib/drawtab-loader.js';
 	import type { DefectInfo } from '$data/lib/pressure/defects.js';
 	import { fmtP } from '$data/lib/pressure/interpolate.js';
-	import {
-		cleanRangeUnits,
-		outlierDefectKind,
-		rangeStats,
-		rangeStatsText,
-	} from '$lib/pressure/range-summary.js';
+	import { cleanRangeUnits, outlierDefectKind, rangeStats } from '$lib/pressure/range-summary.js';
 	import {
 		resolveRangeByUnit,
 		type RangeMetric,
 		type RangeSample,
 	} from '$data/lib/pressure/range-resolve.js';
+	import RangeStatsInline from '$lib/components/RangeStatsInline.svelte';
 	import ExportTableButton from '$lib/components/ExportTableButton.svelte';
 	import { slugify } from '$lib/chart-export/filenames.js';
 	import { modelsWithUnitCounts } from '$lib/pen-helpers.js';
@@ -134,7 +130,6 @@
 	}
 
 	let stats = $derived(rangeStats(resolved));
-	let statsText = $derived(stats ? rangeStatsText(stats) : null);
 
 	// The old Summary, By unit and By sample marker views were replaced by the
 	// two Distribution views; their tables stay: Distribution by unit shows the
@@ -314,7 +309,7 @@
 	/>
 {/if}
 
-{#if stats && statsText}
+{#if stats}
 	{#if view === 'dist'}
 		{#if outlierUnits.length > 0}
 			<p class="outlier-note">
@@ -334,11 +329,7 @@
 					rows={summaryExportRows}
 				/>
 			</div>
-			<p class="range-summary">
-				{statsText.min ? `${statsText.min} ← ` : ''}<strong>{statsText.median}</strong
-				>{statsText.max ? ` → ${statsText.max}` : ''} gf
-				<span class="counts">· {statsText.counts}</span>
-			</p>
+			<p class="range-summary"><RangeStatsInline {stats} counts /></p>
 		</div>
 	{/if}
 	{#if view === 'dist' || view === 'unitLanes'}
@@ -497,9 +488,6 @@
 		margin: 0;
 		font-size: var(--type-body);
 		font-variant-numeric: tabular-nums;
-	}
-	.range-summary .counts {
-		color: var(--text-muted);
 	}
 
 	.range-table {

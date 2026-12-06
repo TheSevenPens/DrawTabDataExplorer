@@ -28,15 +28,9 @@
 		toggleInSet,
 	} from '$lib/pressure/chart-session-state.js';
 	import type { DefectInfo } from '$data/lib/pressure/defects.js';
-	import type { AnyFieldDisplayDef } from '@thesevenpens/queriton';
 	import type { ResolvedRangeUnit } from '$data/lib/pressure/range-resolve.js';
-	import {
-		cleanRangeUnits,
-		formatRangeStats,
-		rangeStats,
-		rangeStatsText,
-		type RangeStats,
-	} from '$lib/pressure/range-summary.js';
+	import { cleanRangeUnits, rangeStats, rangeStatsField } from '$lib/pressure/range-summary.js';
+	import RangeStatsInline from '$lib/components/RangeStatsInline.svelte';
 	import type { InventoryPen } from '$data/lib/entities/inventory-pen-fields.js';
 	import EmptyState from '$lib/components/EmptyState.svelte';
 
@@ -80,14 +74,6 @@
 
 	// Basics: IAF and MAX rows under Model IDs, summarising the same per-unit
 	// values the IAF / MAX tabs chart (cleanRangeUnits).
-	const rangeRow = (metric: 'IAF' | 'MAX', text: string): AnyFieldDisplayDef => ({
-		key: `Range${metric}`,
-		label: metric,
-		computed: true,
-		type: 'string',
-		group: 'Pen Family',
-		getValue: () => text,
-	});
 	let iafStats = $derived(
 		rangeStats(
 			cleanRangeUnits('IAF', pressureSessions, data.iafMeasurements ?? [], defectsByInventoryId),
@@ -118,8 +104,8 @@
 		const at = PEN_FAMILY_FIELDS.findIndex((fd) => fd.key === 'ModelIds') + 1;
 		return [
 			...PEN_FAMILY_FIELDS.slice(0, at),
-			rangeRow('IAF', formatRangeStats(iafStats)),
-			rangeRow('MAX', formatRangeStats(maxStats)),
+			rangeStatsField('IAF', 'Pen Family', iafStats),
+			rangeStatsField('MAX', 'Pen Family', maxStats),
 			...PEN_FAMILY_FIELDS.slice(at),
 		];
 	});
@@ -158,18 +144,8 @@
 
 {#if activeTab === 'basics'}
 	<div class="tab-content">
-		<!-- "3.1 ← **3.6** → 4.1 gf": min, median (bold), max. -->
-		{#snippet arrowRange(s: RangeStats | null)}
-			{#if s}
-				{@const t = rangeStatsText(s)}
-				{t.min ? `${t.min} ← ` : ''}<strong>{t.median}</strong>{t.max ? ` → ${t.max}` : ''} gf
-			{:else}—{/if}
-		{/snippet}
-		{#snippet rangeCell(s: RangeStats | null)}
-			{@render arrowRange(s)}{s ? ` · ${rangeStatsText(s).counts}` : ''}
-		{/snippet}
-		{#snippet iafCell()}{@render rangeCell(iafStats)}{/snippet}
-		{#snippet maxCell()}{@render rangeCell(maxStats)}{/snippet}
+		{#snippet iafCell()}<RangeStatsInline stats={iafStats} counts />{/snippet}
+		{#snippet maxCell()}<RangeStatsInline stats={maxStats} counts />{/snippet}
 		<DetailView
 			item={family}
 			fields={basicsFields}
@@ -223,8 +199,8 @@
 							<td class="year">{p.ReleaseYear || ''}</td>
 							<td class="num">{p.ButtonCount ?? ''}</td>
 							<td>{p.Eraser ?? ''}</td>
-							<td class="range">{@render arrowRange(penIaf.get(p.EntityId) ?? null)}</td>
-							<td class="range">{@render arrowRange(penMax.get(p.EntityId) ?? null)}</td>
+							<td class="range"><RangeStatsInline stats={penIaf.get(p.EntityId) ?? null} /></td>
+							<td class="range"><RangeStatsInline stats={penMax.get(p.EntityId) ?? null} /></td>
 							<td class="num"
 								>{#if inv > 0}{inv}{:else}<span class="dim">0</span>{/if}</td
 							>
