@@ -3,7 +3,8 @@
 	import SegmentedControl from '$lib/components/SegmentedControl.svelte';
 	import EntityLink from '$lib/components/EntityLink.svelte';
 	import PressureRankLanesChart from '$lib/components/PressureRankLanesChart.svelte';
-	import PressureDistributionChart from '$lib/components/PressureDistributionChart.svelte';
+	import PressureBandsChart from '$lib/components/PressureBandsChart.svelte';
+	import { rangeRowsChart } from '$lib/compare/pen-groups.js';
 	import { PIAF_BANDS, PMAX_BANDS } from '$lib/bands.js';
 	import type { PressureResponse, PressureRange } from '$data/lib/drawtab-loader.js';
 	import type { DefectInfo } from '$data/lib/pressure/defects.js';
@@ -131,21 +132,16 @@
 
 	let stats = $derived(rangeStats(resolved));
 
-	// The old Summary, By unit and By sample marker views were replaced by the
-	// two Distribution views; their tables stay: Distribution by unit shows the
-	// min / median / max and by-unit tables, Distribution by sample the
-	// by-sample table.
-	type View = 'dist' | 'distSample' | 'lanes' | 'unitLanes';
+	// The same three views as the Compare IAF / MAX chart. Range carries the
+	// min / median / max and by-unit tables, Readings by unit the by-unit
+	// table, Readings by sample the by-sample table. (The two smoothed
+	// Distribution views were removed.)
+	type View = 'range' | 'lanes' | 'unitLanes';
 	const VIEW_OPTIONS: { value: View; label: string; title: string }[] = [
 		{
-			value: 'dist',
-			label: 'Distribution by unit',
-			title: 'A smoothed distribution of the per-unit values, with the median called out',
-		},
-		{
-			value: 'distSample',
-			label: 'Distribution by sample',
-			title: 'A smoothed distribution of every sample, with the median called out',
+			value: 'range',
+			label: 'Range',
+			title: 'The range across pen units, a tick per unit, and a heavy median',
 		},
 		{
 			value: 'unitLanes',
@@ -158,16 +154,26 @@
 			title: 'One dot per sample on the shaded rank bands (the 7P Demos ranking-page style)',
 		},
 	];
-	let view = $state<View>('dist');
+	let view = $state<View>('range');
 
 	let viewWord = $derived(
-		view === 'dist'
-			? 'distribution by unit'
-			: view === 'distSample'
-				? 'distribution by sample'
-				: view === 'lanes'
-					? 'readings by sample'
-					: 'readings by unit',
+		view === 'range' ? 'range' : view === 'lanes' ? 'readings by sample' : 'readings by unit',
+	);
+
+	// "Range": one row — the min–max stripe, a tick per unit, a heavy median
+	// (the Compare chart's rendering, for a single entity).
+	let rangeChart = $derived(
+		rangeRowsChart(
+			[
+				{
+					label: displayName,
+					color: laneColor,
+					values: resolved.map((r) => r.value),
+					median: stats?.median ?? null,
+				},
+			],
+			metric === 'IAF' ? 15 : 1000,
+		),
 	);
 
 	// "Readings" view: the 7P Demos ranking-page rendering (one dot per
@@ -215,7 +221,7 @@
 		// Exactly which pen models the data comes from (a family spans several),
 		// each with its number of units: "Pro Pen 2 KP-504E (8 units)".
 		const models = modelsWithUnitCounts(resolved, (id) => penLabelById.get(id) ?? penModelId(id));
-		const sampleViews = view === 'distSample' || view === 'lanes';
+		const sampleViews = view === 'lanes';
 		return sampleViews ? `${models} · ${fmt(samples.length, 'sample', 'samples')}` : models;
 	});
 
@@ -279,22 +285,20 @@
 	</div>
 {/if}
 
-{#if (view === 'dist' || view === 'distSample') && stats}
-	<PressureDistributionChart
+{#if view === 'range' && stats}
+	<PressureBandsChart
 		{bands}
-		series={[
-			{
-				label: displayName,
-				color: laneColor,
-				values: view === 'distSample' ? samples.map((s) => s.value) : resolved.map((r) => r.value),
-			},
-		]}
 		axisMax={laneAxisMax}
 		{axisStep}
-		axisTitle="{metric} per {view === 'distSample' ? 'sample' : 'pen unit'} (gf)"
+		unit="gf"
+		showUnitInAxis={false}
+		axisTitle="{metric} (gf)"
 		heading={currentHeading}
 		subtitle={chartSubtitle}
 		title={currentTitle}
+		shadedRanges={rangeChart.shadedRanges}
+		markers={rangeChart.markers}
+		rowHeight={44}
 	/>
 {:else if (view === 'lanes' || view === 'unitLanes') && stats}
 	<PressureRankLanesChart
@@ -310,10 +314,10 @@
 {/if}
 
 {#if stats}
-	{#if view === 'dist'}
+	{#if view === 'range'}
 		{#if outlierUnits.length > 0}
 			<p class="outlier-note">
-				⚠ Excluded from this distribution — {outlierUnits.length}
+				⚠ Excluded from the chart and summary — {outlierUnits.length}
 				unit{outlierUnits.length === 1 ? '' : 's'} marked
 				<code>{OUTLIER_KIND}</code>: {outlierNote}.
 			</p>
@@ -332,7 +336,7 @@
 			<p class="range-summary"><RangeStatsInline {stats} counts /></p>
 		</div>
 	{/if}
-	{#if view === 'dist' || view === 'unitLanes'}
+	{#if view === 'range' || view === 'unitLanes'}
 		<div class="table-block">
 			<div class="table-toolbar">
 				<span class="table-label">{metric} by unit</span>

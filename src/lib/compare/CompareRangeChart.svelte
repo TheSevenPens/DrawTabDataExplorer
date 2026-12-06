@@ -14,7 +14,6 @@
 	import PressureRankLanesChart, {
 		type RankLane,
 	} from '$lib/components/PressureRankLanesChart.svelte';
-	import PressureDistributionChart from '$lib/components/PressureDistributionChart.svelte';
 	import SegmentedControl from '$lib/components/SegmentedControl.svelte';
 	import { PIAF_BANDS, PMAX_BANDS } from '$lib/bands.js';
 	import {
@@ -56,7 +55,7 @@
 		penLabelById?: ReadonlyMap<string, string>;
 	} = $props();
 
-	type Style = 'ranges' | 'dist' | 'distSample' | 'lanes' | 'unitLanes';
+	type Style = 'ranges' | 'lanes' | 'unitLanes';
 	let style = $state<Style>('ranges');
 
 	// Same axes as PressureRangeTab: IAF runs to 15 gf (values clamp), MAX to 1000.
@@ -90,7 +89,7 @@
 			),
 		),
 	);
-	// Ranges and Distribution rows/keys name the column and its models.
+	// Ranges rows name the column and its models.
 	let labelled: RangeRow[] = $derived(
 		rows.map((r, i) => (modelIds[i] ? { ...r, label: `${r.label} — ${modelIds[i]}` } : r)),
 	);
@@ -145,22 +144,6 @@
 						})),
 					})),
 	);
-	// Distribution by sample: every sample of each column, not unit medians.
-	let sampleSeries = $derived(
-		style !== 'distSample'
-			? []
-			: columns.map((col, i) => ({
-					label: modelIds[i] ? `${col.name} — ${modelIds[i]}` : col.name,
-					color: colors[i],
-					values: columnRangeSamples(
-						metric,
-						columnSessions(col, sessions),
-						columnMeasurements(col, measurements),
-						defectsByInventoryId,
-					).map((s) => s.value),
-				})),
-	);
-	let sampleTotal = $derived(sampleSeries.reduce((n, s) => n + s.values.length, 0));
 	let dotCount = $derived(lanes.reduce((n, l) => n + l.points.length, 0));
 </script>
 
@@ -171,36 +154,12 @@
 			bind:value={style}
 			options={[
 				{ value: 'ranges', label: 'Ranges' },
-				{ value: 'dist', label: 'Distribution by unit' },
-				{ value: 'distSample', label: 'Distribution by sample' },
 				{ value: 'unitLanes', label: 'Readings by unit' },
 				{ value: 'lanes', label: 'Readings by sample' },
 			]}
 		/>
 	</div>
-	{#if style === 'dist'}
-		<PressureDistributionChart
-			bands={metric === 'IAF' ? PIAF_BANDS : PMAX_BANDS}
-			series={labelled.map((r) => ({ label: r.label, color: r.color, values: r.values }))}
-			axisMax={metric === 'IAF' ? 15 : 1000}
-			{axisStep}
-			axisTitle="{metric} per pen unit (gf)"
-			heading="{metric} comparison"
-			subtitle="smoothed distribution of per-unit values · median called out · {unitCount} units"
-			title="compare-{metric.toLowerCase()}-distribution-by-unit"
-		/>
-	{:else if style === 'distSample'}
-		<PressureDistributionChart
-			bands={metric === 'IAF' ? PIAF_BANDS : PMAX_BANDS}
-			series={sampleSeries}
-			axisMax={metric === 'IAF' ? 15 : 1000}
-			{axisStep}
-			axisTitle="{metric} per sample (gf)"
-			heading="{metric} comparison"
-			subtitle="smoothed distribution of every sample · median called out · {sampleTotal} samples"
-			title="compare-{metric.toLowerCase()}-distribution-by-sample"
-		/>
-	{:else if style === 'lanes' || style === 'unitLanes'}
+	{#if style === 'lanes' || style === 'unitLanes'}
 		<PressureRankLanesChart
 			bands={metric === 'IAF' ? PIAF_BANDS : PMAX_BANDS}
 			{lanes}

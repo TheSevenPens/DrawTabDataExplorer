@@ -243,14 +243,19 @@ The pen, pen-family, inventory-unit views and `/compare/pens` all embed one
 shared [`PressureRangeTab.svelte`](../src/lib/components/PressureRangeTab.svelte),
 parameterised by a `metric` prop (`"IAF"` | `"MAX"`). It replaces the
 former separate `PiafTab` / `PmaxTab`. A toggle at the top switches three
-view modes (Summary is the default):
+views (Range is the default) — the same three as the combined
+`CompareRangeChart` on `/compare/pens`:
 
-1. _Summary_ — `<PressureBandsChart>` with Min / Max markers, a bold labelled
-   Median, and a `shadedRange` across min↔max, plus a Min/Median/Max table.
-2. _By unit_ — one marker / table row per pen unit (the median of that
-   unit's datapoints); solid marker = measured, dashed = estimated.
-3. _By sample_ — every resolved datapoint individually (date, tablet,
-   driver), no aggregation.
+1. _Range_ — `<PressureBandsChart>`: the min–max stripe, a tick per pen
+   unit and a heavy median (`rangeRowsChart`), plus the min ← median → max
+   summary and the by-unit table.
+2. _Readings by unit_ — `<PressureRankLanesChart>` with one dot per pen
+   unit (the median of that unit's datapoints), plus the by-unit table.
+3. _Readings by sample_ — the same chart with every resolved datapoint
+   (date, tablet, driver), plus the by-sample table.
+
+The smoothed Distribution by unit / by sample views (and their
+`PressureDistributionChart`) were removed.
 
 Values come from `resolveRangeByUnit(metric, sessions, measurements)`
 ([`data-repo/lib/pressure/range-resolve.ts`](../data-repo/lib/pressure/range-resolve.ts))

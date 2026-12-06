@@ -643,8 +643,10 @@ MAX-zoomed charts.
 The pen, pen-family, inventory-unit detail views and the `/compare/pens`
 IAF / MAX tabs share
 one `PressureRangeTab.svelte` (prop `metric: "IAF" | "MAX"`) — it
-replaced the old `PiafTab` / `PmaxTab`. Three modes (Summary default / By
-unit / By sample) all derive from
+replaced the old `PiafTab` / `PmaxTab`. Three views — Range (default),
+Readings by unit, Readings by sample; the same three as the combined
+`CompareRangeChart` (the smoothed Distribution views were removed) — all
+derive from
 `resolveRangeByUnit(metric, sessions, measurements)` in
 `data-repo/lib/pressure/range-resolve.ts` (was `iaf-resolve.ts`), which
 applies **measured-wins-per-unit**: a pen unit with any direct
