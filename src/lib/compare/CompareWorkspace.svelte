@@ -309,6 +309,7 @@
 					<CompareMatrix
 						columns={resolved}
 						{colors}
+						noun={kind === 'tablets' ? 'tablet' : 'pen'}
 						{view}
 						{summaryGroups}
 						{memberGroups}
