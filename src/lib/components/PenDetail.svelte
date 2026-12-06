@@ -7,10 +7,14 @@
 	import { type Pen, PEN_FIELDS, penFamilyName } from '$data/lib/entities/pen-fields.js';
 	import { entityHref, withFieldHref } from '$lib/field-links.js';
 	import { orderFields, PEN_MODEL_ORDER } from '$lib/basics-field-order.js';
-	// Basics links the pen's family, as the summary strip above does.
-	// Model fields in the order the tablet Basics uses too.
+	import { penAgeField } from '$lib/pen-age.js';
+	// Model fields in the order the tablet Basics uses too, plus an Age row
+	// right after Year (as on the tablet). Basics links the pen's family, as
+	// the summary strip above does.
+	const ORDERED_FIELDS = orderFields(PEN_FIELDS, PEN_MODEL_ORDER);
+	const AFTER_YEAR = ORDERED_FIELDS.findIndex((f) => f.key === 'ReleaseYear') + 1;
 	const MODEL_FIELDS = withFieldHref(
-		orderFields(PEN_FIELDS, PEN_MODEL_ORDER),
+		[...ORDERED_FIELDS.slice(0, AFTER_YEAR), penAgeField, ...ORDERED_FIELDS.slice(AFTER_YEAR)],
 		'PenFamily',
 		(p: Pen) => entityHref(p.PenFamily),
 	);
