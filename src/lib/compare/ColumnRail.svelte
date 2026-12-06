@@ -52,6 +52,7 @@
 		countLabel,
 		onclear,
 		mode = 'refs',
+		kindNoun = 'pens',
 		onmode,
 		onrename,
 		onaddto,
@@ -69,6 +70,8 @@
 		onclear: () => void;
 		/** Which comparison is shown; the mode dropdown appears only with `onmode`. */
 		mode?: CompareMode;
+		/** "tablets" / "pens", for the mode dropdown's first option. */
+		kindNoun?: string;
 		onmode?: (mode: CompareMode) => void;
 		/** Groups mode: rename a group, add to one, take a member out. */
 		onrename?: (id: string, name: string) => void;
@@ -145,7 +148,7 @@
 				value={mode}
 				onchange={(e) => onmode(e.currentTarget.value === 'groups' ? 'groups' : 'refs')}
 			>
-				<option value="refs">Pens and families</option>
+				<option value="refs">{kindNoun[0].toUpperCase() + kindNoun.slice(1)} and families</option>
 				<option value="groups">Custom groups</option>
 			</select>
 		</label>

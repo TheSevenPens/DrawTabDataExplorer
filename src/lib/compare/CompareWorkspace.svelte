@@ -76,7 +76,6 @@
 		memberHeader,
 		extraTabs = [],
 		views,
-		allowGroups = false,
 	}: {
 		kind: CompareKind;
 		ctx: ResolveContext<T>;
@@ -89,13 +88,12 @@
 		extraTabs?: { id: string; label: string }[];
 		/** Renders a non-spec tab: (tab id, resolved columns, column colours). */
 		views?: Snippet<[string, ResolvedColumn<T>[], string[]]>;
-		/** Offer the "Custom groups" mode (named columns of several models and
-		 * families), with its own stored comparison. Pens only for now. */
-		allowGroups?: boolean;
 	} = $props();
 
 	const modeStore = $derived(compareModes[kind]);
-	let mode = $derived(allowGroups ? $modeStore : 'refs');
+	// "Custom groups": named columns of several models and families, kept in
+	// their own stored comparison (store.ts). Both kinds offer it.
+	let mode = $derived($modeStore);
 	let groupsMode = $derived(mode === 'groups');
 	const store = $derived(groupsMode ? groupComparisons[kind] : comparisons[kind]);
 	const subNavTabs = $derived(
@@ -239,7 +237,8 @@
 			{cards}
 			{full}
 			{mode}
-			onmode={allowGroups ? (m) => modeStore.set(m) : undefined}
+			{kindNoun}
+			onmode={(m) => modeStore.set(m)}
 			onadd={() => {
 				if (groupsMode) update((c) => createGroup(c));
 				else pickerOpen = true;
@@ -265,7 +264,8 @@
 			{#if resolved.length === 0 && groupsMode}
 				<EmptyState>
 					No groups yet. Use <strong>new group</strong> on the left, name it, then
-					<strong>+ add</strong> pens or whole families to it — each group becomes one column.
+					<strong>+ add</strong>
+					{kindNoun} or whole families to it — each group becomes one column.
 				</EmptyState>
 			{:else if resolved.length === 0}
 				<EmptyState>

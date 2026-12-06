@@ -237,35 +237,33 @@ test.describe('Compare workflow', () => {
 		await expect(page).toHaveURL(/\/pens\?show=flagged$/);
 	});
 
-	test('custom groups: a named group of pens and families is one column', async ({ page }) => {
-		const errors = await watchConsoleErrors(page);
-		await page.goto('/compare/pens', { waitUntil: 'networkidle' });
-		await page.getByRole('combobox', { name: 'Compare' }).selectOption('groups');
-		await page.getByRole('button', { name: 'new group' }).click();
-		await page.getByTitle('Rename this group').click();
-		await page.getByRole('textbox', { name: 'Group name' }).fill('Slim pens');
-		await page.keyboard.press('Enter');
-		await page.getByRole('button', { name: '+ add' }).click();
-		const dialog = page.getByRole('dialog');
-		await dialog
-			.getByRole('checkbox', { name: /^Select / })
-			.nth(0)
-			.check();
-		await dialog
-			.getByRole('checkbox', { name: /^Select / })
-			.nth(1)
-			.check();
-		await dialog.getByRole('button', { name: 'Add 2' }).click();
-		// One column, named by the group, holding both picks.
-		await expect(page.locator('.col-head')).toHaveCount(1);
-		await expect(page.locator('.col-head .name')).toHaveText('Slim pens');
-		await expect(page.locator('.column-rail .members li')).toHaveCount(2);
-		// The normal comparison is kept apart.
-		await page.getByRole('combobox', { name: 'Compare' }).selectOption('refs');
-		await expect(page.getByRole('button', { name: 'add', exact: true })).toBeVisible();
-		await expect(page.locator('.column-rail .members')).toHaveCount(0);
-		expect(errors).toEqual([]);
-	});
+	for (const kind of ['pens', 'tablets'] as const) {
+		test(`custom groups: a named group of ${kind} and families is one column`, async ({ page }) => {
+			const errors = await watchConsoleErrors(page);
+			await page.goto(`/compare/${kind}`, { waitUntil: 'networkidle' });
+			await page.getByRole('combobox', { name: 'Compare' }).selectOption('groups');
+			await page.getByRole('button', { name: 'new group' }).click();
+			await page.getByTitle('Rename this group').click();
+			await page.getByRole('textbox', { name: 'Group name' }).fill('My picks');
+			await page.keyboard.press('Enter');
+			await page.getByRole('button', { name: '+ add' }).click();
+			const dialog = page.getByRole('dialog');
+			const boxes = dialog.getByRole('checkbox', { name: /^Select / });
+			await boxes.nth(0).check();
+			await boxes.nth(1).check();
+			await dialog.getByRole('button', { name: 'Add 2' }).click();
+			// One column, named by the group, holding both picks.
+			await expect(page.locator('.col-head')).toHaveCount(1);
+			await expect(page.locator('.col-head .name')).toHaveText('My picks');
+			await expect(page.locator('.column-rail .members li')).toHaveCount(2);
+			// The normal comparison is kept apart: still empty.
+			await page.getByRole('combobox', { name: 'Compare' }).selectOption('refs');
+			await expect(page.getByRole('button', { name: 'add', exact: true })).toBeVisible();
+			await expect(page.locator('.col-head')).toHaveCount(0);
+			await expect(page.locator('.column-rail .members')).toHaveCount(0);
+			expect(errors).toEqual([]);
+		});
+	}
 
 	test('Measurements lists IAF and MAX readings; the old URL lands there', async ({ page }) => {
 		const errors = await watchConsoleErrors(page);

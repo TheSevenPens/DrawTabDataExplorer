@@ -286,7 +286,7 @@ See [CLAUDE.md](../CLAUDE.md) § Compare workspace for the model. Files:
   summary cells), `candidates.ts` / `contexts.ts` (add-rail search and the
   per-kind lookups), `entry.ts` (detail-page menu actions), `pen-groups.ts`
   (pressure data per column), `store.ts` (one comparison per kind in
-  localStorage, plus a custom-groups comparison and the chosen mode). Components: `CompareWorkspace` (frame; `allowGroups` offers the custom-groups mode, pens only), `ColumnRail` (column cards:
+  localStorage, plus a custom-groups comparison and the chosen mode). Components: `CompareWorkspace` (frame, including the custom-groups mode for both kinds), `ColumnRail` (column cards:
   remove, reorder; in groups mode the mode dropdown, new group, inline rename, members), `ComparePicker` (the add dialog around `AddRail`),
   `CompareMatrix` (summary / members views, switched by the "expand groups" checkbox; one model, family or unit — or a named custom group — per column),
   `TabletSizesView`, `PenPressureView`, `CompareMenu`.
