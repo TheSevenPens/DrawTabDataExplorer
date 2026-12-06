@@ -88,9 +88,9 @@
 <Tabs
 	tabs={[
 		{ id: 'basics', label: 'Basics' },
-		{ id: 'pressure', label: 'Pressure Response', badge: pressureSessions.length },
 		{ id: 'iaf', label: 'IAF' },
 		{ id: 'max', label: 'MAX' },
+		{ id: 'pressure', label: 'Pressure Response', badge: pressureSessions.length },
 	] satisfies Tab[]}
 	bind:active={activeTab}
 	hashAliases={{ specs: 'basics', members: 'basics' }}
