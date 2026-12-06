@@ -88,7 +88,6 @@
 		| 'model'
 		| 'basics'
 		| 'tablets'
-		| 'included'
 		| 'inventory'
 		| 'pressure'
 		| 'iaf'
@@ -189,8 +188,7 @@
 	tabs={[
 		{ id: 'model', label: 'Model' },
 		{ id: 'basics', label: 'Basics' },
-		{ id: 'tablets', label: 'Compatible Tablets' },
-		{ id: 'included', label: 'Included With' },
+		{ id: 'tablets', label: 'Tablets' },
 		{ id: 'inventory', label: 'Inventory', badge: inventoryUnits.length },
 		{ id: 'iaf', label: 'IAF' },
 		{ id: 'max', label: 'MAX' },
@@ -200,7 +198,7 @@
 		{ id: 'json', label: 'JSON' },
 	] satisfies Tab[]}
 	bind:active={activeTab}
-	hashAliases={{ specs: 'basics' }}
+	hashAliases={{ specs: 'basics', included: 'tablets' }}
 />
 
 {#if activeTab === 'model'}
@@ -215,33 +213,37 @@
 	</div>
 {/if}
 
+<!-- One Tablets tab: the tablets that ship with this pen, then every tablet
+	 it works with. (These were two tabs; #included still lands here.) -->
 {#if activeTab === 'tablets'}
 	<div class="tab-content">
-		<CompatEntityTable
-			columns={['Tablet', 'Type', 'Year', 'Inventory']}
-			rows={tabletCompatRows(compatibleTablets)}
-			emptyMessage="No tablet compatibility data available for this pen."
-			exportEntityType="pen-tablets"
-			exportTitle={`Compatible Tablets — ${penBrandAndName(pen)}`}
-			exportFilename={`${pen.EntityId}-compatible-tablets`}
-			exportHeaders={['Tablet', 'Entity ID', 'Type', 'Year', 'Inventory']}
-			exportRows={tabletExportRows(compatibleTablets)}
-		/>
-	</div>
-{/if}
+		<section class="tablet-section">
+			<CompatEntityTable
+				title="Included with"
+				columns={['Tablet', 'Type', 'Year', 'Inventory']}
+				rows={tabletCompatRows(includedWithTablets)}
+				emptyMessage="No tablets list this pen as included."
+				exportEntityType="pen-tablets"
+				exportTitle={`Included With — ${penBrandAndName(pen)}`}
+				exportFilename={`${pen.EntityId}-included-with-tablets`}
+				exportHeaders={['Tablet', 'Entity ID', 'Type', 'Year', 'Inventory']}
+				exportRows={tabletExportRows(includedWithTablets)}
+			/>
+		</section>
 
-{#if activeTab === 'included'}
-	<div class="tab-content">
-		<CompatEntityTable
-			columns={['Tablet', 'Type', 'Year', 'Inventory']}
-			rows={tabletCompatRows(includedWithTablets)}
-			emptyMessage="No tablets list this pen as included."
-			exportEntityType="pen-tablets"
-			exportTitle={`Included With — ${penBrandAndName(pen)}`}
-			exportFilename={`${pen.EntityId}-included-with-tablets`}
-			exportHeaders={['Tablet', 'Entity ID', 'Type', 'Year', 'Inventory']}
-			exportRows={tabletExportRows(includedWithTablets)}
-		/>
+		<section class="tablet-section">
+			<CompatEntityTable
+				title="Compatible tablets"
+				columns={['Tablet', 'Type', 'Year', 'Inventory']}
+				rows={tabletCompatRows(compatibleTablets)}
+				emptyMessage="No tablet compatibility data available for this pen."
+				exportEntityType="pen-tablets"
+				exportTitle={`Compatible Tablets — ${penBrandAndName(pen)}`}
+				exportFilename={`${pen.EntityId}-compatible-tablets`}
+				exportHeaders={['Tablet', 'Entity ID', 'Type', 'Year', 'Inventory']}
+				exportRows={tabletExportRows(compatibleTablets)}
+			/>
+		</section>
 	</div>
 {/if}
 
@@ -407,6 +409,12 @@
 
 	.tab-content {
 		margin-bottom: 24px;
+	}
+
+	/* The Tablets tab's two lists: clear space between them, so the second
+	   heading reads as a new section, not a row of the first table. */
+	.tablet-section + .tablet-section {
+		margin-top: 32px;
 	}
 
 	.pr-toolbar {

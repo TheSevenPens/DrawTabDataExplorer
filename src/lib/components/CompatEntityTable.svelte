@@ -1,6 +1,6 @@
 <script lang="ts">
 	// Shared "compatible entities" table used by:
-	//   - PenDetail (Compatible Tablets, Included With tabs)
+	//   - PenDetail (the Tablets tab's "Included with" and "Compatible tablets")
 	//   - TabletCompatiblePensTab (Compatible Pens tab)
 	//   - PenFamilyDetail (Members list)
 	//
@@ -22,6 +22,7 @@
 	};
 
 	let {
+		title,
 		columns,
 		rows,
 		emptyMessage,
@@ -31,6 +32,8 @@
 		exportHeaders,
 		exportRows,
 	}: {
+		/** Optional heading, on one row with the Export button (TableFrame). */
+		title?: string;
 		columns: string[];
 		rows: CompatRow[];
 		emptyMessage: string;
@@ -42,7 +45,12 @@
 	} = $props();
 </script>
 
-<TableFrame isEmpty={rows.length === 0} {emptyMessage}>
+<TableFrame
+	{title}
+	count={title ? rows.length : undefined}
+	isEmpty={rows.length === 0}
+	{emptyMessage}
+>
 	{#snippet actions()}
 		<ExportTableButton
 			entityType={exportEntityType}
