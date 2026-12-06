@@ -85,17 +85,8 @@
 
 	let links = $derived(pen.Links ?? []);
 	let activeTab = $state<
-		| 'model'
-		| 'basics'
-		| 'tablets'
-		| 'inventory'
-		| 'pressure'
-		| 'iaf'
-		| 'max'
-		| 'recs'
-		| 'links'
-		| 'json'
-	>('model');
+		'basics' | 'tablets' | 'inventory' | 'pressure' | 'iaf' | 'max' | 'recs' | 'links' | 'json'
+	>('basics');
 
 	function tabletExportRows(tablets: Tablet[]): (string | number)[][] {
 		return tablets.map((t) => [
@@ -186,7 +177,6 @@
 
 <Tabs
 	tabs={[
-		{ id: 'model', label: 'Model' },
 		{ id: 'basics', label: 'Basics' },
 		{ id: 'tablets', label: 'Tablets' },
 		{ id: 'inventory', label: 'Inventory', badge: inventoryUnits.length },
@@ -198,18 +188,25 @@
 		{ id: 'json', label: 'JSON' },
 	] satisfies Tab[]}
 	bind:active={activeTab}
-	hashAliases={{ specs: 'basics', included: 'tablets' }}
+	hashAliases={{ model: 'basics', specs: 'basics', included: 'tablets' }}
 />
-
-{#if activeTab === 'model'}
-	<div class="tab-content">
-		<DetailView item={pen} fields={PEN_FIELDS} fieldGroups={['Model', 'Physical']} />
-	</div>
-{/if}
 
 {#if activeTab === 'basics'}
 	<div class="tab-content">
-		<DetailView item={pen} fields={PEN_FIELDS} fieldGroups={['Sensors', 'Controls']} />
+		<!-- Everything about the pen in one place (Model and Specs were two
+			 tabs): the model on the left, its specs on the right. -->
+		<div class="basics-cols">
+			<div>
+				<DetailView item={pen} fields={PEN_FIELDS} fieldGroups={['Model']} />
+			</div>
+			<div>
+				<DetailView
+					item={pen}
+					fields={PEN_FIELDS}
+					fieldGroups={['Physical', 'Sensors', 'Controls']}
+				/>
+			</div>
+		</div>
 	</div>
 {/if}
 
@@ -409,6 +406,17 @@
 
 	.tab-content {
 		margin-bottom: 24px;
+	}
+
+	/* Basics: two columns, stacking on narrow screens. */
+	.basics-cols {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+		gap: 0 40px;
+		align-items: start;
+	}
+	.basics-cols > div {
+		min-width: 0;
 	}
 
 	/* The Tablets tab's two lists: clear space between them, so the second
