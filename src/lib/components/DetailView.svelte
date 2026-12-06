@@ -87,7 +87,7 @@
 	/* Section headings separate by wide-tracked caps and space rather than
 	   by a rule under the text. */
 	h2 {
-		font-size: var(--type-micro);
+		font-size: var(--type-subhead);
 		font-weight: 600;
 		color: var(--text-muted);
 		text-transform: uppercase;

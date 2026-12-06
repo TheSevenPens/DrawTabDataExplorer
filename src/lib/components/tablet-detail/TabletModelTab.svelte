@@ -130,7 +130,7 @@
 	}
 
 	h2 {
-		font-size: var(--type-micro);
+		font-size: var(--type-subhead);
 		font-weight: 600;
 		color: var(--text-muted);
 		text-transform: uppercase;
