@@ -35,7 +35,8 @@
 {:else}
 	<section>
 		<div class="head">
-			<h2>digitizer dimensions</h2>
+			<!-- The sizes tab names the view; the heading stays for screen readers. -->
+			<h2 class="sr-only">Digitizer dimensions</h2>
 			<SegmentedControl
 				ariaLabel="Outline mode"
 				options={[
@@ -63,14 +64,6 @@
 <style>
 	section {
 		margin-top: 20px;
-	}
-
-	h2 {
-		font-size: var(--type-subhead);
-		font-weight: 400;
-		letter-spacing: var(--track-tight);
-		color: var(--text);
-		margin: 0;
 	}
 
 	.head {

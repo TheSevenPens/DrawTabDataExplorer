@@ -91,7 +91,8 @@
 	<EmptyState>None of the compared tablets has digitizer dimensions recorded.</EmptyState>
 {:else}
 	<section>
-		<h2>diagonal size</h2>
+		<!-- The chart titles itself; the heading stays for screen readers. -->
+		<h2 class="sr-only">Diagonal size</h2>
 		<ValueHistogram
 			title="Diagonal size of the compared tablets"
 			{subtitle}
@@ -112,14 +113,6 @@
 				</label>
 			{/snippet}
 		</ValueHistogram>
-		<!-- The markers' colours are identities: this names each one. -->
-		<ul class="legend" aria-label="Columns">
-			{#each columns as col, i (col.id)}
-				<li>
-					<span class="swatch" style:background={colors[i]} aria-hidden="true"></span>{col.name}
-				</li>
-			{/each}
-		</ul>
 	</section>
 {/if}
 
@@ -128,36 +121,10 @@
 		margin-top: 20px;
 	}
 
-	h2 {
-		font-size: var(--type-subhead);
-		font-weight: 400;
-		letter-spacing: var(--track-tight);
-		color: var(--text);
-		margin: 0 0 6px 0;
-	}
-
 	.context {
 		display: inline-flex;
 		align-items: center;
 		gap: 6px;
 		cursor: pointer;
-	}
-
-	.legend {
-		list-style: none;
-		margin: 8px 0 0 0;
-		padding: 0;
-		display: flex;
-		flex-wrap: wrap;
-		gap: 6px 18px;
-		font-size: var(--type-caption);
-		color: var(--text);
-	}
-
-	.swatch {
-		display: inline-block;
-		width: 10px;
-		height: 10px;
-		margin-right: 6px;
 	}
 </style>
