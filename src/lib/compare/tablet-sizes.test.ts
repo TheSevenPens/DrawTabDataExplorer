@@ -78,18 +78,18 @@ describe('outlineGroups', () => {
 		(m) => m.id,
 	);
 
-	it('together: each tablet once, in its first column colour', () => {
-		expect(g.together.map((i) => `${i.label}${i.color}`)).toEqual(['s#a', 'l#a']);
+	it('merged: every tablet once, in its first comparison item colour', () => {
+		expect(g.merged.map((i) => `${i.label}${i.color}`)).toEqual(['s#a', 'l#a']);
 	});
 
-	it('by column: a set per column with dimensions, all in the column colour', () => {
-		expect(g.byColumn.map((c) => [c.name, c.items.map((i) => i.label + i.color)])).toEqual([
-			['Pro 2017', ['s#a', 'l#a']],
-			['Pro 2025', ['s#b']],
-		]);
-	});
-
-	it('one shared scale: the largest short side anywhere', () => {
-		expect(g.scaleRefMm).toBe(216);
+	it('merged: a tablet first seen in a later item takes that item colour', () => {
+		const m = outlineGroups(
+			[{ models: [t('p', 100, 50)] }, { models: [t('q', 200, 100), t('p', 100, 50)] }],
+			['#a', '#b'],
+			(x) => x.dims,
+			(x) => x.id,
+			(x) => x.id,
+		);
+		expect(m.merged.map((i) => `${i.label}${i.color}`)).toEqual(['p#a', 'q#b']);
 	});
 });

@@ -14,8 +14,9 @@
 		value: number;
 		label: string;
 		/** Identity colour for the marker line (a `paletteColor` slot). Omit
-		 * for the default ink reference mark. A coloured marker needs a legend
-		 * naming its series — the caller supplies one. */
+		 * for the default ink reference mark. Every marker is labelled on the
+		 * chart; a caller whose colours mean more than the labels say (a
+		 * series) supplies a legend for them. */
 		color?: string;
 	}
 

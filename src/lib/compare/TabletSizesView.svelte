@@ -1,8 +1,12 @@
 <script lang="ts">
 	// The Compare "sizes" view for tablets (#373): the compared tablets'
-	// digitizer outlines — all together or one set per column, at one shared
-	// scale. Their diagonals on the size-category scale are the "size
-	// distribution" tab (TabletSizeDistributionView).
+	// digitizer outlines, every tablet of every comparison item (single models
+	// and family / group members, each once) in its item's colour. Modes:
+	// "stacked" overlays them in one chart; the split modes draw each as its
+	// own rectangle at one scale — in a row, in a column, or packed into the
+	// page width as a gallery. Their diagonals on the
+	// size-category scale are the "size distribution" tab
+	// (TabletSizeDistributionView).
 	import type { Tablet } from '$data/lib/drawtab-loader.js';
 	import EmptyState from '$lib/components/EmptyState.svelte';
 	import SegmentedControl from '$lib/components/SegmentedControl.svelte';
@@ -13,8 +17,7 @@
 
 	let { columns, colors }: { columns: ResolvedColumn<Tablet>[]; colors: string[] } = $props();
 
-	let layout: 'stacked' | 'side' = $state('stacked');
-	let grouping = $state<'together' | 'column'>('together');
+	let mode: 'stacked' | 'split-horizontal' | 'split-vertical' | 'split-gallery' = $state('stacked');
 
 	let outlines = $derived(
 		outlineGroups(
@@ -25,60 +28,36 @@
 			tabletBrandAndName,
 		),
 	);
-	// Splitting only means something with more than one column to split into.
-	let byColumn = $derived(grouping === 'column' && outlines.byColumn.length > 1);
 </script>
 
-{#if outlines.together.length === 0}
+{#if outlines.merged.length === 0}
 	<EmptyState>None of the compared tablets has digitizer dimensions recorded.</EmptyState>
 {:else}
 	<section>
 		<div class="head">
-			<h2>digitizer dimensions</h2>
+			<!-- The sizes tab names the view; the heading stays for screen readers. -->
+			<h2 class="sr-only">Digitizer dimensions</h2>
 			<SegmentedControl
-				ariaLabel="Outline layout"
+				ariaLabel="Outline mode"
 				options={[
 					{ value: 'stacked', label: 'stacked' },
-					{ value: 'side', label: 'side by side' },
+					{ value: 'split-horizontal', label: 'split horizontal' },
+					{ value: 'split-vertical', label: 'split vertical' },
+					{ value: 'split-gallery', label: 'split gallery' },
 				]}
-				bind:value={layout}
+				bind:value={mode}
 			/>
-			{#if outlines.byColumn.length > 1}
-				<SegmentedControl
-					ariaLabel="Outline grouping"
-					options={[
-						{ value: 'together', label: 'together' },
-						{ value: 'column', label: 'by column' },
-					]}
-					bind:value={grouping}
-				/>
-			{/if}
 		</div>
-		{#if byColumn}
-			<!-- One chart per column, all at the same mm-to-pixel scale. -->
-			<div class="by-column" class:stacked={layout === 'stacked'}>
-				{#each outlines.byColumn as g (g.id)}
-					<div class="column-outlines">
-						<h3>
-							<span class="swatch" style:background={g.color} aria-hidden="true"></span>{g.name}
-						</h3>
-						<TabletDimensionComparison
-							items={g.items}
-							showISO={false}
-							stacked={layout === 'stacked'}
-							scaleRefMm={outlines.scaleRefMm}
-							title="{g.name} dimensions"
-						/>
-					</div>
-				{/each}
-			</div>
-		{:else}
-			<TabletDimensionComparison
-				items={outlines.together}
-				showISO={false}
-				stacked={layout === 'stacked'}
-			/>
-		{/if}
+		<TabletDimensionComparison
+			items={outlines.merged}
+			showISO={false}
+			stacked={mode === 'stacked'}
+			split={mode === 'split-vertical'
+				? 'vertical'
+				: mode === 'split-gallery'
+					? 'gallery'
+					: 'horizontal'}
+		/>
 	</section>
 {/if}
 
@@ -92,51 +71,5 @@
 		align-items: center;
 		gap: 12px;
 		margin-bottom: 6px;
-	}
-
-	h2 {
-		font-size: var(--type-subhead);
-		font-weight: 400;
-		letter-spacing: var(--track-tight);
-		color: var(--text);
-		margin: 0 0 6px 0;
-	}
-
-	.head h2 {
-		margin: 0;
-	}
-
-	.by-column {
-		display: flex;
-		flex-direction: column;
-		gap: 18px;
-	}
-
-	/* Stacks are compact: put them side by side so groups compare at a glance. */
-	.by-column.stacked {
-		flex-direction: row;
-		flex-wrap: wrap;
-		align-items: flex-end;
-		gap: 18px 32px;
-	}
-
-	.column-outlines {
-		min-width: 0;
-	}
-
-	h3 {
-		display: flex;
-		align-items: center;
-		font-size: var(--type-body);
-		font-weight: 600;
-		color: var(--text);
-		margin: 0 0 4px 0;
-	}
-
-	.swatch {
-		display: inline-block;
-		width: 10px;
-		height: 10px;
-		margin-right: 6px;
 	}
 </style>

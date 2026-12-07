@@ -77,6 +77,13 @@ export const CHART_TYPE = {
 
 export type ChartTypeName = keyof typeof CHART_TYPE;
 
+/** Rough rendered width of `text` in `role` — no DOM, so an estimate. */
+export function estimateWidth(text: string, role: ChartTypeName): number {
+	const r = CHART_TYPE[role];
+	const perChar = r.size * (r.weight >= 600 ? 0.6 : 0.55) * (r.upper ? 1.15 : 1);
+	return text.length * perChar + (r.tracking > 0 ? text.length * r.tracking * r.size : 0);
+}
+
 /**
  * Inline `style` string for an SVG `<text>` in `role`.
  *
