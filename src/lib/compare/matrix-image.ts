@@ -9,7 +9,7 @@
  * maps them to tokens and the exporter bakes the computed colours.
  */
 
-import { CHART_TYPE, type ChartTypeName } from '$lib/chart-type.js';
+import { estimateWidth, type ChartTypeName } from '$lib/chart-type.js';
 import type { CompareGroup } from '$lib/compare-matrix.js';
 import type { SummaryGroup } from './summary';
 
@@ -77,12 +77,7 @@ const SECTION_H = 28;
 const LABEL_W = { min: 110, max: 220 };
 const COL_W = { min: 96, max: 300 };
 
-/** Rough rendered width of `text` in `role` — no DOM, so an estimate. */
-export function estimateWidth(text: string, role: ChartTypeName): number {
-	const r = CHART_TYPE[role];
-	const perChar = r.size * (r.weight >= 600 ? 0.6 : 0.55) * (r.upper ? 1.15 : 1);
-	return text.length * perChar + (r.tracking > 0 ? text.length * r.tracking * r.size : 0);
-}
+export { estimateWidth };
 
 /** `text` cut with an ellipsis to fit `width` in `role`. */
 export function fitText(text: string, width: number, role: ChartTypeName): string {
