@@ -1,6 +1,5 @@
 <script lang="ts">
 	import EmptyState from '$lib/components/EmptyState.svelte';
-	import SegmentedControl from '$lib/components/SegmentedControl.svelte';
 	import EntityLink from '$lib/components/EntityLink.svelte';
 	import PressureRankLanesChart from '$lib/components/PressureRankLanesChart.svelte';
 	import PressureBandsChart from '$lib/components/PressureBandsChart.svelte';
@@ -409,10 +408,14 @@
 
 {#if stats}
 	<div class="view-toggle">
-		<span class="split-label">
-			<span aria-hidden="true">Style</span>
-			<SegmentedControl ariaLabel="Style" options={VIEW_OPTIONS} bind:value={view} />
-		</span>
+		<label class="split-label">
+			Style
+			<select bind:value={view}>
+				{#each VIEW_OPTIONS as o (o.value)}
+					<option value={o.value} title={o.title}>{o.label}</option>
+				{/each}
+			</select>
+		</label>
 		<label class="split-label">
 			Split
 			<select bind:value={split}>
