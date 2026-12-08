@@ -1,7 +1,12 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import EntityLink from '$lib/components/EntityLink.svelte';
-	import { brandName, type Tablet, type PressureResponse } from '$data/lib/drawtab-loader.js';
+	import {
+		brandName,
+		type Tablet,
+		type PressureResponse,
+		type PressureRange,
+	} from '$data/lib/drawtab-loader.js';
 	import type { DefectInfo } from '$data/lib/pressure/defects.js';
 	import DetailPageFrame from '$lib/components/DetailPageFrame.svelte';
 	import { type Pen, PEN_FIELDS, penFamilyName } from '$data/lib/entities/pen-fields.js';
@@ -33,6 +38,7 @@
 	import FlagButton from '$lib/components/FlagButton.svelte';
 	import CompareMenu from '$lib/compare/CompareMenu.svelte';
 	import PressureRangeTab from '$lib/components/PressureRangeTab.svelte';
+	import { ALL_UNITS, focusOnUnit, unitFocusOptions } from '$lib/pressure/unit-focus.js';
 	import EmptyState from '$lib/components/EmptyState.svelte';
 	import RangeStatsInline from '$lib/components/RangeStatsInline.svelte';
 	import {
@@ -77,7 +83,6 @@
 	let inventoryTabletCounts: ReadonlyMap<string, number> = $derived(
 		data.inventoryTabletCounts ?? new Map(),
 	);
-	let pressureSessionCount = $derived(pressureSessions.length);
 	let defectsByInventoryId: ReadonlyMap<string, DefectInfo> = $derived(
 		data.defectsByInventoryId ?? new Map(),
 	);
@@ -109,11 +114,33 @@
 		rangeStatsField('MAX', 'Pressure', maxStats),
 	]);
 
+	// "Unit" dropdown: focus the IAF, MAX and Pressure Response tabs on one
+	// inventory unit. A choice that isn't a unit of this pen (after navigating
+	// to another pen) falls back to all units.
+	let unitOptions = $derived(
+		unitFocusOptions(
+			inventoryUnits.map((u) => u.InventoryId),
+			pressureSessions,
+			[...(data.iafMeasurements ?? []), ...(data.maxMeasurements ?? [])],
+		),
+	);
+	let unitChoice = $state(ALL_UNITS);
+	let focusUnit = $derived(unitOptions.includes(unitChoice) ? unitChoice : ALL_UNITS);
+	let focusSessions = $derived(focusOnUnit(pressureSessions, focusUnit, (s) => s.InventoryId));
+	let focusIaf = $derived(
+		focusOnUnit<PressureRange>(data.iafMeasurements ?? [], focusUnit, (m) => m.PenInventoryId),
+	);
+	let focusMax = $derived(
+		focusOnUnit<PressureRange>(data.maxMeasurements ?? [], focusUnit, (m) => m.PenInventoryId),
+	);
+	let focusSuffix = $derived(focusUnit === ALL_UNITS ? '' : ` · ${focusUnit}`);
+	let focusEntityLabel = $derived(focusUnit === ALL_UNITS ? 'this pen model' : `unit ${focusUnit}`);
+
 	let colorBy = $state<ColorBy>('session');
-	let sessionColors = $derived(buildSessionColorsBy(pressureSessions, colorBy, $theme));
+	let sessionColors = $derived(buildSessionColorsBy(focusSessions, colorBy, $theme));
 
 	let chartSessions = $derived(
-		buildChartSessions(pressureSessions, {
+		buildChartSessions(focusSessions, {
 			colors: sessionColors,
 			defectsByInventoryId,
 		}),
@@ -326,16 +353,30 @@
 	</div>
 {/if}
 
+{#if (activeTab === 'iaf' || activeTab === 'max' || activeTab === 'pressure') && unitOptions.length > 1}
+	<div class="unit-focus">
+		<label class="color-by-label">
+			Unit
+			<select bind:value={unitChoice}>
+				<option value={ALL_UNITS}>All units ({unitOptions.length})</option>
+				{#each unitOptions as id (id)}
+					<option value={id}>{id}</option>
+				{/each}
+			</select>
+		</label>
+	</div>
+{/if}
+
 {#if activeTab === 'iaf'}
 	<div class="tab-content">
 		<PressureRangeTab
 			metric="IAF"
-			{pressureSessions}
+			pressureSessions={focusSessions}
 			{defectsByInventoryId}
-			displayName={penFullName(pen)}
-			chartTitlePrefix={pen.PenName}
-			entityLabel="this pen model"
-			measurements={data.iafMeasurements ?? []}
+			displayName={penFullName(pen) + focusSuffix}
+			chartTitlePrefix={pen.PenName + focusSuffix}
+			entityLabel={focusEntityLabel}
+			measurements={focusIaf}
 			penIdById={new Map([[pen.EntityId, pen.PenId]])}
 			penLabelById={new Map([[pen.EntityId, penModelLabel(pen)]])}
 			tabletNameById={tabletNameAndIdById}
@@ -347,12 +388,12 @@
 	<div class="tab-content">
 		<PressureRangeTab
 			metric="MAX"
-			{pressureSessions}
+			pressureSessions={focusSessions}
 			{defectsByInventoryId}
-			displayName={penFullName(pen)}
-			chartTitlePrefix={pen.PenName}
-			entityLabel="this pen model"
-			measurements={data.maxMeasurements ?? []}
+			displayName={penFullName(pen) + focusSuffix}
+			chartTitlePrefix={pen.PenName + focusSuffix}
+			entityLabel={focusEntityLabel}
+			measurements={focusMax}
 			penIdById={new Map([[pen.EntityId, pen.PenId]])}
 			penLabelById={new Map([[pen.EntityId, penModelLabel(pen)]])}
 			tabletNameById={tabletNameAndIdById}
@@ -362,10 +403,11 @@
 
 {#if activeTab === 'pressure'}
 	<div class="tab-content">
-		{#if pressureSessionCount > 0}
+		{#if focusSessions.length > 0}
 			<div class="pr-toolbar">
 				<p class="pr-summary">
-					{pressureSessionCount} measurement session{pressureSessionCount === 1 ? '' : 's'} for this pen.
+					{focusSessions.length} measurement session{focusSessions.length === 1 ? '' : 's'} for
+					{focusUnit === ALL_UNITS ? 'this pen' : `unit ${focusUnit}`}.
 				</p>
 				<label class="color-by-label">
 					Color by
@@ -378,11 +420,11 @@
 			</div>
 			<PressureResponseChart
 				sessions={chartSessions}
-				title={`${pen.PenName} pressure response`}
+				title={`${pen.PenName}${focusSuffix} pressure response`}
 				hiddenIds={hiddenSessionIds}
 			/>
 			<PressureResponseChartLegendTable
-				sessions={pressureSessions}
+				sessions={focusSessions}
 				colors={sessionColors}
 				hiddenIds={hiddenSessionIds}
 				onToggle={toggleSessionVisibility}
@@ -390,12 +432,12 @@
 				{defectsByInventoryId}
 			/>
 			<SessionStats
-				sessions={pressureSessions}
+				sessions={focusSessions}
 				title="Aggregated across sessions"
 				{defectsByInventoryId}
 			/>
 		{:else}
-			<EmptyState>No pressure response data available for this pen model.</EmptyState>
+			<EmptyState>No pressure response data available for {focusEntityLabel}.</EmptyState>
 		{/if}
 	</div>
 {/if}
@@ -480,6 +522,10 @@
 		font-size: 13px;
 		color: var(--text-muted);
 		margin: 0;
+	}
+
+	.unit-focus {
+		margin: 0 0 12px;
 	}
 
 	.color-by-label {
