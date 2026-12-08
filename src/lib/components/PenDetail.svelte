@@ -355,8 +355,10 @@
 	</div>
 {/if}
 
-{#if (activeTab === 'iaf' || activeTab === 'max' || activeTab === 'pressure') && unitOptions.length > 1}
-	<div class="unit-focus">
+<!-- Unit dropdown: drawn in the same row as each tab's own controls
+     (Style / Split on IAF and MAX, Color by on Pressure Response). -->
+{#snippet unitControl()}
+	{#if unitOptions.length > 1}
 		<label class="color-by-label">
 			Unit
 			<select bind:value={unitChoice}>
@@ -366,8 +368,8 @@
 				{/each}
 			</select>
 		</label>
-	</div>
-{/if}
+	{/if}
+{/snippet}
 
 {#if activeTab === 'iaf'}
 	<div class="tab-content">
@@ -383,6 +385,7 @@
 			penLabelById={new Map([[pen.EntityId, penModelLabel(pen)]])}
 			tabletNameById={tabletNameAndIdById}
 			bind:split={rangeSplit}
+			controls={unitOptions.length > 1 ? unitControl : undefined}
 		/>
 	</div>
 {/if}
@@ -401,27 +404,33 @@
 			penLabelById={new Map([[pen.EntityId, penModelLabel(pen)]])}
 			tabletNameById={tabletNameAndIdById}
 			bind:split={rangeSplit}
+			controls={unitOptions.length > 1 ? unitControl : undefined}
 		/>
 	</div>
 {/if}
 
 {#if activeTab === 'pressure'}
 	<div class="tab-content">
-		{#if focusSessions.length > 0}
+		{#if unitOptions.length > 1 || focusSessions.length > 0}
 			<div class="pr-toolbar">
-				<p class="pr-summary">
-					{focusSessions.length} measurement session{focusSessions.length === 1 ? '' : 's'} for
-					{focusUnit === ALL_UNITS ? 'this pen' : `unit ${focusUnit}`}.
-				</p>
-				<label class="color-by-label">
-					Color by
-					<select bind:value={colorBy}>
-						<option value="session">Session</option>
-						<option value="unit">Pen unit</option>
-						<option value="tablet">Tablet</option>
-					</select>
-				</label>
+				{@render unitControl()}
+				{#if focusSessions.length > 0}
+					<p class="pr-summary">
+						{focusSessions.length} measurement session{focusSessions.length === 1 ? '' : 's'} for
+						{focusUnit === ALL_UNITS ? 'this pen' : `unit ${focusUnit}`}.
+					</p>
+					<label class="color-by-label">
+						Color by
+						<select bind:value={colorBy}>
+							<option value="session">Session</option>
+							<option value="unit">Pen unit</option>
+							<option value="tablet">Tablet</option>
+						</select>
+					</label>
+				{/if}
 			</div>
+		{/if}
+		{#if focusSessions.length > 0}
 			<PressureResponseChart
 				sessions={chartSessions}
 				title={`${pen.PenName}${focusSuffix} pressure response`}
@@ -526,10 +535,6 @@
 		font-size: 13px;
 		color: var(--text-muted);
 		margin: 0;
-	}
-
-	.unit-focus {
-		margin: 0 0 12px;
 	}
 
 	.color-by-label {

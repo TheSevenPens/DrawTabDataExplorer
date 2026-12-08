@@ -1,4 +1,5 @@
 <script lang="ts">
+	import type { Snippet } from 'svelte';
 	import EmptyState from '$lib/components/EmptyState.svelte';
 	import EntityLink from '$lib/components/EntityLink.svelte';
 	import PressureRankLanesChart from '$lib/components/PressureRankLanesChart.svelte';
@@ -40,6 +41,7 @@
 		tabletNameById = new Map<string, string>(),
 		laneColor = 'var(--accent)',
 		split = $bindable('none'),
+		controls,
 	}: {
 		metric: RangeMetric;
 		pressureSessions: PressureResponse[];
@@ -66,6 +68,10 @@
 		laneColor?: string;
 		/** "Split" choice (by tablet or by measurement date); bind it to keep the choice across tabs. */
 		split?: 'none' | 'tablet' | 'date';
+		/** Extra controls drawn first in the Style / Split row (the pen page's
+		 * Unit dropdown). Shown even when there is no data, so a choice that
+		 * leaves nothing to show can be undone. */
+		controls?: Snippet;
 	} = $props();
 
 	let bands = $derived(metric === 'IAF' ? PIAF_BANDS : PMAX_BANDS);
@@ -406,24 +412,27 @@
 	</tr>
 {/snippet}
 
-{#if stats}
+{#if stats || controls}
 	<div class="view-toggle">
-		<label class="split-label">
-			Style
-			<select bind:value={view}>
-				{#each VIEW_OPTIONS as o (o.value)}
-					<option value={o.value} title={o.title}>{o.label}</option>
-				{/each}
-			</select>
-		</label>
-		<label class="split-label">
-			Split
-			<select bind:value={split}>
-				<option value="none">None</option>
-				<option value="tablet">By tablet</option>
-				<option value="date">By measurement date</option>
-			</select>
-		</label>
+		{@render controls?.()}
+		{#if stats}
+			<label class="split-label">
+				Style
+				<select bind:value={view}>
+					{#each VIEW_OPTIONS as o (o.value)}
+						<option value={o.value} title={o.title}>{o.label}</option>
+					{/each}
+				</select>
+			</label>
+			<label class="split-label">
+				Split
+				<select bind:value={split}>
+					<option value="none">None</option>
+					<option value="tablet">By tablet</option>
+					<option value="date">By measurement date</option>
+				</select>
+			</label>
+		{/if}
 	</div>
 {/if}
 
