@@ -9,7 +9,9 @@ import {
 	rangeStatsByUnit,
 	rangeStatsField,
 	rangeStatsText,
+	unitRangeStats,
 } from './range-summary';
+import { resolveRangeByUnit } from '$data/lib/pressure/range-resolve.js';
 
 const m = (unit: string, metric: 'IAF' | 'MAX', value: number) =>
 	({
@@ -136,5 +138,29 @@ describe('penRangeSummary', () => {
 		expect(s.iaf).toMatchObject({ min: 2, median: 3, max: 4, units: 2 });
 		expect(s.max).toMatchObject({ min: 700, max: 700, units: 1 });
 		expect(penRangeSummary('wacom.pen.c', [], all, new Map())).toEqual({ iaf: null, max: null });
+	});
+});
+
+describe('unitRangeStats', () => {
+	it("gives min / median / max over one unit's own samples", () => {
+		const [u] = resolveRangeByUnit('IAF', [], [
+			{
+				Brand: 'WACOM',
+				PenEntityId: 'wacom.pen.kp504e',
+				PenInventoryId: 'WAP.0001',
+				Metric: 'IAF',
+				Value: 3,
+				Date: '2024-01-01',
+			},
+			{
+				Brand: 'WACOM',
+				PenEntityId: 'wacom.pen.kp504e',
+				PenInventoryId: 'WAP.0001',
+				Metric: 'IAF',
+				Value: 7,
+				Date: '2024-01-02',
+			},
+		] as unknown as PressureRange[]);
+		expect(unitRangeStats(u)).toMatchObject({ min: 3, median: 5, max: 7, units: 1, readings: 2 });
 	});
 });

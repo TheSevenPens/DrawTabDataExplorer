@@ -125,12 +125,22 @@ export function rangeStatsByUnit(
 	measurements: readonly PressureRange[],
 ): Map<string, RangeStats> {
 	return new Map(
-		resolveRangeByUnit(metric, sessions, measurements).map((u) => {
-			const xs = u.samples.map((s) => s.value);
-			const s = rangeStats(xs.map((value) => ({ ...u, value, count: 1 })))!;
-			return [u.inventoryId, { ...s, units: 1, readings: u.count }];
-		}),
+		resolveRangeByUnit(metric, sessions, measurements).map((u) => [
+			u.inventoryId,
+			unitRangeStats(u),
+		]),
 	);
+}
+
+/**
+ * min / median / max over one resolved unit's own samples (the readings its
+ * resolved value is the median of). Used for a unit's row in the pen / family
+ * unit tables and the IAF / MAX "by unit" table.
+ */
+export function unitRangeStats(u: ResolvedRangeUnit): RangeStats {
+	const xs = u.samples.map((s) => s.value);
+	const s = rangeStats(xs.map((value) => ({ ...u, value, count: 1 })))!;
+	return { ...s, units: 1, readings: u.count };
 }
 
 /**

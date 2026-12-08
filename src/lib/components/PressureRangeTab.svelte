@@ -9,7 +9,13 @@
 	import type { PressureResponse, PressureRange } from '$data/lib/drawtab-loader.js';
 	import type { DefectInfo } from '$data/lib/pressure/defects.js';
 	import { fmtP } from '$data/lib/pressure/interpolate.js';
-	import { cleanRangeUnits, outlierDefectKind, rangeStats } from '$lib/pressure/range-summary.js';
+	import {
+		cleanRangeUnits,
+		outlierDefectKind,
+		rangeStats,
+		rangeStatsText,
+		unitRangeStats,
+	} from '$lib/pressure/range-summary.js';
 	import {
 		resolveRangeByUnit,
 		type RangeMetric,
@@ -132,6 +138,16 @@
 
 	let stats = $derived(rangeStats(resolved));
 
+	// Per unit: min ← median → max over that unit's own readings, for the
+	// by-unit table's range column (the value column is that median).
+	let unitStats = $derived(new Map(allUnits.map((u) => [u.inventoryId, unitRangeStats(u)])));
+	function unitRangeText(inventoryId: string): string {
+		const s = unitStats.get(inventoryId);
+		if (!s) return '';
+		const t = rangeStatsText(s);
+		return t.min ? `${t.min} ← ${t.median} → ${t.max}` : t.median;
+	}
+
 	// The same three views as the Compare IAF / MAX chart. Range carries the
 	// min / median / max and by-unit tables, Readings by unit the by-unit
 	// table, Readings by sample the by-sample table. (The two smoothed
@@ -241,6 +257,7 @@
 		'Pen Model ID',
 		'Inventory ID',
 		`${metric} (gf)`,
+		`${metric} range, min ← median → max (gf)`,
 		'Source',
 		'Samples',
 		'Defect',
@@ -250,6 +267,7 @@
 			penModelId(r.penEntityId),
 			r.inventoryId,
 			fmtP(r.value),
+			unitRangeText(r.inventoryId),
 			r.source,
 			r.count,
 			hasOutlierDefect(r.inventoryId) ? OUTLIER_KIND : '',
@@ -354,6 +372,11 @@
 						<th>Pen Model ID</th>
 						<th>Inventory ID</th>
 						<th class="num">{metric}<br /><span class="unit">(gf)</span></th>
+						<th
+							class="range-col"
+							title="Min ← median → max over this unit's readings; the median is the {metric} value"
+							>{metric} range<br /><span class="unit">min ← median → max</span></th
+						>
 						<th>Source</th>
 						<th class="num" title="Number of datapoints">n</th>
 					</tr>
@@ -366,6 +389,9 @@
 							</td>
 							<td class="mono">{r.inventoryId}</td>
 							<td class="num mono">{fmtP(r.value)}</td>
+							<td class="range-col"
+								><RangeStatsInline stats={unitStats.get(r.inventoryId) ?? null} /></td
+							>
 							<td>
 								{#if r.source === 'measured'}
 									<span class="tag measured" title="Direct measurement ({r.count})">measured</span>
@@ -522,6 +548,9 @@
 	}
 	.range-table td.num {
 		text-align: right;
+	}
+	.range-table td.range-col {
+		white-space: nowrap;
 	}
 	.range-table tr:last-child td {
 		border-bottom: none;
