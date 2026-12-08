@@ -223,11 +223,11 @@
 		return t.min ? `${t.min} ← ${t.median} → ${t.max}` : t.median;
 	}
 
-	// The same three views as the Compare IAF / MAX chart. Range carries the
-	// min / median / max and by-unit tables, Readings by unit the by-unit
-	// table, Readings by sample the by-sample table. (The two smoothed
-	// Distribution views were removed.)
-	type View = 'range' | 'lanes' | 'unitLanes';
+	// The same three chart views as the Compare IAF / MAX chart, plus "Raw
+	// data": the min / median / max summary, by-unit and by-sample tables,
+	// which used to sit under the charts. (The two smoothed Distribution
+	// views were removed.)
+	type View = 'range' | 'lanes' | 'unitLanes' | 'raw';
 	const VIEW_OPTIONS: { value: View; label: string; title: string }[] = [
 		{
 			value: 'range',
@@ -244,11 +244,22 @@
 			label: 'Readings by sample',
 			title: 'One dot per sample on the shaded rank bands (the 7P Demos ranking-page style)',
 		},
+		{
+			value: 'raw',
+			label: 'Raw data',
+			title: 'The summary, by-unit and by-sample tables behind the charts',
+		},
 	];
 	let view = $state<View>('range');
 
 	let viewWord = $derived(
-		view === 'range' ? 'range' : view === 'lanes' ? 'readings by sample' : 'readings by unit',
+		view === 'range'
+			? 'range'
+			: view === 'lanes'
+				? 'readings by sample'
+				: view === 'unitLanes'
+					? 'readings by unit'
+					: 'raw data',
 	);
 
 	// "Range": one row — the min–max stripe, a tick per unit, a heavy median
@@ -439,14 +450,14 @@
 {/if}
 
 {#if stats}
-	{#if view === 'range'}
-		{#if outlierUnits.length > 0}
-			<p class="outlier-note">
-				⚠ Excluded from the chart and summary — {outlierUnits.length}
-				unit{outlierUnits.length === 1 ? '' : 's'} marked
-				<code>{OUTLIER_KIND}</code>: {outlierNote}.
-			</p>
-		{/if}
+	{#if (view === 'range' || view === 'raw') && outlierUnits.length > 0}
+		<p class="outlier-note">
+			⚠ Excluded from the chart and summary — {outlierUnits.length}
+			unit{outlierUnits.length === 1 ? '' : 's'} marked
+			<code>{OUTLIER_KIND}</code>: {outlierNote}.
+		</p>
+	{/if}
+	{#if view === 'raw'}
 		<div class="table-block">
 			<div class="table-toolbar">
 				<span class="table-label">{metric} — min ← median → max</span>
@@ -477,7 +488,7 @@
 			{/if}
 		</div>
 	{/if}
-	{#if view === 'range' || view === 'unitLanes'}
+	{#if view === 'raw'}
 		<div class="table-block">
 			<div class="table-toolbar">
 				<span class="table-label">{metric} by unit</span>
@@ -541,7 +552,6 @@
 				{/each}
 			</table>
 		</div>
-	{:else}
 		<div class="table-block">
 			<div class="table-toolbar">
 				<span class="table-label">{metric} by sample</span>
