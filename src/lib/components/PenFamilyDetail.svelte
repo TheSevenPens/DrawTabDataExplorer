@@ -272,9 +272,7 @@
 							<td>{u.WithTabletInventoryId || ''}</td>
 							<td>{(u.Defects?.length ?? 0) > 0 ? 'YES' : ''}</td>
 							<td class="range"><RangeStatsInline stats={unitIaf.get(u.InventoryId) ?? null} /></td>
-							<td class="range"
-								><RangeStatsInline stats={unitMax.get(u.InventoryId) ?? null} medianOnly /></td
-							>
+							<td class="range"><RangeStatsInline stats={unitMax.get(u.InventoryId) ?? null} /></td>
 						</tr>
 					{/each}
 				</tbody>
