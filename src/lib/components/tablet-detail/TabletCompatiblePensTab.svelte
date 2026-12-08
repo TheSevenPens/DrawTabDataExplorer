@@ -49,7 +49,7 @@
 </script>
 
 {#snippet iafCell(stats: RangeStats | null)}<RangeStatsInline {stats} />{/snippet}
-{#snippet maxCell(stats: RangeStats | null)}<RangeStatsInline {stats} medianOnly />{/snippet}
+{#snippet maxCell(stats: RangeStats | null)}<RangeStatsInline {stats} />{/snippet}
 
 <CompatEntityTable
 	columns={['Pen', 'Brand', 'Year', 'Inventory', 'IAF', 'MAX']}
