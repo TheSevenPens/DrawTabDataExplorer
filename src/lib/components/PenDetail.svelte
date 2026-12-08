@@ -125,6 +125,8 @@
 		),
 	);
 	let unitChoice = $state(ALL_UNITS);
+	// IAF / MAX "Split by tablet", kept as you switch between the two tabs.
+	let rangeSplit = $state<'none' | 'tablet'>('none');
 	let focusUnit = $derived(unitOptions.includes(unitChoice) ? unitChoice : ALL_UNITS);
 	let focusSessions = $derived(focusOnUnit(pressureSessions, focusUnit, (s) => s.InventoryId));
 	let focusIaf = $derived(
@@ -380,6 +382,7 @@
 			penIdById={new Map([[pen.EntityId, pen.PenId]])}
 			penLabelById={new Map([[pen.EntityId, penModelLabel(pen)]])}
 			tabletNameById={tabletNameAndIdById}
+			bind:split={rangeSplit}
 		/>
 	</div>
 {/if}
@@ -397,6 +400,7 @@
 			penIdById={new Map([[pen.EntityId, pen.PenId]])}
 			penLabelById={new Map([[pen.EntityId, penModelLabel(pen)]])}
 			tabletNameById={tabletNameAndIdById}
+			bind:split={rangeSplit}
 		/>
 	</div>
 {/if}

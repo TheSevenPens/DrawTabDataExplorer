@@ -20,7 +20,9 @@
 		resolveRangeByUnit,
 		type RangeMetric,
 		type RangeSample,
+		type ResolvedRangeUnit,
 	} from '$data/lib/pressure/range-resolve.js';
+	import { splitByTablet } from '$lib/pressure/split-by-tablet.js';
 	import RangeStatsInline from '$lib/components/RangeStatsInline.svelte';
 	import ExportTableButton from '$lib/components/ExportTableButton.svelte';
 	import { slugify } from '$lib/chart-export/filenames.js';
@@ -38,6 +40,7 @@
 		penLabelById = new Map<string, string>(),
 		tabletNameById = new Map<string, string>(),
 		laneColor = 'var(--accent)',
+		split = $bindable('none'),
 	}: {
 		metric: RangeMetric;
 		pressureSessions: PressureResponse[];
@@ -62,6 +65,8 @@
 		tabletNameById?: ReadonlyMap<string, string>;
 		/** Dot colour in the "Readings" view (e.g. a Compare column's colour). */
 		laneColor?: string;
+		/** "Split by tablet" choice; bind it to keep the choice across tabs. */
+		split?: 'none' | 'tablet';
 	} = $props();
 
 	let bands = $derived(metric === 'IAF' ? PIAF_BANDS : PMAX_BANDS);
@@ -138,13 +143,74 @@
 
 	let stats = $derived(rangeStats(resolved));
 
-	// Per unit: min ← median → max over that unit's own readings, for the
-	// by-unit table's range column (the value column is that median).
-	let unitStats = $derived(new Map(allUnits.map((u) => [u.inventoryId, unitRangeStats(u)])));
-	function unitRangeText(inventoryId: string): string {
-		const s = unitStats.get(inventoryId);
-		if (!s) return '';
-		const t = rangeStatsText(s);
+	// "Split by tablet": every chart row / lane and table group is one tablet's
+	// readings, resolved on their own (a unit read on two tablets is in both).
+	// Unsplit is one group over everything — the same numbers as above.
+	interface Group {
+		key: string;
+		label: string;
+		tabletEntityId: string;
+		resolved: ResolvedRangeUnit[];
+		allUnits: ResolvedRangeUnit[];
+		samples: RangeSample[];
+		allSamples: RangeSample[];
+	}
+	function buildGroup(
+		key: string,
+		label: string,
+		tabletEntityId: string,
+		sessions: PressureResponse[],
+		meas: PressureRange[],
+	): Group {
+		const clean = cleanRangeUnits(metric, sessions, meas, defectsByInventoryId);
+		const outliers = resolveRangeByUnit(
+			metric,
+			sessions.filter((s) => hasOutlierDefect(s.InventoryId)),
+			meas.filter((m) => hasOutlierDefect(m.PenInventoryId)),
+		);
+		const all = [...clean, ...outliers].sort(byValue);
+		return {
+			key,
+			label,
+			tabletEntityId,
+			resolved: clean,
+			allUnits: all,
+			samples: clean.flatMap((u) => u.samples).sort(bySampleOrder),
+			allSamples: all.flatMap((u) => u.samples).sort(bySampleOrder),
+		};
+	}
+	let splitByTabletOn = $derived(split === 'tablet');
+	let groups = $derived<Group[]>(
+		splitByTabletOn
+			? splitByTablet(pressureSessions, measurements, tabletName).map((g) =>
+					buildGroup(
+						g.tabletEntityId || 'unknown',
+						g.label,
+						g.tabletEntityId,
+						g.sessions,
+						g.measurements,
+					),
+				)
+			: [
+					{
+						key: 'all',
+						label: displayName,
+						tabletEntityId: '',
+						resolved,
+						allUnits,
+						samples,
+						allSamples,
+					},
+				],
+	);
+	// The chart drops groups with nothing clean to draw (e.g. a tablet whose
+	// only readings are from an outlier unit); the tables still list them.
+	let chartGroups = $derived(groups.filter((g) => g.resolved.length > 0));
+
+	// One unit's own readings as "2.6 ← 3.2 → 3.4" (the median alone when they
+	// agree), for the by-unit table's export.
+	function unitRangeText(u: ResolvedRangeUnit): string {
+		const t = rangeStatsText(unitRangeStats(u));
 		return t.min ? `${t.min} ← ${t.median} → ${t.max}` : t.median;
 	}
 
@@ -180,14 +246,12 @@
 	// (the Compare chart's rendering, for a single entity).
 	let rangeChart = $derived(
 		rangeRowsChart(
-			[
-				{
-					label: displayName,
-					color: laneColor,
-					values: resolved.map((r) => r.value),
-					median: stats?.median ?? null,
-				},
-			],
+			chartGroups.map((g) => ({
+				label: g.label,
+				color: laneColor,
+				values: g.resolved.map((r) => r.value),
+				median: rangeStats(g.resolved)?.median ?? null,
+			})),
 			metric === 'IAF' ? 15 : 1000,
 		),
 	);
@@ -196,28 +260,28 @@
 	// sample on the shaded rank bands). Uses the 7P axes (IAF to 15 gf, MAX to
 	// 1000 gf); readings beyond the axis are drawn hollow at its edge.
 	let laneAxisMax = $derived(metric === 'IAF' ? 15 : 1000);
-	let lanes = $derived([
-		{
-			label: displayName,
+	let lanes = $derived(
+		chartGroups.map((g) => ({
+			label: g.label,
 			color: laneColor,
-			points: samples.map((s) => ({
+			points: g.samples.map((s) => ({
 				value: s.value,
 				inventoryId: s.inventoryId,
 				tablet: tabletName(s.tabletEntityId),
 				date: s.date,
 				source: s.source,
 			})),
-		},
-	]);
+		})),
+	);
 	// "Readings by unit": the same chart with one dot per pen unit, at the
 	// unit's resolved value (the median of its measurements, or of its session
 	// estimates when it has no direct measurement).
-	let unitLanes = $derived([
-		{
-			label: displayName,
+	let unitLanes = $derived(
+		chartGroups.map((g) => ({
+			label: g.label,
 			color: laneColor,
-			measurementCount: samples.length,
-			points: resolved.map((u) => ({
+			measurementCount: g.samples.length,
+			points: g.resolved.map((u) => ({
 				value: u.value,
 				inventoryId: u.inventoryId,
 				source: u.source,
@@ -226,10 +290,11 @@
 						? `median of ${u.count} ${u.source === 'measured' ? 'measurements' : 'sessions'}`
 						: `1 ${u.source === 'measured' ? 'measurement' : 'session'}`,
 			})),
-		},
-	]);
-	let currentHeading = $derived(`${displayName} — ${metric} ${viewWord}`);
-	let currentTitle = $derived(`${chartTitlePrefix} ${metric} ${viewWord}`);
+		})),
+	);
+	let splitWord = $derived(splitByTabletOn ? ' by tablet' : '');
+	let currentHeading = $derived(`${displayName} — ${metric} ${viewWord}${splitWord}`);
+	let currentTitle = $derived(`${chartTitlePrefix} ${metric} ${viewWord}${splitWord}`);
 
 	let chartSubtitle = $derived.by(() => {
 		if (resolved.length === 0) return undefined;
@@ -245,15 +310,26 @@
 	let metricLower = $derived(metric.toLowerCase());
 
 	let summaryExportRows = $derived<(string | number)[][]>(
-		stats
-			? [
-					['Min', fmtP(stats.min)],
-					['Median', fmtP(stats.median)],
-					['Max', fmtP(stats.max)],
-				]
-			: [],
+		splitByTabletOn
+			? groups.flatMap((g) => {
+					const st = rangeStats(g.resolved);
+					return st ? [[g.label, fmtP(st.min), fmtP(st.median), fmtP(st.max)]] : [];
+				})
+			: stats
+				? [
+						['Min', fmtP(stats.min)],
+						['Median', fmtP(stats.median)],
+						['Max', fmtP(stats.max)],
+					]
+				: [],
+	);
+	let summaryExportHeaders = $derived(
+		splitByTabletOn
+			? ['Tablet', `Min ${metric} (gf)`, `Median ${metric} (gf)`, `Max ${metric} (gf)`]
+			: ['Statistic', `${metric} (gf)`],
 	);
 	let unitExportHeaders = $derived([
+		...(splitByTabletOn ? ['Tablet'] : []),
 		'Pen Model ID',
 		'Inventory ID',
 		`${metric}, min ← median → max (gf)`,
@@ -262,14 +338,17 @@
 		'Defect',
 	]);
 	let unitExportRows = $derived<(string | number)[][]>(
-		allUnits.map((r) => [
-			penModelId(r.penEntityId),
-			r.inventoryId,
-			unitRangeText(r.inventoryId),
-			r.source,
-			r.count,
-			hasOutlierDefect(r.inventoryId) ? OUTLIER_KIND : '',
-		]),
+		groups.flatMap((g) =>
+			g.allUnits.map((r) => [
+				...(splitByTabletOn ? [g.label] : []),
+				penModelId(r.penEntityId),
+				r.inventoryId,
+				unitRangeText(r),
+				r.source,
+				r.count,
+				hasOutlierDefect(r.inventoryId) ? OUTLIER_KIND : '',
+			]),
+		),
 	);
 	let sampleExportHeaders = $derived([
 		'Pen Model ID',
@@ -282,22 +361,42 @@
 		'Defect',
 	]);
 	let sampleExportRows = $derived<(string | number)[][]>(
-		allSamples.map((s) => [
-			penModelId(s.penEntityId),
-			s.inventoryId,
-			s.date,
-			tabletName(s.tabletEntityId),
-			s.driver,
-			fmtP(s.value),
-			s.source,
-			hasOutlierDefect(s.inventoryId) ? OUTLIER_KIND : '',
-		]),
+		groups
+			.flatMap((g) => g.allSamples)
+			.map((s) => [
+				penModelId(s.penEntityId),
+				s.inventoryId,
+				s.date,
+				tabletName(s.tabletEntityId),
+				s.driver,
+				fmtP(s.value),
+				s.source,
+				hasOutlierDefect(s.inventoryId) ? OUTLIER_KIND : '',
+			]),
 	);
 </script>
+
+{#snippet groupRow(g: Group, cols: number, n: number, what: string)}
+	<tr class="group-row">
+		<td colspan={cols}>
+			{#if g.tabletEntityId}
+				<EntityLink entityId={g.tabletEntityId}>{g.label}</EntityLink>
+			{:else}{g.label}{/if}
+			<span class="group-count">· {n} {n === 1 ? what : `${what}s`}</span>
+		</td>
+	</tr>
+{/snippet}
 
 {#if stats}
 	<div class="view-toggle">
 		<SegmentedControl ariaLabel="View" options={VIEW_OPTIONS} bind:value={view} />
+		<label class="split-label">
+			Split
+			<select bind:value={split}>
+				<option value="none">None</option>
+				<option value="tablet">By tablet</option>
+			</select>
+		</label>
 	</div>
 {/if}
 
@@ -345,11 +444,27 @@
 					entityType="pressure-range"
 					title={`${displayName} — ${metric} summary`}
 					filename={`${metricLower}-summary-${nameSlug}`}
-					headers={['Statistic', `${metric} (gf)`]}
+					headers={summaryExportHeaders}
 					rows={summaryExportRows}
 				/>
 			</div>
 			<p class="range-summary"><RangeStatsInline {stats} counts /></p>
+			{#if splitByTabletOn}
+				<table class="range-table split-summary">
+					<tbody>
+						{#each groups as g (g.key)}
+							<tr>
+								<td>
+									{#if g.tabletEntityId}
+										<EntityLink entityId={g.tabletEntityId}>{g.label}</EntityLink>
+									{:else}{g.label}{/if}
+								</td>
+								<td><RangeStatsInline stats={rangeStats(g.resolved)} counts /></td>
+							</tr>
+						{/each}
+					</tbody>
+				</table>
+			{/if}
 		</div>
 	{/if}
 	{#if view === 'range' || view === 'unitLanes'}
@@ -378,38 +493,42 @@
 						<th class="num" title="Number of datapoints">n</th>
 					</tr>
 				</thead>
-				<tbody>
-					{#each allUnits as r (r.inventoryId)}
-						<tr class:outlier={hasOutlierDefect(r.inventoryId)}>
-							<td class="mono">
-								<EntityLink entityId={r.penEntityId}>{penModelId(r.penEntityId)}</EntityLink>
-							</td>
-							<td class="mono">{r.inventoryId}</td>
-							<td class="range-col"
-								><RangeStatsInline stats={unitStats.get(r.inventoryId) ?? null} /></td
-							>
-							<td>
-								{#if r.source === 'measured'}
-									<span class="tag measured" title="Direct measurement ({r.count})">measured</span>
-								{:else}
-									<span
-										class="tag estimated"
-										title="Estimated from {r.count} pressure session{r.count === 1 ? '' : 's'}"
-										>est.</span
-									>
-								{/if}
-								{#if hasOutlierDefect(r.inventoryId)}
-									<span
-										class="tag defect"
-										title={defectsByInventoryId.get(r.inventoryId)?.detailsLabel}
-										>⚠ {OUTLIER_KIND}</span
-									>
-								{/if}
-							</td>
-							<td class="num mono">{r.count}</td>
-						</tr>
-					{/each}
-				</tbody>
+				{#each groups as g (g.key)}
+					<tbody>
+						{#if splitByTabletOn}
+							{@render groupRow(g, 5, g.allUnits.length, 'unit')}
+						{/if}
+						{#each g.allUnits as r (r.inventoryId)}
+							<tr class:outlier={hasOutlierDefect(r.inventoryId)}>
+								<td class="mono">
+									<EntityLink entityId={r.penEntityId}>{penModelId(r.penEntityId)}</EntityLink>
+								</td>
+								<td class="mono">{r.inventoryId}</td>
+								<td class="range-col"><RangeStatsInline stats={unitRangeStats(r)} /></td>
+								<td>
+									{#if r.source === 'measured'}
+										<span class="tag measured" title="Direct measurement ({r.count})">measured</span
+										>
+									{:else}
+										<span
+											class="tag estimated"
+											title="Estimated from {r.count} pressure session{r.count === 1 ? '' : 's'}"
+											>est.</span
+										>
+									{/if}
+									{#if hasOutlierDefect(r.inventoryId)}
+										<span
+											class="tag defect"
+											title={defectsByInventoryId.get(r.inventoryId)?.detailsLabel}
+											>⚠ {OUTLIER_KIND}</span
+										>
+									{/if}
+								</td>
+								<td class="num mono">{r.count}</td>
+							</tr>
+						{/each}
+					</tbody>
+				{/each}
 			</table>
 		</div>
 	{:else}
@@ -436,51 +555,57 @@
 						<th>Source</th>
 					</tr>
 				</thead>
-				<tbody>
-					{#each allSamples as s, i (s.inventoryId + '|' + s.date + '|' + i)}
-						<tr class:outlier={hasOutlierDefect(s.inventoryId)}>
-							<td class="mono">
-								<EntityLink entityId={s.penEntityId}>{penModelId(s.penEntityId)}</EntityLink>
-							</td>
-							<td class="mono">
-								{#if s.sessionEntityId}
-									<EntityLink entityId={s.sessionEntityId}>{s.inventoryId}</EntityLink>
-								{:else}
-									{s.inventoryId}
-								{/if}
-							</td>
-							<td class="mono">
-								{#if s.sessionEntityId}
-									<EntityLink entityId={s.sessionEntityId}>{s.date}</EntityLink>
-								{:else}
-									{s.date}
-								{/if}
-							</td>
-							<td>
-								{#if s.tabletEntityId}
-									<EntityLink entityId={s.tabletEntityId}>{tabletName(s.tabletEntityId)}</EntityLink
-									>
-								{/if}
-							</td>
-							<td class="mono">{s.driver}</td>
-							<td class="num mono">{fmtP(s.value)}</td>
-							<td>
-								{#if s.source === 'measured'}
-									<span class="tag measured">measured</span>
-								{:else}
-									<span class="tag estimated">est.</span>
-								{/if}
-								{#if hasOutlierDefect(s.inventoryId)}
-									<span
-										class="tag defect"
-										title={defectsByInventoryId.get(s.inventoryId)?.detailsLabel}
-										>⚠ {OUTLIER_KIND}</span
-									>
-								{/if}
-							</td>
-						</tr>
-					{/each}
-				</tbody>
+				{#each groups as g (g.key)}
+					<tbody>
+						{#if splitByTabletOn}
+							{@render groupRow(g, 7, g.allSamples.length, 'sample')}
+						{/if}
+						{#each g.allSamples as s, i (s.inventoryId + '|' + s.date + '|' + i)}
+							<tr class:outlier={hasOutlierDefect(s.inventoryId)}>
+								<td class="mono">
+									<EntityLink entityId={s.penEntityId}>{penModelId(s.penEntityId)}</EntityLink>
+								</td>
+								<td class="mono">
+									{#if s.sessionEntityId}
+										<EntityLink entityId={s.sessionEntityId}>{s.inventoryId}</EntityLink>
+									{:else}
+										{s.inventoryId}
+									{/if}
+								</td>
+								<td class="mono">
+									{#if s.sessionEntityId}
+										<EntityLink entityId={s.sessionEntityId}>{s.date}</EntityLink>
+									{:else}
+										{s.date}
+									{/if}
+								</td>
+								<td>
+									{#if s.tabletEntityId}
+										<EntityLink entityId={s.tabletEntityId}
+											>{tabletName(s.tabletEntityId)}</EntityLink
+										>
+									{/if}
+								</td>
+								<td class="mono">{s.driver}</td>
+								<td class="num mono">{fmtP(s.value)}</td>
+								<td>
+									{#if s.source === 'measured'}
+										<span class="tag measured">measured</span>
+									{:else}
+										<span class="tag estimated">est.</span>
+									{/if}
+									{#if hasOutlierDefect(s.inventoryId)}
+										<span
+											class="tag defect"
+											title={defectsByInventoryId.get(s.inventoryId)?.detailsLabel}
+											>⚠ {OUTLIER_KIND}</span
+										>
+									{/if}
+								</td>
+							</tr>
+						{/each}
+					</tbody>
+				{/each}
 			</table>
 		</div>
 	{/if}
@@ -491,6 +616,41 @@
 <style>
 	.view-toggle {
 		margin: 0 0 8px;
+		display: flex;
+		align-items: center;
+		gap: 16px;
+		flex-wrap: wrap;
+	}
+	.split-label {
+		font-size: 12px;
+		color: var(--text-muted);
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+	}
+	.split-label select {
+		font-size: 12px;
+		padding: 3px 6px;
+		border: 1px solid var(--border);
+		border-radius: var(--radius);
+		background: var(--bg-input);
+		color: var(--text);
+	}
+	.split-summary {
+		margin-top: 8px;
+	}
+	.range-table tr.group-row td {
+		padding-top: 14px;
+		font-weight: 600;
+		color: var(--text);
+		border-bottom: 2px solid var(--border);
+	}
+	.range-table tr.group-row:hover td {
+		background: none;
+	}
+	.group-count {
+		font-weight: 400;
+		color: var(--text-muted);
 	}
 
 	.table-block {
