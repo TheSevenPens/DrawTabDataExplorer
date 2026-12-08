@@ -256,8 +256,7 @@
 	let unitExportHeaders = $derived([
 		'Pen Model ID',
 		'Inventory ID',
-		`${metric} (gf)`,
-		`${metric} range, min ← median → max (gf)`,
+		`${metric}, min ← median → max (gf)`,
 		'Source',
 		'Samples',
 		'Defect',
@@ -266,7 +265,6 @@
 		allUnits.map((r) => [
 			penModelId(r.penEntityId),
 			r.inventoryId,
-			fmtP(r.value),
 			unitRangeText(r.inventoryId),
 			r.source,
 			r.count,
@@ -371,11 +369,10 @@
 					<tr>
 						<th>Pen Model ID</th>
 						<th>Inventory ID</th>
-						<th class="num">{metric}<br /><span class="unit">(gf)</span></th>
 						<th
 							class="range-col"
-							title="Min ← median → max over this unit's readings; the median is the {metric} value"
-							>{metric} range<br /><span class="unit">min ← median → max</span></th
+							title="Min ← median → max over this unit's readings; the median is the unit's {metric}"
+							>{metric}<br /><span class="unit">min ← median → max (gf)</span></th
 						>
 						<th>Source</th>
 						<th class="num" title="Number of datapoints">n</th>
@@ -388,7 +385,6 @@
 								<EntityLink entityId={r.penEntityId}>{penModelId(r.penEntityId)}</EntityLink>
 							</td>
 							<td class="mono">{r.inventoryId}</td>
-							<td class="num mono">{fmtP(r.value)}</td>
 							<td class="range-col"
 								><RangeStatsInline stats={unitStats.get(r.inventoryId) ?? null} /></td
 							>
