@@ -409,7 +409,10 @@
 
 {#if stats}
 	<div class="view-toggle">
-		<SegmentedControl ariaLabel="View" options={VIEW_OPTIONS} bind:value={view} />
+		<span class="split-label">
+			<span aria-hidden="true">Style</span>
+			<SegmentedControl ariaLabel="Style" options={VIEW_OPTIONS} bind:value={view} />
+		</span>
 		<label class="split-label">
 			Split
 			<select bind:value={split}>
