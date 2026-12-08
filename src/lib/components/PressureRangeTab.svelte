@@ -22,7 +22,7 @@
 		type RangeSample,
 		type ResolvedRangeUnit,
 	} from '$data/lib/pressure/range-resolve.js';
-	import { splitByTablet } from '$lib/pressure/split-by-tablet.js';
+	import { splitByDate, splitByTablet } from '$lib/pressure/split-readings.js';
 	import RangeStatsInline from '$lib/components/RangeStatsInline.svelte';
 	import ExportTableButton from '$lib/components/ExportTableButton.svelte';
 	import { slugify } from '$lib/chart-export/filenames.js';
@@ -65,8 +65,8 @@
 		tabletNameById?: ReadonlyMap<string, string>;
 		/** Dot colour in the "Readings" view (e.g. a Compare column's colour). */
 		laneColor?: string;
-		/** "Split by tablet" choice; bind it to keep the choice across tabs. */
-		split?: 'none' | 'tablet';
+		/** "Split" choice (by tablet or by measurement date); bind it to keep the choice across tabs. */
+		split?: 'none' | 'tablet' | 'date';
 	} = $props();
 
 	let bands = $derived(metric === 'IAF' ? PIAF_BANDS : PMAX_BANDS);
@@ -143,7 +143,7 @@
 
 	let stats = $derived(rangeStats(resolved));
 
-	// "Split by tablet": every chart row / lane and table group is one tablet's
+	// "Split": every chart row / lane and table group is one tablet's (or one date's)
 	// readings, resolved on their own (a unit read on two tablets is in both).
 	// Unsplit is one group over everything — the same numbers as above.
 	interface Group {
@@ -179,14 +179,23 @@
 			allSamples: all.flatMap((u) => u.samples).sort(bySampleOrder),
 		};
 	}
-	let splitByTabletOn = $derived(split === 'tablet');
+	let isSplit = $derived(split !== 'none');
+	// "Tablet" / "Date" — the export column and group-row noun.
+	let splitNoun = $derived(split === 'tablet' ? 'Tablet' : 'Date');
+	let splits = $derived(
+		split === 'tablet'
+			? splitByTablet(pressureSessions, measurements, tabletName)
+			: split === 'date'
+				? splitByDate(pressureSessions, measurements)
+				: [],
+	);
 	let groups = $derived<Group[]>(
-		splitByTabletOn
-			? splitByTablet(pressureSessions, measurements, tabletName).map((g) =>
+		isSplit
+			? splits.map((g) =>
 					buildGroup(
-						g.tabletEntityId || 'unknown',
+						g.key || 'unknown',
 						g.label,
-						g.tabletEntityId,
+						split === 'tablet' ? g.key : '',
 						g.sessions,
 						g.measurements,
 					),
@@ -292,7 +301,7 @@
 			})),
 		})),
 	);
-	let splitWord = $derived(splitByTabletOn ? ' by tablet' : '');
+	let splitWord = $derived(isSplit ? ` by ${splitNoun.toLowerCase()}` : '');
 	let currentHeading = $derived(`${displayName} — ${metric} ${viewWord}${splitWord}`);
 	let currentTitle = $derived(`${chartTitlePrefix} ${metric} ${viewWord}${splitWord}`);
 
@@ -310,7 +319,7 @@
 	let metricLower = $derived(metric.toLowerCase());
 
 	let summaryExportRows = $derived<(string | number)[][]>(
-		splitByTabletOn
+		isSplit
 			? groups.flatMap((g) => {
 					const st = rangeStats(g.resolved);
 					return st ? [[g.label, fmtP(st.min), fmtP(st.median), fmtP(st.max)]] : [];
@@ -324,12 +333,12 @@
 				: [],
 	);
 	let summaryExportHeaders = $derived(
-		splitByTabletOn
-			? ['Tablet', `Min ${metric} (gf)`, `Median ${metric} (gf)`, `Max ${metric} (gf)`]
+		isSplit
+			? [splitNoun, `Min ${metric} (gf)`, `Median ${metric} (gf)`, `Max ${metric} (gf)`]
 			: ['Statistic', `${metric} (gf)`],
 	);
 	let unitExportHeaders = $derived([
-		...(splitByTabletOn ? ['Tablet'] : []),
+		...(isSplit ? [splitNoun] : []),
 		'Pen Model ID',
 		'Inventory ID',
 		`${metric}, min ← median → max (gf)`,
@@ -340,7 +349,7 @@
 	let unitExportRows = $derived<(string | number)[][]>(
 		groups.flatMap((g) =>
 			g.allUnits.map((r) => [
-				...(splitByTabletOn ? [g.label] : []),
+				...(isSplit ? [g.label] : []),
 				penModelId(r.penEntityId),
 				r.inventoryId,
 				unitRangeText(r),
@@ -395,6 +404,7 @@
 			<select bind:value={split}>
 				<option value="none">None</option>
 				<option value="tablet">By tablet</option>
+				<option value="date">By measurement date</option>
 			</select>
 		</label>
 	</div>
@@ -449,10 +459,10 @@
 				/>
 			</div>
 			<p class="range-summary"><RangeStatsInline {stats} counts /></p>
-			{#if splitByTabletOn}
+			{#if isSplit}
 				<table class="range-table split-summary">
 					<tbody>
-						{#each groups as g (g.key)}
+						{#each chartGroups as g (g.key)}
 							<tr>
 								<td>
 									{#if g.tabletEntityId}
@@ -495,7 +505,7 @@
 				</thead>
 				{#each groups as g (g.key)}
 					<tbody>
-						{#if splitByTabletOn}
+						{#if isSplit}
 							{@render groupRow(g, 5, g.allUnits.length, 'unit')}
 						{/if}
 						{#each g.allUnits as r (r.inventoryId)}
@@ -557,7 +567,7 @@
 				</thead>
 				{#each groups as g (g.key)}
 					<tbody>
-						{#if splitByTabletOn}
+						{#if isSplit}
 							{@render groupRow(g, 7, g.allSamples.length, 'sample')}
 						{/if}
 						{#each g.allSamples as s, i (s.inventoryId + '|' + s.date + '|' + i)}

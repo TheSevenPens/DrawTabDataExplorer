@@ -125,8 +125,8 @@
 		),
 	);
 	let unitChoice = $state(ALL_UNITS);
-	// IAF / MAX "Split by tablet", kept as you switch between the two tabs.
-	let rangeSplit = $state<'none' | 'tablet'>('none');
+	// IAF / MAX "Split" choice, kept as you switch between the two tabs.
+	let rangeSplit = $state<'none' | 'tablet' | 'date'>('none');
 	let focusUnit = $derived(unitOptions.includes(unitChoice) ? unitChoice : ALL_UNITS);
 	let focusSessions = $derived(focusOnUnit(pressureSessions, focusUnit, (s) => s.InventoryId));
 	let focusIaf = $derived(
