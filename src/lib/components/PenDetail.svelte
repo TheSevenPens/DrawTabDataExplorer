@@ -1,7 +1,12 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import EntityLink from '$lib/components/EntityLink.svelte';
-	import { brandName, type Tablet, type PressureResponse } from '$data/lib/drawtab-loader.js';
+	import {
+		brandName,
+		type Tablet,
+		type PressureResponse,
+		type PressureRange,
+	} from '$data/lib/drawtab-loader.js';
 	import type { DefectInfo } from '$data/lib/pressure/defects.js';
 	import DetailPageFrame from '$lib/components/DetailPageFrame.svelte';
 	import { type Pen, PEN_FIELDS, penFamilyName } from '$data/lib/entities/pen-fields.js';
@@ -33,6 +38,7 @@
 	import FlagButton from '$lib/components/FlagButton.svelte';
 	import CompareMenu from '$lib/compare/CompareMenu.svelte';
 	import PressureRangeTab from '$lib/components/PressureRangeTab.svelte';
+	import { ALL_UNITS, focusOnUnit, unitFocusOptions } from '$lib/pressure/unit-focus.js';
 	import EmptyState from '$lib/components/EmptyState.svelte';
 	import RangeStatsInline from '$lib/components/RangeStatsInline.svelte';
 	import {
@@ -77,7 +83,6 @@
 	let inventoryTabletCounts: ReadonlyMap<string, number> = $derived(
 		data.inventoryTabletCounts ?? new Map(),
 	);
-	let pressureSessionCount = $derived(pressureSessions.length);
 	let defectsByInventoryId: ReadonlyMap<string, DefectInfo> = $derived(
 		data.defectsByInventoryId ?? new Map(),
 	);
@@ -109,11 +114,35 @@
 		rangeStatsField('MAX', 'Pressure', maxStats),
 	]);
 
+	// "Unit" dropdown: focus the IAF, MAX and Pressure Response tabs on one
+	// inventory unit. A choice that isn't a unit of this pen (after navigating
+	// to another pen) falls back to all units.
+	let unitOptions = $derived(
+		unitFocusOptions(
+			inventoryUnits.map((u) => u.InventoryId),
+			pressureSessions,
+			[...(data.iafMeasurements ?? []), ...(data.maxMeasurements ?? [])],
+		),
+	);
+	let unitChoice = $state(ALL_UNITS);
+	// IAF / MAX "Split" choice, kept as you switch between the two tabs.
+	let rangeSplit = $state<'none' | 'tablet' | 'date'>('none');
+	let focusUnit = $derived(unitOptions.includes(unitChoice) ? unitChoice : ALL_UNITS);
+	let focusSessions = $derived(focusOnUnit(pressureSessions, focusUnit, (s) => s.InventoryId));
+	let focusIaf = $derived(
+		focusOnUnit<PressureRange>(data.iafMeasurements ?? [], focusUnit, (m) => m.PenInventoryId),
+	);
+	let focusMax = $derived(
+		focusOnUnit<PressureRange>(data.maxMeasurements ?? [], focusUnit, (m) => m.PenInventoryId),
+	);
+	let focusSuffix = $derived(focusUnit === ALL_UNITS ? '' : ` · ${focusUnit}`);
+	let focusEntityLabel = $derived(focusUnit === ALL_UNITS ? 'this pen model' : `unit ${focusUnit}`);
+
 	let colorBy = $state<ColorBy>('session');
-	let sessionColors = $derived(buildSessionColorsBy(pressureSessions, colorBy, $theme));
+	let sessionColors = $derived(buildSessionColorsBy(focusSessions, colorBy, $theme));
 
 	let chartSessions = $derived(
-		buildChartSessions(pressureSessions, {
+		buildChartSessions(focusSessions, {
 			colors: sessionColors,
 			defectsByInventoryId,
 		}),
@@ -309,9 +338,7 @@
 							<td>{u.WithTabletInventoryId || ''}</td>
 							<td>{(u.Defects?.length ?? 0) > 0 ? 'YES' : ''}</td>
 							<td class="range"><RangeStatsInline stats={unitIaf.get(u.InventoryId) ?? null} /></td>
-							<td class="range"
-								><RangeStatsInline stats={unitMax.get(u.InventoryId) ?? null} medianOnly /></td
-							>
+							<td class="range"><RangeStatsInline stats={unitMax.get(u.InventoryId) ?? null} /></td>
 						</tr>
 					{/each}
 				</tbody>
@@ -328,19 +355,37 @@
 	</div>
 {/if}
 
+<!-- Unit dropdown: drawn in the same row as each tab's own controls
+     (Style / Split on IAF and MAX, Color by on Pressure Response). -->
+{#snippet unitControl()}
+	{#if unitOptions.length > 1}
+		<label class="color-by-label">
+			Unit
+			<select bind:value={unitChoice}>
+				<option value={ALL_UNITS}>All units ({unitOptions.length})</option>
+				{#each unitOptions as id (id)}
+					<option value={id}>{id}</option>
+				{/each}
+			</select>
+		</label>
+	{/if}
+{/snippet}
+
 {#if activeTab === 'iaf'}
 	<div class="tab-content">
 		<PressureRangeTab
 			metric="IAF"
-			{pressureSessions}
+			pressureSessions={focusSessions}
 			{defectsByInventoryId}
-			displayName={penFullName(pen)}
-			chartTitlePrefix={pen.PenName}
-			entityLabel="this pen model"
-			measurements={data.iafMeasurements ?? []}
+			displayName={penFullName(pen) + focusSuffix}
+			chartTitlePrefix={pen.PenName + focusSuffix}
+			entityLabel={focusEntityLabel}
+			measurements={focusIaf}
 			penIdById={new Map([[pen.EntityId, pen.PenId]])}
 			penLabelById={new Map([[pen.EntityId, penModelLabel(pen)]])}
 			tabletNameById={tabletNameAndIdById}
+			bind:split={rangeSplit}
+			controls={unitOptions.length > 1 ? unitControl : undefined}
 		/>
 	</div>
 {/if}
@@ -349,42 +394,50 @@
 	<div class="tab-content">
 		<PressureRangeTab
 			metric="MAX"
-			{pressureSessions}
+			pressureSessions={focusSessions}
 			{defectsByInventoryId}
-			displayName={penFullName(pen)}
-			chartTitlePrefix={pen.PenName}
-			entityLabel="this pen model"
-			measurements={data.maxMeasurements ?? []}
+			displayName={penFullName(pen) + focusSuffix}
+			chartTitlePrefix={pen.PenName + focusSuffix}
+			entityLabel={focusEntityLabel}
+			measurements={focusMax}
 			penIdById={new Map([[pen.EntityId, pen.PenId]])}
 			penLabelById={new Map([[pen.EntityId, penModelLabel(pen)]])}
 			tabletNameById={tabletNameAndIdById}
+			bind:split={rangeSplit}
+			controls={unitOptions.length > 1 ? unitControl : undefined}
 		/>
 	</div>
 {/if}
 
 {#if activeTab === 'pressure'}
 	<div class="tab-content">
-		{#if pressureSessionCount > 0}
+		{#if unitOptions.length > 1 || focusSessions.length > 0}
 			<div class="pr-toolbar">
-				<p class="pr-summary">
-					{pressureSessionCount} measurement session{pressureSessionCount === 1 ? '' : 's'} for this pen.
-				</p>
-				<label class="color-by-label">
-					Color by
-					<select bind:value={colorBy}>
-						<option value="session">Session</option>
-						<option value="unit">Pen unit</option>
-						<option value="tablet">Tablet</option>
-					</select>
-				</label>
+				{@render unitControl()}
+				{#if focusSessions.length > 0}
+					<p class="pr-summary">
+						{focusSessions.length} measurement session{focusSessions.length === 1 ? '' : 's'} for
+						{focusUnit === ALL_UNITS ? 'this pen' : `unit ${focusUnit}`}.
+					</p>
+					<label class="color-by-label">
+						Color by
+						<select bind:value={colorBy}>
+							<option value="session">Session</option>
+							<option value="unit">Pen unit</option>
+							<option value="tablet">Tablet</option>
+						</select>
+					</label>
+				{/if}
 			</div>
+		{/if}
+		{#if focusSessions.length > 0}
 			<PressureResponseChart
 				sessions={chartSessions}
-				title={`${pen.PenName} pressure response`}
+				title={`${pen.PenName}${focusSuffix} pressure response`}
 				hiddenIds={hiddenSessionIds}
 			/>
 			<PressureResponseChartLegendTable
-				sessions={pressureSessions}
+				sessions={focusSessions}
 				colors={sessionColors}
 				hiddenIds={hiddenSessionIds}
 				onToggle={toggleSessionVisibility}
@@ -392,12 +445,12 @@
 				{defectsByInventoryId}
 			/>
 			<SessionStats
-				sessions={pressureSessions}
+				sessions={focusSessions}
 				title="Aggregated across sessions"
 				{defectsByInventoryId}
 			/>
 		{:else}
-			<EmptyState>No pressure response data available for this pen model.</EmptyState>
+			<EmptyState>No pressure response data available for {focusEntityLabel}.</EmptyState>
 		{/if}
 	</div>
 {/if}
