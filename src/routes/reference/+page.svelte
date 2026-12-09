@@ -539,22 +539,20 @@
 								openExport(
 									'IAF Ranking',
 									'iaf-ranking',
-									['Rank', 'Rating', 'Range (gf)'],
+									['Rank', 'Range (gf)'],
 									piafBands.map((b) => [
 										b.label,
-										b.name ?? '',
 										b.max === null ? `> ${b.min} gf` : `${b.min} gf to ${b.max} gf`,
 									]),
 								)}>Export</Button
 						>
 					</div>
 					<table class="ref-table">
-						<thead><tr><th>Rank</th><th>Rating</th><th>Range</th></tr></thead>
+						<thead><tr><th>Rank</th><th>Range</th></tr></thead>
 						<tbody>
 							{#each piafBands as b (b.label)}
 								<tr>
 									<td>{b.label}</td>
-									<td>{b.name ?? ''}</td>
 									<td>{b.max === null ? `> ${b.min} gf` : `${b.min} gf to ${b.max} gf`}</td>
 								</tr>
 							{/each}
@@ -584,22 +582,20 @@
 								openExport(
 									'MAX Ranking',
 									'max-ranking',
-									['Rank', 'Rating', 'Range (gf)'],
+									['Rank', 'Range (gf)'],
 									pmaxBandsByRank.map((b) => [
 										b.label,
-										b.name ?? '',
 										b.max === null ? `> ${b.min} gf` : `${b.min} gf to ${b.max} gf`,
 									]),
 								)}>Export</Button
 						>
 					</div>
 					<table class="ref-table">
-						<thead><tr><th>Rank</th><th>Rating</th><th>Range</th></tr></thead>
+						<thead><tr><th>Rank</th><th>Range</th></tr></thead>
 						<tbody>
 							{#each pmaxBandsByRank as b (b.label)}
 								<tr>
 									<td>{b.label}</td>
-									<td>{b.name ?? ''}</td>
 									<td>{b.max === null ? `> ${b.min} gf` : `${b.min} gf to ${b.max} gf`}</td>
 								</tr>
 							{/each}
@@ -688,7 +684,7 @@
 								read from the same source.
 							</p>
 							<table class="ref-table">
-								<thead><tr><th>Rank</th><th>Rating</th><th>Range</th></tr></thead>
+								<thead><tr><th>Rank</th><th>Range</th></tr></thead>
 								<tbody>
 									{#each s.bands as b (b.label)}
 										<tr>

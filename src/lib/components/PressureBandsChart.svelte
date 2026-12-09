@@ -112,10 +112,10 @@
 			: 0,
 	);
 	// Band head in the rank-lanes style (PressureRankLanesChart): shaded
-	// columns from bandTop down to the axis, a big rank letter and the rating
-	// under it, the optional numeric range under that.
+	// columns from bandTop down to the axis, a big rank letter, the optional
+	// numeric range under it.
 	const bandTop = $derived(headingOffset + 12);
-	const PAD_TOP = $derived(bandTop + 70 + (showBandRanges ? 18 : 0));
+	const PAD_TOP = $derived(bandTop + 52 + (showBandRanges ? 22 : 0));
 	const PAD_BOT = $derived(axisTitle ? 72 : 46);
 	const H = $derived(PAD_TOP + 130 + rowsExtra + PAD_BOT);
 	const PAD_L = 40;
@@ -156,12 +156,6 @@
 	// Resolve open-ended right edge for layout; clamp to axisMax.
 	function bandRight(b: Band): number {
 		return b.max === null ? axisMax : Math.min(b.max, axisMax);
-	}
-	const titleCase = (s: string) => s.charAt(0) + s.slice(1).toLowerCase();
-	// Shrink the rating so it fits across a narrow band.
-	function ratingSize(b: Band) {
-		const w = x(bandRight(b)) - x(b.min) - 8;
-		return Math.max(6, Math.min(17, w / ((b.name ?? '').length * 0.6 || 1)));
 	}
 </script>
 
@@ -205,7 +199,7 @@
 			{/if}
 
 			<!-- Rank bands: alternate columns shaded, dashed dividers, the rank
-			 letter with its rating under it (same look as the rank lanes and
+			 letter (same look as the rank lanes and
 			 distribution charts). -->
 			{#each bands as b, i (i)}
 				{@const x0 = x(b.min)}
@@ -229,20 +223,10 @@
 					class="band-label"
 					style="font-family:{CHART_FONT_FAMILY};font-size:30px;font-weight:700">{b.label}</text
 				>
-				{#if b.name}
-					<text
-						x={cx}
-						y={bandTop + 68}
-						text-anchor="middle"
-						class="band-label"
-						style="font-family:{CHART_FONT_FAMILY};font-size:{ratingSize(b)}px;font-weight:600"
-						>{titleCase(b.name)}</text
-					>
-				{/if}
 				{#if showBandRanges}
 					<text
 						x={cx}
-						y={bandTop + (b.name ? 86 : 68)}
+						y={bandTop + 68}
 						text-anchor="middle"
 						class="band-range"
 						style={svgTextStyle('subtitle')}>{rangeText}</text

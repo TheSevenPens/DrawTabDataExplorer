@@ -8,17 +8,14 @@
 // pressure bands.
 
 /** Open-ended right edge allowed (used by PressureBandsChart for Piaf / Pmax
- * where the trailing band is "FAIL" or "EXCESSIVE", i.e. ≥ N).
+ * where the trailing band is F or X, i.e. ≥ N).
  *
  * A band includes its lower value and excludes its upper value: 4 gf of IAF
- * is C, 300 gf of max pressure is B. */
+ * is B, 300 gf of max pressure is A. */
 export interface Band {
 	label: string;
 	min: number;
 	max: number | null;
-	/** Optional human-readable rating for the band (e.g. "SUPER"),
-	 * shown alongside the short `label` in the Reference ranking tables. */
-	name?: string;
 }
 
 /** Closed interval, suitable for histograms. All spec bands satisfy this
@@ -31,33 +28,35 @@ export interface SpecBand {
 
 // --- Pen Pressure (used by PressureBandsChart) ---
 
-/** Piaf (Initial Activation Force) ranking bands in gram-force. Lower is
+/** Piaf (Initial Activation Force) ranking tiers in gram-force. Lower is
  * better — a lighter touch means more natural shading and less hand
- * fatigue. Labelled S/A/B/C/D/F (tier-list style) so the single-letter
- * names fit comfortably above the narrow lower bands on a 22 gf axis.
- * Same bands as the 7P Demos "IAF ranking" page (GitHub #408). */
+ * fatigue. Tiers are identified by letter only (S+/S/A/B/C/D/F, tier-list
+ * style); the old ratings ("Super", "Fail", …) were dropped as too
+ * judgmental (GitHub #458). Same tiers as the 7P Demos "IAF ranking" page
+ * (`IAF_RANKING` in SevenPensWebUtils). */
 export const PIAF_BANDS: Band[] = [
-	{ min: 0, max: 1, label: 'S', name: 'SUPER' },
-	{ min: 1, max: 2, label: 'A', name: 'GREAT' },
-	{ min: 2, max: 4, label: 'B', name: 'GOOD' },
-	{ min: 4, max: 6, label: 'C', name: 'OK' },
-	{ min: 6, max: 10, label: 'D', name: 'AVOID' },
-	{ min: 10, max: null, label: 'F', name: 'FAIL' },
+	{ min: 0, max: 1, label: 'S+' },
+	{ min: 1, max: 2, label: 'S' },
+	{ min: 2, max: 4, label: 'A' },
+	{ min: 4, max: 6, label: 'B' },
+	{ min: 6, max: 10, label: 'C' },
+	{ min: 10, max: 13, label: 'D' },
+	{ min: 13, max: null, label: 'F' },
 ];
 
-/** Pmax (Maximum Force) ranking bands in gram-force. Higher = more
+/** Pmax (Maximum Force) ranking tiers in gram-force. Higher = more
  * dynamic range before the pen saturates; too high = excessive arm
- * fatigue to reach full pressure. Labelled F/D/C/B/A/S/X (tier-list
- * style, with X reserved for the EXCESSIVE upper tail). Same bands as the
- * 7P Demos "Max pressure ranking" page (GitHub #408). */
+ * fatigue to reach full pressure. Letters D/C/B/A/S/S+, with X reserved
+ * for the upper tail over 900 gf (GitHub #458). Same tiers as the 7P Demos
+ * "Max pressure ranking" page (`PMAX_RANKING` in SevenPensWebUtils). */
 export const PMAX_BANDS: Band[] = [
-	{ min: 0, max: 100, label: 'F', name: 'FAIL' },
-	{ min: 100, max: 200, label: 'D', name: 'AVOID' },
-	{ min: 200, max: 300, label: 'C', name: 'OK' },
-	{ min: 300, max: 400, label: 'B', name: 'GOOD' },
-	{ min: 400, max: 500, label: 'A', name: 'GREAT' },
-	{ min: 500, max: 900, label: 'S', name: 'SUPER' },
-	{ min: 900, max: null, label: 'X', name: 'EXCESSIVE' },
+	{ min: 0, max: 100, label: 'D' },
+	{ min: 100, max: 200, label: 'C' },
+	{ min: 200, max: 300, label: 'B' },
+	{ min: 300, max: 400, label: 'A' },
+	{ min: 400, max: 700, label: 'S' },
+	{ min: 700, max: 900, label: 'S+' },
+	{ min: 900, max: null, label: 'X' },
 ];
 
 // --- Pen Dimensions (used by PressureBandsChart / ValueHistogram) ---
