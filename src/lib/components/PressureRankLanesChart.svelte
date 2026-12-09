@@ -28,7 +28,7 @@
 	// The "rank lanes" rendering of IAF / MAX readings, ported from the 7P Demos
 	// ranking pages (SevenPensWebUtils src/js/pages/ranking.js, pages 1.21 IAF
 	// ranking and 1.23 Max pressure ranking). The rank bands are full-height
-	// shaded columns, each carrying its rank letter and rating; one lane per pen
+	// shaded columns, each carrying its rank letter; one lane per pen
 	// (or comparison column) with its name and counts on the left; one dot per
 	// reading, dots that would overlap spread above and below the lane's centre
 	// line. Hover a dot for its value, unit, tablet, date and rank.
@@ -67,7 +67,7 @@
 	let wrapEl: HTMLDivElement | undefined = $state();
 
 	// Geometry (viewBox units), following ranking.js: W 1000, lanes' labels in
-	// the left 150, bands' letters and ratings in the head above the lanes.
+	// the left 150, bands' letters in the head above the lanes.
 	const W = 1000;
 	const L = 170;
 	const R = 24;
@@ -82,7 +82,7 @@
 		(heading ? HEADING_BAND : 0) + (heading && subtitle ? SUBTITLE_BAND : 0),
 	);
 	const bandTop = $derived(headOffset + 12);
-	const laneTop = $derived(bandTop + 82);
+	const laneTop = $derived(bandTop + 60);
 
 	const sx = (v: number) => L + (Math.min(Math.max(v, 0), axisMax) / axisMax) * PW;
 
@@ -90,7 +90,6 @@
 		for (const b of bands) if (v >= b.min && (b.max === null || v < b.max)) return b;
 		return null;
 	}
-	const titleCase = (s: string) => s.charAt(0) + s.slice(1).toLowerCase();
 
 	type Placed = { x: number; off: number; p: RankLanePoint; clamped: boolean };
 
@@ -155,13 +154,6 @@
 	function bandRight(b: Band) {
 		return b.max === null ? axisMax : Math.min(b.max, axisMax);
 	}
-	// Shrink the rating so it fits across a narrow band (ranking.js measures the
-	// text; an estimate of the glyph width is close enough here).
-	function ratingSize(b: Band) {
-		const w = sx(bandRight(b)) - sx(b.min) - 8;
-		const len = (b.name ?? '').length || 1;
-		return Math.max(6, Math.min(17, w / (len * 0.6)));
-	}
 	function labelSize(s: string, base: number) {
 		return Math.max(9, Math.min(base, (L - 24) / (s.length * 0.55)));
 	}
@@ -208,7 +200,7 @@
 				{/if}
 			{/if}
 
-			<!-- bands: shaded columns, each with its rank letter and the rating's name -->
+			<!-- bands: shaded columns, each with its rank letter -->
 			{#each bands as b, i (i)}
 				{@const x0 = sx(b.min)}
 				{@const x1 = sx(bandRight(b))}
@@ -230,16 +222,6 @@
 					class="ink"
 					style="font-family:{CHART_FONT_FAMILY};font-size:30px;font-weight:700">{b.label}</text
 				>
-				{#if b.name}
-					<text
-						x={mid}
-						y={bandTop + 68}
-						text-anchor="middle"
-						class="ink"
-						style="font-family:{CHART_FONT_FAMILY};font-size:{ratingSize(b)}px;font-weight:600"
-						>{titleCase(b.name)}</text
-					>
-				{/if}
 			{/each}
 
 			<!-- lanes: one per pen, its name and counts on the left, a dot per reading -->
@@ -349,7 +331,7 @@
 				{[tip.d.p.inventoryId, tip.d.p.tablet, tip.d.p.date].filter(Boolean).join(' · ')}
 			</div>
 			<div>
-				{b ? `Rank ${b.label}${b.name ? ` (${titleCase(b.name)})` : ''}` : 'Below the ranked bands'}
+				{b ? `Rank ${b.label}` : 'Below the ranked bands'}
 				{tip.d.p.source ? ` · ${tip.d.p.source}` : ''}
 			</div>
 			{#if tip.d.p.note}<div>{tip.d.p.note}</div>{/if}
