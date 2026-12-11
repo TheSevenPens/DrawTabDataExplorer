@@ -92,10 +92,10 @@
 	let weightRows = $derived(dimensionRows((p) => p.Weight));
 	let lengthRows = $derived(dimensionRows((p) => p.Length));
 
-	// Tag-based pen groups. "UD EMR" lists every pen tagged "UDEMR".
+	// "UD EMR" lists every pen whose PenTechSubtype is UDEMR.
 	let udemrPens = $derived(
 		pens
-			.filter((p) => p.Tags?.includes('UDEMR'))
+			.filter((p) => p.PenTechSubtype === 'UDEMR')
 			.sort((a, b) => penBrandAndName(a).localeCompare(penBrandAndName(b))),
 	);
 
@@ -755,11 +755,11 @@
 				<section class="section">
 					<h2>UD EMR</h2>
 					<p class="description">
-						Pens tagged <code>UDEMR</code> — universal-display EMR styli usable across compatible EMR
-						tablets.
+						Pens with tech subtype <code>UDEMR</code> — universal-display EMR styli usable across compatible
+						EMR tablets.
 					</p>
 					{#if udemrPens.length === 0}
-						<EmptyState>No pens tagged UDEMR.</EmptyState>
+						<EmptyState>No UDEMR pens.</EmptyState>
 					{:else}
 						<div class="rank-controls">
 							<span class="ud-count">{penCountLabel(udemrPens.length)}</span>
