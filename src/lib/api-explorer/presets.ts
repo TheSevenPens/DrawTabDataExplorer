@@ -31,7 +31,7 @@ export const PRESET_GROUPS: { group: string; labels: string[] }[] = [
 			'between operator: release year range',
 			'Strict (case-sensitive) contains',
 			'Distinct values of a field',
-			'Pens tagged UDEMR',
+			'UDEMR pens',
 		],
 	},
 	{
@@ -187,14 +187,11 @@ return await ds.Tablets
 return await ds.Tablets.filter('Brand', '==', 'WACOM').distinct('ModelType');`,
 	},
 	{
-		label: 'Pens tagged UDEMR',
-		body: `// Pens whose Tags array includes "UDEMR" (a universal/active EMR pen
-// tag — no tablet carries it; only pens have a Tags field). The Tags
-// FieldDef joins the array to a string, so the case-insensitive
-// 'contains' operator matches the tag.
+		label: 'UDEMR pens',
+		body: `// Pens whose PenTechSubtype is UDEMR (it used to be a "UDEMR" tag).
 return await ds.Pens
-  .filter('Tags', 'contains', 'UDEMR')
-  .select(['Brand', 'PenId', 'PenName', 'Tags'])
+  .filter('PenTechSubtype', '==', 'UDEMR')
+  .select(['Brand', 'PenId', 'PenName', 'PenTechSubtype'])
   .sort('Brand', 'asc')
   .toArray();`,
 	},

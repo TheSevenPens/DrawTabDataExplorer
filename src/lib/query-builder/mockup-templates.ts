@@ -79,7 +79,7 @@ export const TEMPLATE_GROUPS: { group: string; labels: string[] }[] = [
 			'Wacom pens by year (newest first)',
 			'Count pens per brand',
 			'Pens with notes',
-			'Pens tagged UDEMR',
+			'UDEMR pens',
 		],
 	},
 	{
@@ -301,11 +301,11 @@ export const BASIC_TEMPLATES: QueryBuilderTemplate[] = [
 		},
 	},
 	{
-		label: 'Pens tagged UDEMR',
+		label: 'UDEMR pens',
 		collection: 'Pens',
-		filters: [{ field: 'Tags', operator: 'contains', value: 'UDEMR' }],
+		filters: [{ field: 'PenTechSubtype', operator: '==', value: 'UDEMR' }],
 		sorts: [{ field: 'Brand', direction: 'asc' }],
-		columns: ['Brand', 'PenId', 'PenName', 'Tags'],
+		columns: ['Brand', 'PenId', 'PenName', 'PenTechSubtype'],
 		output: { mode: 'toArray' },
 	},
 	{

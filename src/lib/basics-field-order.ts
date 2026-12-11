@@ -47,6 +47,7 @@ export const PEN_MODEL_ORDER = [
 	'PenName',
 	'PenFamily',
 	'PenTech',
+	'PenTechSubtype',
 	'ReleaseYear',
 	'UnitsInInventory',
 	'Rating',

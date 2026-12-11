@@ -194,6 +194,7 @@ const PEN_SPEC = [
 	'PriceUSD',
 	'PenFamily',
 	'PenTech',
+	'PenTechSubtype',
 	'ReleaseYear',
 	'PressureSensitive',
 	'PressureLevels',
