@@ -11,6 +11,10 @@ name: Bump data
 #   promote  Fast-forward main to the branch, start deploy.yml (which verifies
 #            again and then deploys), delete the branch.
 #
+# If main moves while a bump is being verified (say a PR merges), promote
+# refuses to overwrite it, deletes the branch and ends with a warning, not a
+# failure; the next run makes a fresh bump on top of the new main.
+#
 # A bump that fails verify never reaches main. Its branch stays, so the next
 # run skips that DrawTabData commit instead of failing every 30 minutes; the
 # next DrawTabData commit gets a fresh try. Delete the branch to retry the same one.
@@ -118,9 +122,18 @@ jobs:
           sha=$(git rev-parse "refs/remotes/origin/$SIDE")
           # No --force: if main has moved on since the bump was made, this is refused.
           if ! git push origin "refs/remotes/origin/$SIDE:refs/heads/main"; then
-            echo "::error::main moved while the bump was being verified. Deleting $SIDE so the next run makes a new one."
+            # Was it refused because main moved (expected, e.g. a PR merged during
+            # verify), or for some other reason (a real failure)?
+            git fetch origin "+refs/heads/main:refs/remotes/origin/main"
+            if git merge-base --is-ancestor refs/remotes/origin/main "refs/remotes/origin/$SIDE"; then
+              echo "::error::Could not push $SIDE to main, and main has not moved. Leaving $SIDE in place."
+              exit 1
+            fi
+            # Not a failure: nothing was lost, and the next scheduled run makes a
+            # fresh bump on top of the new main.
+            echo "::warning::main moved while the bump was being verified, so it was not promoted. Deleting $SIDE so the next run makes a new one."
             git push origin --delete "$SIDE"
-            exit 1
+            exit 0
           fi
           # A push by GITHUB_TOKEN starts no workflow, so start the deploy here.
           gh workflow run deploy.yml --ref main
