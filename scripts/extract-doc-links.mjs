@@ -6,7 +6,8 @@
  * land in entity data.
  *
  * Usage: node scripts/extract-doc-links.mjs [path-to-DrawingTabletDocs]
- * Default source: ../DrawingTabletDocs (sibling checkout).
+ * Default source: ../DrawingTabletDocs (sibling checkout). The docs live in its
+ * drawtab/ folder; a repo root that has one is read from there.
  * Writes data-repo/data/links/doc-links.json.
  */
 import fs from 'node:fs';
@@ -15,7 +16,10 @@ import { fileURLToPath } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.join(__dirname, '..');
-const SRC = process.argv[2] || path.join(ROOT, '..', 'DrawingTabletDocs');
+const DOCS_REPO = process.argv[2] || path.join(ROOT, '..', 'DrawingTabletDocs');
+const SRC = fs.existsSync(path.join(DOCS_REPO, 'drawtab', 'SUMMARY.md'))
+	? path.join(DOCS_REPO, 'drawtab')
+	: DOCS_REPO;
 const OUT = path.join(ROOT, 'data-repo', 'data', 'links', 'doc-links.json');
 
 const norm = (s) =>
