@@ -20,6 +20,15 @@ export function tabletSubNavTabs(opts: { flaggedCount?: number } = {}): SubNavTa
 	];
 }
 
+/** The Software nav word: community drivers and front-ends (data/software),
+ * and the vendor driver releases (data/drivers), which keep their /drivers URL. */
+export function softwareSubNavTabs(): SubNavTab[] {
+	return [
+		{ href: '/software', label: 'Drivers' },
+		{ href: '/drivers', label: 'Driver Releases' },
+	];
+}
+
 export function dataSubNavTabs(): SubNavTab[] {
 	return [
 		{ href: '/reference', label: 'Reference' },

@@ -18,6 +18,8 @@
 	import TabletCompatiblePensTab from '$lib/components/tablet-detail/TabletCompatiblePensTab.svelte';
 	import TabletInventoryTab from '$lib/components/tablet-detail/TabletInventoryTab.svelte';
 	import TabletSimilarTab from '$lib/components/tablet-detail/TabletSimilarTab.svelte';
+	import TabletSoftwareTab from '$lib/components/tablet-detail/TabletSoftwareTab.svelte';
+	import type { Software } from '$data/lib/entities/software-fields.js';
 	import EntityLinksSection from '$lib/components/EntityLinksSection.svelte';
 	import RecommendationTab from '$lib/components/RecommendationTab.svelte';
 	import { formatPrice, recommendationView } from '$lib/recommendation-view.js';
@@ -31,12 +33,22 @@
 	let isoSizes: ISOPaperSize[] = $derived(data.isoSizes);
 	let family: TabletFamily | null = $derived(data.family);
 	let inventoryUnits: InventoryTablet[] = $derived(data.inventoryUnits ?? []);
+	let software: Software[] = $derived(data.software ?? []);
 	let recs = $derived(
 		recommendationView(data.recs ?? { ratings: [], notes: [], lists: [], prices: [] }),
 	);
 
 	let activeTab = $state<
-		'basics' | 'size' | 'force' | 'pens' | 'inventory' | 'similar' | 'recs' | 'links' | 'json'
+		| 'basics'
+		| 'size'
+		| 'force'
+		| 'pens'
+		| 'inventory'
+		| 'similar'
+		| 'software'
+		| 'recs'
+		| 'links'
+		| 'json'
 	>('basics');
 
 	let isPenTablet = $derived(tablet.Model.Type === 'PENTABLET');
@@ -149,6 +161,7 @@
 		{ id: 'size', label: 'Size' },
 		{ id: 'force', label: 'Force Proportions', visible: canShowForce },
 		{ id: 'similar', label: 'Similar Tablets' },
+		{ id: 'software', label: 'Software', badge: software.length, visible: software.length > 0 },
 		{ id: 'recs', label: 'Rating & Price', visible: !recs.isEmpty },
 		{ id: 'links', label: 'Links', badge: links.length, visible: links.length > 0 },
 		{ id: 'json', label: 'JSON' },
@@ -181,6 +194,8 @@
 		<TabletInventoryTab {inventoryUnits} />
 	{:else if activeTab === 'similar'}
 		<TabletSimilarTab {tablet} {allTablets} />
+	{:else if activeTab === 'software'}
+		<TabletSoftwareTab {software} tabletEntityId={tablet.Meta.EntityId} />
 	{:else if activeTab === 'recs'}
 		<RecommendationTab view={recs} />
 	{:else if activeTab === 'links'}

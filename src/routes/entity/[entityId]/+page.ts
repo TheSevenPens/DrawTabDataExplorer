@@ -19,6 +19,7 @@ import { buildTabletNameAndIdMap } from '$lib/tablet-helpers.js';
 import { recsFor, type DeviceRecs } from '$lib/recommendation-view.js';
 import { penRangeSummary } from '$lib/pressure/range-summary.js';
 import { penFullName } from '$lib/pen-helpers.js';
+import { softwareBuiltOn, softwareForTablet } from '$data/lib/software/software-helpers.js';
 
 /** Count assigned (non-UNASSIGNED) inventory records per entity id, so the
  * compat tables can show "how many of this model you own". */
@@ -140,6 +141,7 @@ export async function load({ params, parent }) {
 				inventoryUnits,
 				inventoryPenCounts,
 				lastDriverIds,
+				software: softwareForTablet(await ds.Software.toArray(), entityId),
 				recs: await loadRecs(ds, entityId),
 			};
 		}
@@ -190,6 +192,17 @@ export async function load({ params, parent }) {
 				inventoryTabletCounts,
 				recs: await loadRecs(ds, entityId),
 			};
+		}
+
+		case 'software': {
+			const all = await ds.Software.toArray();
+			const software = all.find((s) => s.EntityId === entityId);
+			if (!software) error(404, 'Software not found');
+			const builtOnThis = softwareBuiltOn(all, entityId).sort((a, b) =>
+				a.Name.localeCompare(b.Name),
+			);
+			const nameById = Object.fromEntries(all.map((s) => [s.EntityId, s.Name]));
+			return { entityType, software, builtOnThis, nameById };
 		}
 
 		case 'driver': {
