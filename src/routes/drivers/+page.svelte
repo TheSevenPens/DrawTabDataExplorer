@@ -6,12 +6,14 @@
 		DRIVER_DEFAULT_VIEW,
 	} from '$data/lib/entities/driver-fields.js';
 	import EntityListLayout from '$lib/components/EntityListLayout.svelte';
+	import { softwareSubNavTabs } from '$lib/nav/subnav-tabs.js';
 
 	let { data } = $props();
 </script>
 
 <EntityListLayout
-	title="Drivers"
+	subNavTabs={softwareSubNavTabs()}
+	title="Driver Releases"
 	entityType="drivers"
 	entityLabel="drivers"
 	data={data.drivers}

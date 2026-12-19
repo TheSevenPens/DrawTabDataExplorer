@@ -19,6 +19,7 @@ static/wacom-update
 static/otd
 static/machollywood
 static/links
+static/software
 static/version.json
 .claude/
 playwright-report/

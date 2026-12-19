@@ -23,8 +23,8 @@ export async function entries() {
 		userId: 'sevenpens',
 	});
 
-	const [tablets, pens, tabletFamilies, penFamilies, drivers, brands, sessions] = await Promise.all(
-		[
+	const [tablets, pens, tabletFamilies, penFamilies, drivers, brands, sessions, software] =
+		await Promise.all([
 			ds.Tablets.toArray(),
 			ds.Pens.toArray(),
 			ds.TabletFamilies.toArray(),
@@ -32,8 +32,8 @@ export async function entries() {
 			ds.Drivers.toArray(),
 			ds.Brands.toArray(),
 			ds.PressureResponse.toArray(),
-		],
-	);
+			ds.Software.toArray(),
+		]);
 
 	const ids = [
 		...tablets.map((t) => t.Meta.EntityId),
@@ -42,6 +42,7 @@ export async function entries() {
 		...penFamilies.map((f) => f.EntityId),
 		...drivers.map((d) => d.EntityId),
 		...brands.map((b) => b.EntityId),
+		...software.map((s) => s.EntityId),
 		// Sessions store their EntityId since same-day repeats made the derived
 		// form ambiguous; every session page now gets a shell too.
 		...sessions.map((s) => s.EntityId),

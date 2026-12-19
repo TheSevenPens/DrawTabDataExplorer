@@ -758,17 +758,26 @@ import type { AnyFieldDef } from '@thesevenpens/queriton';
 All EntityIds are **lowercase**. The second dot-segment encodes the entity type,
 making EntityIds self-describing.
 
-| Entity        | Format                        | Example                                 |
-| ------------- | ----------------------------- | --------------------------------------- |
-| Tablet        | `brand.tablet.modelid`        | `wacom.tablet.ctl4100`                  |
-| Pen           | `brand.pen.penid`             | `wacom.pen.kp503e`                      |
-| Driver        | `brand.driver.version_os`     | `wacom.driver.4.78-2_macos`             |
-| Pen Family    | `brand.penfamily.familyid`    | `wacom.penfamily.wacomkpgen3`           |
-| Tablet Family | `brand.tabletfamily.familyid` | `wacom.tabletfamily.wacomintuosprogen8` |
-| Brand         | `brand`                       | `wacom`                                 |
+| Entity        | Format                        | Example                                      |
+| ------------- | ----------------------------- | -------------------------------------------- |
+| Tablet        | `brand.tablet.modelid`        | `wacom.tablet.ctl4100`                       |
+| Pen           | `brand.pen.penid`             | `wacom.pen.kp503e`                           |
+| Driver        | `brand.driver.version_os`     | `wacom.driver.4.78-2_macos`                  |
+| Pen Family    | `brand.penfamily.familyid`    | `wacom.penfamily.wacomkpgen3`                |
+| Tablet Family | `brand.tabletfamily.familyid` | `wacom.tabletfamily.wacomintuosprogen8`      |
+| Brand         | `brand`                       | `wacom`                                      |
+| Software      | `publisher.software.slug`     | `opentabletdriver.software.opentabletdriver` |
 
 Brand EntityIds have no dots (just the brand name) because the
 `brand.brand.brand` pattern adds no information.
+
+Software EntityIds start with the **publisher**, not a tablet brand (for a
+GitHub project, the repo owner). Software is a product (community driver,
+front-end, app); `Driver` stays one vendor driver _release_. The
+**software** nav word has two tabs: `/software` (the Software list) and
+`/drivers` (driver releases, URL unchanged). Tablets named in a record's
+`Targets` get a Software tab on their detail page. See
+`data-repo/docs/SOFTWARE.md`.
 
 ## Entity detail route
 

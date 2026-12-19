@@ -6,6 +6,7 @@
 	import PenFamilyDetail from '$lib/components/PenFamilyDetail.svelte';
 	import TabletFamilyDetail from '$lib/components/TabletFamilyDetail.svelte';
 	import SessionDetail from '$lib/components/SessionDetail.svelte';
+	import SoftwareDetail from '$lib/components/SoftwareDetail.svelte';
 
 	let { data } = $props();
 </script>
@@ -22,6 +23,8 @@
 	<PenFamilyDetail {data} />
 {:else if data.entityType === 'tabletfamily'}
 	<TabletFamilyDetail {data} />
+{:else if data.entityType === 'software'}
+	<SoftwareDetail {data} />
 {:else if data.entityType === 'session'}
 	<SessionDetail {data} />
 {:else}
