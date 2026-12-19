@@ -1,6 +1,6 @@
 <script lang="ts">
 	// Detail page for one Software record (community driver, front-end, patch
-	// or app). Key facts in the band, then what it builds on, the tablets it
+	// app or utility). Key facts in the band, then what it builds on, the tablets it
 	// targets, what builds on it, and the full field list.
 	import DetailPageFrame from '$lib/components/DetailPageFrame.svelte';
 	import DetailView from '$lib/components/DetailView.svelte';
@@ -15,6 +15,8 @@
 		softwareKindLabel,
 		softwarePlatformsLabel,
 		softwareLicenseLabel,
+		softwareCategoriesLabel,
+		softwarePricingLabel,
 	} from '$data/lib/software/software-helpers.js';
 
 	let { data } = $props();
@@ -44,6 +46,18 @@
 				<dt>Platforms</dt>
 				<dd>{softwarePlatformsLabel(software)}</dd>
 			</div>
+			{#if software.Categories?.length}
+				<div class="basics-item">
+					<dt>Categories</dt>
+					<dd>{softwareCategoriesLabel(software)}</dd>
+				</div>
+			{/if}
+			{#if software.Pricing}
+				<div class="basics-item">
+					<dt>Pricing</dt>
+					<dd>{softwarePricingLabel(software.Pricing)}</dd>
+				</div>
+			{/if}
 			{#if software.FirstReleaseDate}
 				<div class="basics-item">
 					<dt>First release</dt>

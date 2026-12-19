@@ -25,6 +25,7 @@ export function tabletSubNavTabs(opts: { flaggedCount?: number } = {}): SubNavTa
 export function softwareSubNavTabs(): SubNavTab[] {
 	return [
 		{ href: '/software', label: 'Drivers' },
+		{ href: '/apps', label: 'Apps' },
 		{ href: '/drivers', label: 'Driver Releases' },
 	];
 }
