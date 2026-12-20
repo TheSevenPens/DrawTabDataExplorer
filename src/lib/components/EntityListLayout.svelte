@@ -40,6 +40,14 @@
 		compareAs?: { kind: CompareKind; type: MemberType; noun: string };
 		// eslint-disable-next-line @typescript-eslint/no-explicit-any
 		rowToggles?: RowToggle<any>[];
+		// eslint-disable-next-line @typescript-eslint/no-explicit-any
+		quickFilterLists?: Record<string, (row: any) => readonly string[]>;
+		choiceFilter?: {
+			label: string;
+			options: readonly { value: string; label: string }[];
+			// eslint-disable-next-line @typescript-eslint/no-explicit-any
+			valuesOf: (row: any) => readonly string[];
+		};
 	}
 
 	let { subNavTabs, ...explorerProps }: { subNavTabs?: SubNavTab[] } & ExplorerProps = $props();

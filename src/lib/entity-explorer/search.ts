@@ -6,22 +6,42 @@
 import type { AnyFieldDisplayDef } from '@thesevenpens/queriton';
 import { compileSearch } from '$lib/search-match.js';
 
-/** Keep rows matching every active quick filter (field key → exact value).
- * Entries with an empty value are ignored; unknown field keys pass through. */
+/** Reads the separate values of a list-valued field (software Pricing,
+ * stored joined as "ONE_TIME, SUBSCRIPTION"), keyed by field. */
+export type ListValues<T> = Record<string, (row: T) => readonly string[]>;
+
+/** Keep rows matching every active quick filter (field key → value).
+ * A field in `listValues` matches when the row's list contains the value;
+ * any other field compares its stored value exactly. Entries with an empty
+ * value are ignored; unknown field keys pass through. */
 export function applyQuickFilters<T>(
 	rows: T[],
 	quickFilters: Record<string, string>,
 	fields: AnyFieldDisplayDef[],
+	listValues: ListValues<T> = {},
 ): T[] {
 	const active = Object.entries(quickFilters).filter(([, v]) => v !== '');
 	if (active.length === 0) return rows;
 	return rows.filter((row) =>
 		active.every(([key, val]) => {
+			const list = listValues[key];
+			if (list) return list(row).includes(val);
 			const fd = fields.find((f) => f.key === key);
 			if (!fd) return true;
 			return String(fd.getValue(row) ?? '') === val;
 		}),
 	);
+}
+
+/** One-click choice row (the apps list's platform buttons): keep rows whose
+ * `valuesOf` includes `value`; an empty value keeps every row. */
+export function applyChoiceFilter<T>(
+	rows: T[],
+	value: string,
+	valuesOf: (row: T) => readonly string[],
+): T[] {
+	if (value === '') return rows;
+	return rows.filter((row) => valuesOf(row).includes(value));
 }
 
 /**

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import type { AnyFieldDisplayDef } from '@thesevenpens/queriton';
-import { applyQuickFilters, applyTextSearch } from './search.js';
+import { applyChoiceFilter, applyQuickFilters, applyTextSearch } from './search.js';
 
 const field = (key: string): AnyFieldDisplayDef =>
 	({
@@ -25,6 +25,34 @@ describe('applyQuickFilters', () => {
 	});
 	it('ignores blank-valued filters (returns all)', () => {
 		expect(applyQuickFilters(rows, { Brand: '' }, [field('Brand')])).toHaveLength(3);
+	});
+	it('matches a list-valued field by membership, not the joined string', () => {
+		const apps = [
+			{ Name: 'CSP', Pricing: ['ONE_TIME', 'SUBSCRIPTION'] },
+			{ Name: 'Krita', Pricing: ['FREE'] },
+		];
+		const pricing = { key: 'Pricing', getValue: () => 'unused' } as unknown as AnyFieldDisplayDef;
+		const listValues = { Pricing: (r: (typeof apps)[number]) => r.Pricing };
+		expect(
+			applyQuickFilters(apps, { Pricing: 'SUBSCRIPTION' }, [pricing], listValues).map(
+				(r) => r.Name,
+			),
+		).toEqual(['CSP']);
+	});
+});
+
+describe('applyChoiceFilter', () => {
+	const apps = [
+		{ Name: 'Procreate', choices: ['IPAD'] },
+		{ Name: 'Krita', choices: ['WINDOWS', 'LINUX'] },
+	];
+	it('keeps rows whose choices include the value', () => {
+		expect(applyChoiceFilter(apps, 'IPAD', (r) => r.choices).map((r) => r.Name)).toEqual([
+			'Procreate',
+		]);
+	});
+	it('keeps every row when nothing is chosen', () => {
+		expect(applyChoiceFilter(apps, '', (r) => r.choices)).toHaveLength(2);
 	});
 });
 

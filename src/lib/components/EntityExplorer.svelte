@@ -26,7 +26,12 @@
 		type FilterItem,
 		type SortItem,
 	} from '$lib/entity-explorer/view-state.js';
-	import { applyQuickFilters, applyTextSearch } from '$lib/entity-explorer/search.js';
+	import {
+		applyChoiceFilter,
+		applyQuickFilters,
+		applyTextSearch,
+		type ListValues,
+	} from '$lib/entity-explorer/search.js';
 	import {
 		applyRowToggles,
 		parseShowParams,
@@ -58,6 +63,8 @@
 		onToggleFlag,
 		compareAs,
 		rowToggles = [],
+		quickFilterLists = {},
+		choiceFilter,
 	}: {
 		/** Page title. Rendered for assistive tech and the document
 		 * outline only — the Metro Nav already states the section in
@@ -95,7 +102,21 @@
 		 * rows. See $lib/entity-explorer/row-toggles. */
 		// eslint-disable-next-line @typescript-eslint/no-explicit-any
 		rowToggles?: RowToggle<any>[];
+		/** Quick-filter fields whose value is a list (software Pricing): the
+		 * dropdown offers each value once and matches by membership. */
+		// eslint-disable-next-line @typescript-eslint/no-explicit-any
+		quickFilterLists?: ListValues<any>;
+		/** A row of one-click buttons above the toolbar (the apps list's
+		 * platforms). `valuesOf` gives the option values a row matches. */
+		choiceFilter?: {
+			label: string;
+			options: readonly { value: string; label: string }[];
+			// eslint-disable-next-line @typescript-eslint/no-explicit-any
+			valuesOf: (row: any) => readonly string[];
+		};
 	} = $props();
+
+	let choice = $state('');
 
 	let selectedIds = $state(new Set<string>());
 
@@ -184,6 +205,19 @@
 				// Filter on the stored value, but show its display label: pen Brand
 				// stores "XPPEN" and the dropdown should say "XP-Pen" (#332).
 				const labels = new Map<string, string>();
+				const list = quickFilterLists[key];
+				if (list) {
+					// A list field: offer each member once, labelled through the
+					// field's own display text for that single value.
+					for (const row of data) {
+						for (const v of list(row)) {
+							if (!labels.has(v)) labels.set(v, fieldDef.getDisplayValue?.({ [key]: [v] }) || v);
+						}
+					}
+					const values = [...labels].map(([value, label]) => ({ value, label }));
+					values.sort((a, b) => a.label.localeCompare(b.label));
+					return { fieldDef, values };
+				}
 				for (const row of data) {
 					const v = String(fieldDef.getValue(row) ?? '').trim();
 					if (!v || v === '-' || labels.has(v)) continue;
@@ -217,7 +251,8 @@
 		const r = pipelineResult;
 		let filtered = r.data;
 
-		filtered = applyQuickFilters(filtered, quickFilters, fields);
+		filtered = applyQuickFilters(filtered, quickFilters, fields, quickFilterLists);
+		if (choiceFilter) filtered = applyChoiceFilter(filtered, choice, choiceFilter.valuesOf);
 		filtered = applyRowToggles(filtered, rowToggles, activeToggles);
 
 		// Search across visible fields plus any always-search fields the parent
@@ -277,6 +312,21 @@
 {/if}
 
 <div class="top-bar">
+	{#if choiceFilter}
+		<div class="choice-row" role="group" aria-label={choiceFilter.label}>
+			<span class="choice-label">{choiceFilter.label}</span>
+			<button class="toolbar-btn" aria-pressed={choice === ''} onclick={() => (choice = '')}
+				>All</button
+			>
+			{#each choiceFilter.options as o (o.value)}
+				<button
+					class="toolbar-btn"
+					aria-pressed={choice === o.value}
+					onclick={() => (choice = choice === o.value ? '' : o.value)}>{o.label}</button
+				>
+			{/each}
+		</div>
+	{/if}
 	<QueryPipelineBar
 		bind:filters
 		bind:sorts
@@ -353,6 +403,22 @@
 {/if}
 
 <style>
+	.choice-row {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 6px;
+		margin-bottom: 10px;
+	}
+
+	.choice-label {
+		font-size: var(--type-caption);
+		text-transform: uppercase;
+		letter-spacing: var(--track-wide);
+		color: var(--text-dim);
+		margin-right: 4px;
+	}
+
 	.bar-spacer {
 		height: 64px;
 	}
