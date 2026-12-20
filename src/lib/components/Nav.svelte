@@ -23,7 +23,7 @@
 			label: 'Pens',
 			altActive: ['/pen-families', '/pen-analysis', '/pen-inventory', '/compare/pens'],
 		},
-		{ href: '/software', label: 'Software', altActive: ['/drivers'] },
+		{ href: '/software', label: 'Software', altActive: ['/apps', '/drivers'] },
 		{
 			href: '/reference',
 			label: 'Data',

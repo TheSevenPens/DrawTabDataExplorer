@@ -14,7 +14,7 @@
 
 	let { data } = $props();
 
-	let nameById = $derived(new Map(data.software.map((s: Software) => [s.EntityId, s.Name])));
+	let nameById = $derived(new Map(data.all.map((s: Software) => [s.EntityId, s.Name])));
 
 	// "Based On" links to each project the row builds on, labelled with the
 	// relationship and that project's name.
@@ -29,7 +29,7 @@
 
 <EntityListLayout
 	subNavTabs={softwareSubNavTabs()}
-	title="Software"
+	title="Drivers"
 	entityType="software"
 	entityLabel="projects"
 	data={data.software}

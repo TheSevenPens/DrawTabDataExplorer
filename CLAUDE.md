@@ -774,8 +774,9 @@ Brand EntityIds have no dots (just the brand name) because the
 Software EntityIds start with the **publisher**, not a tablet brand (for a
 GitHub project, the repo owner). Software is a product (community driver,
 front-end, app); `Driver` stays one vendor driver _release_. The
-**software** nav word has two tabs: `/software` (the Software list) and
-`/drivers` (driver releases, URL unchanged). Tablets named in a record's
+**software** nav word has three tabs: `/software` (drivers: the driver
+kinds), `/apps` (apps and utilities) and `/drivers` (driver releases, URL
+unchanged). Tablets named in a record's
 `Targets` get a Software tab on their detail page. See
 `data-repo/docs/SOFTWARE.md`.
 
