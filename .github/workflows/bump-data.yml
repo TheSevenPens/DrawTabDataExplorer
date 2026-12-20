@@ -1,8 +1,17 @@
 name: Bump data
 
-# Keeps the live site within about an hour of DrawTabData. The data is a git
-# submodule (data-repo), pinned to one commit until something moves the
-# pointer; this does it, twice an hour, and deploys when the checks pass.
+# Keeps the live site in step with DrawTabData. The data is a git submodule
+# (data-repo), pinned to one commit until something moves the pointer; this
+# does it, and deploys when the checks pass.
+#
+# When it runs:
+#   repository_dispatch  DrawTabData's notify-explorer.yml sends a
+#                        `data-updated` event after its CI passes on master,
+#                        so a data change starts a bump within minutes and a
+#                        quiet day starts none.
+#   schedule             Once a day, as a safety net for a missed or failed
+#                        dispatch (say the token expired). Usually a no-op.
+#   workflow_dispatch    By hand, from the Actions tab.
 #
 #   prepare  Compare the pinned commit with the tip of the branch .gitmodules
 #            names. If they differ, commit a bump to a side branch
@@ -13,25 +22,29 @@ name: Bump data
 #
 # If main moves while a bump is being verified (say a PR merges), promote
 # refuses to overwrite it, deletes the branch and ends with a warning, not a
-# failure; the next run makes a fresh bump on top of the new main.
+# failure, and starts a fresh run that bumps on top of the new main.
 #
 # A bump that fails verify never reaches main. Its branch stays, so the next
-# run skips that DrawTabData commit instead of failing every 30 minutes; the
+# run skips that DrawTabData commit instead of failing again; the
 # next DrawTabData commit gets a fresh try. Delete the branch to retry the same one.
 #
 # Pushes made with GITHUB_TOKEN do not start other workflows, which is why
 # promote starts deploy.yml itself (workflow_dispatch is the exception).
 
 on:
+  repository_dispatch:
+    types: [data-updated]
   schedule:
-    # Off the hour and half hour, when scheduled runs are most delayed.
-    - cron: '7,37 * * * *'
+    # Safety net only. Off the hour, when scheduled runs are most delayed.
+    - cron: '7 11 * * *'
   workflow_dispatch:
 
 permissions:
   contents: read
 
 # One at a time; a run that is waiting behind another one is not cancelled.
+# (GitHub keeps at most one pending run per group, so a burst of DrawTabData
+# pushes collapses into one extra run, which reads the newest tip anyway.)
 concurrency:
   group: bump-data
   cancel-in-progress: false
@@ -129,10 +142,13 @@ jobs:
               echo "::error::Could not push $SIDE to main, and main has not moved. Leaving $SIDE in place."
               exit 1
             fi
-            # Not a failure: nothing was lost, and the next scheduled run makes a
-            # fresh bump on top of the new main.
-            echo "::warning::main moved while the bump was being verified, so it was not promoted. Deleting $SIDE so the next run makes a new one."
+            # Not a failure: nothing was lost. Start a fresh run now, which makes
+            # a new bump on top of the new main, rather than wait for the next
+            # data change or the daily safety net. (workflow_dispatch is the one
+            # event a GITHUB_TOKEN may start; it queues behind this run.)
+            echo "::warning::main moved while the bump was being verified, so it was not promoted. Deleting $SIDE and starting a fresh bump."
             git push origin --delete "$SIDE"
+            gh workflow run bump-data.yml --ref main
             exit 0
           fi
           # A push by GITHUB_TOKEN starts no workflow, so start the deploy here.
