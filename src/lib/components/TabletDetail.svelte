@@ -177,7 +177,7 @@
 			{family}
 			{isoSizes}
 			includedPens={data.includedPens ?? []}
-			lastDriverIds={data.lastDriverIds ?? {}}
+			driverIds={data.driverIds ?? {}}
 		/>
 	{:else if activeTab === 'size'}
 		<TabletSizeComparison {tablet} {allTablets} {isoSizes} />

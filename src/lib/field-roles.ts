@@ -74,6 +74,8 @@ const TABLET_SPEC = [
 	// compares, so worth diffing.
 	'Rating',
 	'PriceUSD',
+	'FirstSupportedWindowsDriver',
+	'FirstSupportedMacOSDriver',
 	'LastSupportedWindowsDriver',
 	'LastSupportedMacOSDriver',
 	'ModelIncludedPen',

@@ -97,6 +97,7 @@ describe('what the compare pages depend on', () => {
 			'ModelFamily',
 			'ModelIncludedPen',
 			'ModelReleaseYear',
+			'FirstSupportedWindowsDriver',
 			'LastSupportedWindowsDriver',
 		]) {
 			expect(fieldRole(TABLET_FIELD_ROLES, key), key).toBe('spec');

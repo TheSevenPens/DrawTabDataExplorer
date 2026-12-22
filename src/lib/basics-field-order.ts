@@ -27,6 +27,8 @@ export const TABLET_MODEL_ORDER = [
 	'ModelAudience',
 	'ModelIncludedPen',
 	'IncludedInBox',
+	'FirstSupportedWindowsDriver',
+	'FirstSupportedMacOSDriver',
 	'LastSupportedWindowsDriver',
 	'LastSupportedMacOSDriver',
 	'UnitsInInventory',
