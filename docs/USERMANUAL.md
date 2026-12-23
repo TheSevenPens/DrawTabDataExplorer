@@ -128,12 +128,13 @@ collect measurement vocabularies other pages rely on:
   B (4 to 6), C (6 to 10), D (10 to 13) and F (13 and over). Shown as a
   number-line band chart and table.
 - **Pmax Ranking** — Pmax (Maximum Force) digitizer saturation pressure
-  tiers (gram-force): D (under 100), C (100 to 200), B (200 to 300),
-  A (300 to 400), S (400 to 700), S+ (700 to 900) and X (900 and over).
+  tiers (gram-force): F (under 100), D (100 to 200), C (200 to 300),
+  B (300 to 400), A (400 to 500), S (500 to 900) and X (900 and over).
 
 Tiers are identified by letter only. A tier includes its lower value and
 excludes its upper value, so 4 gf of IAF is B and 300 gf of max pressure
-is A.
+is B. The tiers come from DrawTabData
+([PRESSURE-TIERS.md](https://github.com/TheSevenPens/DrawTabData/blob/master/docs/PRESSURE-TIERS.md)).
 
 Every section has an **Export** button that produces a CSV / TSV / HTML
 copy of the table.
@@ -156,7 +157,7 @@ any row for a detail page with:
 
 Every pen and pen-family detail page has a **Pmax** (Maximum Force) tab
 that contextualises the pen's saturation force against the same band
-ranges used on the Reference page (tiers D / C / B / A / S / S+ / X, in
+ranges used on the Reference page (tiers F / D / C / B / A / S / X, in
 gram-force):
 
 - _All Pmax values_ — one solid red marker per non-defective

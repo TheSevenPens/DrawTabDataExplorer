@@ -302,7 +302,8 @@ See [CLAUDE.md](../CLAUDE.md) § Compare workspace for the model. Files:
 ## Shared modules
 
 - **`src/lib/bands.ts`** — Reference band definitions (IAF / MAX ranking
-  tiers, identified by letter only, plus pen dimension bands) shared by the Reference page, `PressureRangeTab`, and
+  tiers, read from DrawTabData's `data/reference/pressure-tiers.json` and never
+  defined here, plus pen dimension bands) shared by the Reference page, `PressureRangeTab`, and
   the pen-analysis distribution sections. (Pages that need multiple datasets read
   them from the session `DrawTabDataSet` exposed as `ds` via
   `await parent()` — see "One DataSet per session" in

@@ -69,14 +69,14 @@ describe('sortBandsByRank', () => {
 	it('orders bands S+, S, A, B, C, D, F, X and preserves extra fields', () => {
 		const bands = [
 			{ label: 'X', min: 900, max: null },
-			{ label: 'C', min: 100, max: 200 },
-			{ label: 'S', min: 400, max: 700 },
-			{ label: 'D', min: 0, max: 100 },
-			{ label: 'S+', min: 700, max: 900 },
-			{ label: 'A', min: 300, max: 400 },
+			{ label: 'D', min: 100, max: 200 },
+			{ label: 'S', min: 500, max: 900 },
+			{ label: 'F', min: 0, max: 100 },
+			{ label: 'S+', min: 0, max: 1 },
+			{ label: 'A', min: 400, max: 500 },
 		];
 		const sorted = sortBandsByRank(bands);
-		expect(sorted.map((b) => b.label)).toEqual(['S+', 'S', 'A', 'C', 'D', 'X']);
+		expect(sorted.map((b) => b.label)).toEqual(['S+', 'S', 'A', 'D', 'F', 'X']);
 		// nullable `max` survives (generic, not widened to SpecBand)
 		expect(sorted.at(-1)?.max).toBeNull();
 	});

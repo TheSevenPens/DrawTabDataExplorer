@@ -7,11 +7,14 @@
 // open-ended right edge ("and above") — currently only used by the
 // pressure bands.
 
+import type { PressureTierScale } from '$data/lib/schemas.js';
+import pressureTiers from '$data/data/reference/pressure-tiers.json';
+
 /** Open-ended right edge allowed (used by PressureBandsChart for Piaf / Pmax
  * where the trailing band is F or X, i.e. ≥ N).
  *
  * A band includes its lower value and excludes its upper value: 4 gf of IAF
- * is B, 300 gf of max pressure is A. */
+ * is B, 300 gf of max pressure is B. */
 export interface Band {
 	label: string;
 	min: number;
@@ -28,36 +31,22 @@ export interface SpecBand {
 
 // --- Pen Pressure (used by PressureBandsChart) ---
 
-/** Piaf (Initial Activation Force) ranking tiers in gram-force. Lower is
- * better — a lighter touch means more natural shading and less hand
- * fatigue. Tiers are identified by letter only (S+/S/A/B/C/D/F, tier-list
- * style); the old ratings ("Super", "Fail", …) were dropped as too
- * judgmental (GitHub #458). Same tiers as the 7P Demos "IAF ranking" page
- * (`IAF_RANKING` in SevenPensWebUtils). */
-export const PIAF_BANDS: Band[] = [
-	{ min: 0, max: 1, label: 'S+' },
-	{ min: 1, max: 2, label: 'S' },
-	{ min: 2, max: 4, label: 'A' },
-	{ min: 4, max: 6, label: 'B' },
-	{ min: 6, max: 10, label: 'C' },
-	{ min: 10, max: 13, label: 'D' },
-	{ min: 13, max: null, label: 'F' },
-];
+// The IAF and MAX tiers are reference data owned by DrawTabData
+// (data-repo/docs/PRESSURE-TIERS.md). Never define or adjust a limit here.
 
-/** Pmax (Maximum Force) ranking tiers in gram-force. Higher = more
- * dynamic range before the pen saturates; too high = excessive arm
- * fatigue to reach full pressure. Letters D/C/B/A/S/S+, with X reserved
- * for the upper tail over 900 gf (GitHub #458). Same tiers as the 7P Demos
- * "Max pressure ranking" page (`PMAX_RANKING` in SevenPensWebUtils). */
-export const PMAX_BANDS: Band[] = [
-	{ min: 0, max: 100, label: 'D' },
-	{ min: 100, max: 200, label: 'C' },
-	{ min: 200, max: 300, label: 'B' },
-	{ min: 300, max: 400, label: 'A' },
-	{ min: 400, max: 700, label: 'S' },
-	{ min: 700, max: 900, label: 'S+' },
-	{ min: 900, max: null, label: 'X' },
-];
+function pressureBands(metric: PressureTierScale['Metric']): Band[] {
+	const scale = pressureTiers.PressureTiers.find((s) => s.Metric === metric);
+	if (!scale) throw new Error(`pressure-tiers.json has no ${metric} tiers`);
+	return scale.Tiers.map((t) => ({ label: t.Label, min: t.Min, max: t.Max }));
+}
+
+/** Piaf (Initial Activation Force) ranking tiers in gram-force. Lower is
+ * better: a lighter touch means more natural shading and less hand fatigue. */
+export const PIAF_BANDS: Band[] = pressureBands('IAF');
+
+/** Pmax (Maximum Force) ranking tiers in gram-force. Higher is better up to
+ * the S tier; X marks pens that take too much force to reach full pressure. */
+export const PMAX_BANDS: Band[] = pressureBands('MAX');
 
 // --- Pen Dimensions (used by PressureBandsChart / ValueHistogram) ---
 //
