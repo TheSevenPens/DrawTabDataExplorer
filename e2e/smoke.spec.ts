@@ -892,7 +892,9 @@ test.describe('Page URLs follow /menu/submenu', () => {
 	];
 	for (const [from, to] of MOVED) {
 		test(`${from} lands on ${to}`, async ({ page, baseURL }) => {
-			await page.goto(from);
+			const response = await page.goto(from);
+			// Prerendered, so crawlers and link previews don't see the 404 fallback.
+			expect(response?.status()).toBe(200);
 			await expect(page).toHaveURL(new URL(to, baseURL).href);
 			await expect(page.locator('.sub-nav a.active')).toHaveCount(1);
 		});
