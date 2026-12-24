@@ -19,7 +19,7 @@ const plain: AnyFieldDisplayDef = {
 	group: 'Model',
 };
 
-// Stores the enum, draws the marketing spelling — the /tablets Brand column.
+// Stores the enum, draws the marketing spelling — the /tablets/models Brand column.
 const branded: AnyFieldDisplayDef = {
 	key: 'Brand',
 	label: 'Brand',

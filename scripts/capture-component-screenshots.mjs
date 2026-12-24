@@ -43,56 +43,56 @@ const BASE = process.env.SCREENSHOT_BASE ?? 'http://localhost:5174';
 /** @type {Spec[]} */
 const SPECS = [
 	// --- Page shells / chrome ----------------------------------------------
-	{ name: 'Nav', route: '/tablets', selector: 'nav' },
-	{ name: 'SubNav', route: '/tablets', selector: '.subnav, [aria-label="subnav"]' },
+	{ name: 'Nav', route: '/tablets/models', selector: 'nav' },
+	{ name: 'SubNav', route: '/tablets/models', selector: '.subnav, [aria-label="subnav"]' },
 
 	// --- EntityExplorer ecosystem (one page covers most of them) -----------
 	{
 		name: 'EntityExplorer',
-		route: '/tablets',
+		route: '/tablets/models',
 		viewport: { width: 1400, height: 1000 },
 		waitAfter: 1500,
 	},
 	// Toolbar row: SearchBar + filter / sort / column pills + saved views.
 	{
 		name: 'QueryPipelineBar',
-		route: '/tablets',
+		route: '/tablets/models',
 		selector: '.query-pipeline, .toolbar, header + div',
 		waitAfter: 1500,
 	},
 	{
 		name: 'SearchBar',
-		route: '/tablets',
+		route: '/tablets/models',
 		selector: '.searchbar, input[type="search"]',
 		waitAfter: 1500,
 	},
 	{
 		name: 'FilterBar',
-		route: '/tablets',
+		route: '/tablets/models',
 		selector: '.filter-bar, .filters',
 		waitAfter: 1500,
 	},
 	{
 		name: 'SortBar',
-		route: '/tablets',
+		route: '/tablets/models',
 		selector: '.sort-bar, .sorts',
 		waitAfter: 1500,
 	},
 	{
 		name: 'ColumnBar',
-		route: '/tablets',
+		route: '/tablets/models',
 		selector: '.column-bar, .columns',
 		waitAfter: 1500,
 	},
 	{
 		name: 'ResultsTable',
-		route: '/tablets',
+		route: '/tablets/models',
 		selector: 'table, .results-table',
 		waitAfter: 2000,
 	},
 	{
 		name: 'SavedViews',
-		route: '/tablets',
+		route: '/tablets/models',
 		actions: [{ click: 'button:has-text("Views"), [aria-label*="Views"]' }, { wait: 400 }],
 		selector: '.views-menu, .saved-views, [role="menu"]',
 		waitAfter: 800,
@@ -190,7 +190,7 @@ const SPECS = [
 	},
 	{
 		name: 'PressureResponseChartLegendTable',
-		route: '/pressure-response',
+		route: '/data/measurements',
 		actions: [
 			// Select first session to get the legend table populated.
 			{ click: 'input[type="checkbox"]' },
@@ -201,19 +201,19 @@ const SPECS = [
 	},
 	{
 		name: 'PressureBandsChart',
-		route: '/reference#piaf-ranking',
+		route: '/data/reference#piaf-ranking',
 		selector: '.bands-chart, svg.bands-chart',
 		waitAfter: 1500,
 	},
 	{
 		name: 'ValueHistogram',
-		route: '/reference#tablet-sizes',
+		route: '/data/reference#tablet-sizes',
 		selector: '.histogram-container',
 		waitAfter: 1500,
 	},
 	{
 		name: 'DistributionTable',
-		route: '/tablet-analysis#aspect-ratio',
+		route: '/tablets/analysis#aspect-ratio',
 		selector: '.distribution-table, table',
 		waitAfter: 1500,
 	},
@@ -225,7 +225,7 @@ const SPECS = [
 	},
 	{
 		name: 'TabletDimensionComparison',
-		route: '/tablet-compare',
+		route: '/tablets/compare',
 		selector: '.iso-chart-scroll',
 		waitAfter: 2000,
 	},
@@ -239,21 +239,21 @@ const SPECS = [
 	// --- Pickers / dialogs (need to be triggered) -------------------------
 	{
 		name: 'PenPicker',
-		route: '/pen-compare',
+		route: '/pens/compare',
 		actions: [{ click: 'button:has-text("Add pen")' }, { wait: 600 }],
 		selector: '.backdrop .modal',
 		waitAfter: 800,
 	},
 	{
 		name: 'TabletPicker',
-		route: '/tablet-compare',
+		route: '/tablets/compare',
 		actions: [{ click: 'button:has-text("Add tablet")' }, { wait: 600 }],
 		selector: '.backdrop .modal',
 		waitAfter: 800,
 	},
 	{
 		name: 'ExportDialog',
-		route: '/tablets',
+		route: '/tablets/models',
 		actions: [{ wait: 1500 }, { click: 'button:has-text("Export")' }, { wait: 600 }],
 		selector: '.backdrop .dialog',
 		waitAfter: 800,
@@ -268,7 +268,7 @@ const SPECS = [
 	},
 	{
 		name: 'SectionedPage',
-		route: '/pen-analysis',
+		route: '/pens/analysis',
 		viewport: { width: 1280, height: 1000 },
 		waitAfter: 2000,
 	},
@@ -282,7 +282,7 @@ const SPECS = [
 	},
 	{
 		name: 'SessionStats',
-		route: '/pressure-response',
+		route: '/data/measurements',
 		actions: [{ click: 'input[type="checkbox"]' }, { wait: 500 }],
 		selector: '.stats',
 		waitAfter: 1500,
@@ -291,13 +291,13 @@ const SPECS = [
 	// --- Buttons / small atoms --------------------------------------------
 	{
 		name: 'FlagButton',
-		route: '/tablets',
+		route: '/tablets/models',
 		selector: 'button.flag-btn, .flag-button',
 		waitAfter: 1500,
 	},
 	{
 		name: 'ExportTableButton',
-		route: '/api-explorer',
+		route: '/data/api-explorer',
 		selector: '.export-btn',
 		waitAfter: 1500,
 	},
@@ -309,7 +309,7 @@ const SPECS = [
 	},
 	{
 		name: 'FieldPicker',
-		route: '/tablets',
+		route: '/tablets/models',
 		actions: [
 			// Open the Filters menu, then the field picker inside it.
 			{ click: 'button:has-text("Filters"), button:has-text("+ Add filter")' },
@@ -317,14 +317,6 @@ const SPECS = [
 		],
 		selector: '.field-picker',
 		waitAfter: 800,
-	},
-
-	// --- Backfill dev tool (added in #212) --------------------------------
-	{
-		name: 'pressure-backfill',
-		route: '/pressure-backfill',
-		viewport: { width: 1280, height: 1400 },
-		waitAfter: 2500,
 	},
 ];
 

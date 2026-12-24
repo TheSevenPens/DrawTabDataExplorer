@@ -1,5 +1,5 @@
 // Single source of truth for the Tablets and Pens sub-navigation tabs.
-// Routes call these helpers with reactive badge counts; the SubNav
+// Every tab's URL is /menu/submenu. Routes call these helpers with reactive badge counts; the SubNav
 // component renders the result.
 
 export interface SubNavTab {
@@ -10,43 +10,43 @@ export interface SubNavTab {
 
 export function tabletSubNavTabs(opts: { flaggedCount?: number } = {}): SubNavTab[] {
 	return [
-		{ href: '/tablets', label: 'Models' },
-		{ href: '/tablet-families', label: 'Families' },
-		{ href: '/tablet-analysis', label: 'Analysis' },
-		{ href: '/tablet-inventory', label: 'Inventory' },
+		{ href: '/tablets/models', label: 'Models' },
+		{ href: '/tablets/families', label: 'Families' },
+		{ href: '/tablets/analysis', label: 'Analysis' },
+		{ href: '/tablets/inventory', label: 'Inventory' },
 		// The tablet comparison (#373). Flags are its inbox, so the flagged
 		// count rides on this tab now that the Flagged page is a list toggle.
-		{ href: '/compare/tablets', label: 'Compare', badge: opts.flaggedCount },
+		{ href: '/tablets/compare', label: 'Compare', badge: opts.flaggedCount },
 	];
 }
 
 /** The Software nav word: community drivers and front-ends (data/software),
- * and the vendor driver releases (data/drivers), which keep their /drivers URL. */
+ * and the vendor driver releases (data/drivers). */
 export function softwareSubNavTabs(): SubNavTab[] {
 	return [
-		{ href: '/software', label: 'Drivers' },
-		{ href: '/apps', label: 'Apps' },
-		{ href: '/drivers', label: 'Driver Releases' },
+		{ href: '/software/drivers', label: 'Drivers' },
+		{ href: '/software/apps', label: 'Apps' },
+		{ href: '/software/driver-releases', label: 'Driver Releases' },
 	];
 }
 
 export function dataSubNavTabs(): SubNavTab[] {
 	return [
-		{ href: '/reference', label: 'Reference' },
-		{ href: '/data-dictionary', label: 'Data Dictionary' },
-		{ href: '/measurements', label: 'Measurements' },
-		{ href: '/api-explorer', label: 'API Explorer' },
-		{ href: '/query-builder', label: 'Query Builder' },
-		{ href: '/data-quality', label: 'Data Quality' },
+		{ href: '/data/reference', label: 'Reference' },
+		{ href: '/data/dictionary', label: 'Data Dictionary' },
+		{ href: '/data/measurements', label: 'Measurements' },
+		{ href: '/data/api-explorer', label: 'API Explorer' },
+		{ href: '/data/query-builder', label: 'Query Builder' },
+		{ href: '/data/quality', label: 'Data Quality' },
 	];
 }
 
 export function penSubNavTabs(opts: { flaggedPenCount?: number } = {}): SubNavTab[] {
 	return [
-		{ href: '/pens', label: 'Models' },
-		{ href: '/pen-families', label: 'Families' },
-		{ href: '/pen-analysis', label: 'Analysis' },
-		{ href: '/pen-inventory', label: 'Inventory' },
-		{ href: '/compare/pens', label: 'Compare', badge: opts.flaggedPenCount },
+		{ href: '/pens/models', label: 'Models' },
+		{ href: '/pens/families', label: 'Families' },
+		{ href: '/pens/analysis', label: 'Analysis' },
+		{ href: '/pens/inventory', label: 'Inventory' },
+		{ href: '/pens/compare', label: 'Compare', badge: opts.flaggedPenCount },
 	];
 }

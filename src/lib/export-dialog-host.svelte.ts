@@ -1,5 +1,5 @@
 // Shared host for the single per-page ExportDialog (GitHub #236). The Data
-// routes (/data-quality, /reference, /tablet-analysis, /pen-analysis) each
+// routes (/data/quality, /data/reference, /tablets/analysis, /pens/analysis) each
 // declared an identical `exportDialog` $state + `openExport()` setter +
 // "{#if exportDialog} <ExportDialog .../>" mount. This factory owns that
 // state once; a route calls `host.open(...)` from its section triggers and

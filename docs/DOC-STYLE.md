@@ -8,7 +8,7 @@
 - One main idea per `##` heading; keep heading text stable for deep links.
 - Put **`Audience:`** on the first lines (`agents`, `contributors`, `end-users`).
 - Keep agent entry docs (~`AGENTS.md`) under ~2 screens; link out for depth.
-- Use **repo-root paths** in backticks: `src/routes/tablets/+page.ts`.
+- Use **repo-root paths** in backticks: `src/routes/tablets/models/+page.ts`.
 - Issue tracking: **`docs/FUTURES.txt`** lists `#NNN` only; design detail lives in GitHub issues.
 
 ## Roles (don't duplicate)

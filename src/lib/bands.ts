@@ -115,7 +115,7 @@ export const PIXEL_DENSITY_BANDS: SpecBand[] = [
 
 // --- Power ---
 //
-// Descriptive tiers for the /tablet-analysis Power histograms, not quality
+// Descriptive tiers for the /tablets/analysis Power histograms, not quality
 // judgements. The input-rating bands follow what a port can supply: a USB 2.0
 // port gives 2.5 W (5 V 0.5 A), USB 3.x 4.5 W (5 V 0.9 A), USB-C at 5 V up to
 // 15 W, and USB Power Delivery up to 100 W.

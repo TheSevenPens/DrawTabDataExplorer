@@ -1,11 +1,8 @@
-import { buildTabletNameMap } from '$lib/tablet-helpers.js';
+// Moved to /tablets/inventory.
+import { redirectMoved } from '$lib/moved-route.js';
 
-export async function load({ parent }) {
-	const { ds } = await parent();
-	const [tablets, allTablets] = await Promise.all([
-		ds.InventoryTablets.toArray(),
-		ds.Tablets.toArray(),
-	]);
-	const tabletNameMap = buildTabletNameMap(allTablets);
-	return { tablets, tabletNameMap };
+export const prerender = true;
+
+export function load({ url }: { url: URL }) {
+	redirectMoved('/tablets/inventory', url);
 }

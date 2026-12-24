@@ -1,9 +1,8 @@
-import { APP_SOFTWARE_KINDS } from '$data/lib/schemas.js';
+// Moved to /software/apps.
+import { redirectMoved } from '$lib/moved-route.js';
 
-// The apps tab: drawing and note-taking apps plus tablet utilities.
-export async function load({ parent }) {
-	const { ds } = await parent();
-	const all = await ds.Software.toArray();
-	const apps = all.filter((s) => APP_SOFTWARE_KINDS.includes(s.Kind));
-	return { apps };
+export const prerender = true;
+
+export function load({ url }: { url: URL }) {
+	redirectMoved('/software/apps', url);
 }

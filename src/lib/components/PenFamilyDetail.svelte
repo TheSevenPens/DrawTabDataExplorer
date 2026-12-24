@@ -259,7 +259,7 @@
 					{#each inventoryUnits as u (u._id)}
 						{@const pen = memberPens.find((p) => p.EntityId === u.PenEntityId)}
 						<tr>
-							<td><a href={resolve('/pen-inventory/[id]', { id: u._id })}>{u.InventoryId}</a></td>
+							<td><a href={resolve('/pens/inventory/[id]', { id: u._id })}>{u.InventoryId}</a></td>
 							<td>
 								{#if pen}
 									<a href={resolve('/entity/[entityId]', { entityId: pen.EntityId })}>

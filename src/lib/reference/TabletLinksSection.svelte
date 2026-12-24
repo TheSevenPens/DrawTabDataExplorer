@@ -130,9 +130,7 @@
 	</div>
 	<p class="meta">
 		Every external reference link (reviews, product pages, manuals, store) across all tablet
-		entities. Curate them on the
-		<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
-		<a href="/links-review">links review page →</a>.
+		entities.
 	</p>
 
 	{#if links.length}

@@ -1,8 +1,8 @@
-import { buildPenNameMap } from '$lib/pen-helpers.js';
+// Moved to /pens/inventory.
+import { redirectMoved } from '$lib/moved-route.js';
 
-export async function load({ parent }) {
-	const { ds } = await parent();
-	const [pens, allPens] = await Promise.all([ds.InventoryPens.toArray(), ds.Pens.toArray()]);
-	const penNameMap = buildPenNameMap(allPens);
-	return { pens, penNameMap };
+export const prerender = true;
+
+export function load({ url }: { url: URL }) {
+	redirectMoved('/pens/inventory', url);
 }

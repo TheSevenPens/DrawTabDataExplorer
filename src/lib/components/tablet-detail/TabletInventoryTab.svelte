@@ -19,7 +19,7 @@
 		<tbody>
 			{#each inventoryUnits as u (u._id)}
 				<tr>
-					<td><a href={resolve('/tablet-inventory/[id]', { id: u._id })}>{u.InventoryId}</a></td>
+					<td><a href={resolve('/tablets/inventory/[id]', { id: u._id })}>{u.InventoryId}</a></td>
 					<td>{u.Vendor || ''}</td>
 					<td>{u.OrderDate || ''}</td>
 					<td>{(u.Defects?.length ?? 0) > 0 ? 'YES' : ''}</td>

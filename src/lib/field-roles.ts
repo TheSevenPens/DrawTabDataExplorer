@@ -56,7 +56,7 @@ const TABLET_METADATA = [
 ] as const;
 
 const TABLET_SPEC = [
-	// Free text, but a fact about the product, so `spec`. /tablet-compare also
+	// Free text, but a fact about the product, so `spec`. /tablets/compare also
 	// hides it for an unrelated presentational reason (nowrap cells blow the
 	// column out) — that exclusion is tracked in GitHub #309 and deliberately
 	// kept separate from this map. A role is semantic; a layout workaround is

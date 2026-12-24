@@ -1,9 +1,8 @@
-export async function load({ parent }) {
-	const { ds } = await parent();
-	const [allTablets, isoPaperSizes, usPaperSizes] = await Promise.all([
-		ds.Tablets.toArray(),
-		ds.getISOPaperSizes(),
-		ds.getUSPaperSizes(),
-	]);
-	return { allTablets, isoPaperSizes, usPaperSizes };
+// Moved to /tablets/analysis.
+import { redirectMoved } from '$lib/moved-route.js';
+
+export const prerender = true;
+
+export function load({ url }: { url: URL }) {
+	redirectMoved('/tablets/analysis', url);
 }

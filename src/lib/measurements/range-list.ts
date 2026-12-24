@@ -1,4 +1,4 @@
-// The IAF and MAX lists on /measurements: every PressureRange reading of
+// The IAF and MAX lists on /data/measurements: every PressureRange reading of
 // one metric, shown as a normal toolbar + table. The metric is fixed per
 // list, so its column is dropped and the value column is named after it.
 import { base } from '$app/paths';
@@ -82,7 +82,7 @@ export function rangeCellLinks(maps: {
 						},
 					]
 				: [],
-		PenInventoryId: (m) => unit('pen-inventory', maps.penUnitIds, m.PenInventoryId),
-		TabletInventoryId: (m) => unit('tablet-inventory', maps.tabletUnitIds, m.TabletInventoryId),
+		PenInventoryId: (m) => unit('pens/inventory', maps.penUnitIds, m.PenInventoryId),
+		TabletInventoryId: (m) => unit('tablets/inventory', maps.tabletUnitIds, m.TabletInventoryId),
 	};
 }

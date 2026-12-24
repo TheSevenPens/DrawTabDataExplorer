@@ -1,5 +1,8 @@
-export async function load({ parent }) {
-	const { ds } = await parent();
-	const [tablets, pens] = await Promise.all([ds.Tablets.toArray(), ds.Pens.toArray()]);
-	return { tablets, pens };
+// The Tablets menu word: opens its first submenu entry.
+import { redirectMoved } from '$lib/moved-route.js';
+
+export const prerender = true;
+
+export function load({ url }: { url: URL }) {
+	redirectMoved('/tablets/models', url);
 }

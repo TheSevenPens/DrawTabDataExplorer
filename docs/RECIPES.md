@@ -9,7 +9,7 @@
 3. If lists are empty or JSON 404: `git submodule update --init --recursive && npm run setup-static`
 4. `npm run dev`
 
-**Verify:** open `/tablets` — table loads with rows.
+**Verify:** open `/tablets/models` — table loads with rows.
 
 ## 2. Add a minimal entity list route
 
@@ -60,23 +60,23 @@ export async function load({ parent }) {
 2. Add `FieldDef` in `data-repo/lib/entities/tablet-fields.ts` (getter or `computed`).
 3. Optionally add to `TABLET_DEFAULT_COLUMNS`.
 
-**Verify:** `npm run check`, column appears on `/tablets`, filter/sort if `filterable`/`sortable`.
+**Verify:** `npm run check`, column appears on `/tablets/models`, filter/sort if `filterable`/`sortable`.
 
 ## 7. Change pressure chart behavior
 
 1. Read `CLAUDE.md` § Pressure response charts first.
 2. Edit `src/lib/components/PressureResponseChart.svelte`.
-3. Check `PenDetail`, `PenFamilyDetail`, `SessionDetail`, `/measurements`.
+3. Check `PenDetail`, `PenFamilyDetail`, `SessionDetail`, `/data/measurements`.
 
 **Verify:** `npm run check`, manual check on a pen with sessions; `npm run test:unit` if touching `data-repo/lib/pressure/`.
 
 ## 8. Add a data-quality section (browser)
 
 1. Add check logic in `data-repo/lib/` or `src/lib/data-quality/`.
-2. Wire section in `src/routes/data-quality/+page.svelte` (or `src/lib/data-quality/` module).
+2. Wire section in `src/routes/data/quality/+page.svelte` (or `src/lib/data-quality/` module).
 3. Use `SectionedPage` pattern.
 
-**Verify:** `npm run dev` → `/data-quality`; `npm run check`.
+**Verify:** `npm run dev` → `/data/quality`; `npm run check`.
 
 ## 9. Before opening a PR
 

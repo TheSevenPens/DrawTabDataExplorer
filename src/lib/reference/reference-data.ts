@@ -1,4 +1,4 @@
-// Pure data + geometry helpers for the /reference page (GitHub #222).
+// Pure data + geometry helpers for the /data/reference page (GitHub #222).
 // The route repeated the same diagonal math, ISO-A nearest-match search,
 // resolution bucketing, and paper-size export-row shaping inline across
 // several near-identical sections. Extracting them here removes the
@@ -98,7 +98,7 @@ export function sortBandsByRank<T extends { label: string }>(bands: T[]): T[] {
 	);
 }
 
-// --- Paper-size sorting (the /reference paper tables' sort control) ---
+// --- Paper-size sorting (the /data/reference paper tables' sort control) ---
 
 export type PaperSortKey = 'Name' | 'Series' | 'Width' | 'Height' | 'Diagonal';
 

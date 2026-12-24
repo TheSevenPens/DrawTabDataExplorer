@@ -46,7 +46,7 @@
 				{#each bundledPens as p (p._id)}
 					<tr>
 						<td>
-							<a href={resolve('/pen-inventory/[id]', { id: p._id })}>{p.InventoryId}</a>
+							<a href={resolve('/pens/inventory/[id]', { id: p._id })}>{p.InventoryId}</a>
 						</td>
 						<td>
 							<a href={resolve('/entity/[entityId]', { entityId: p.PenEntityId })}>

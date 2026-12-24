@@ -24,11 +24,10 @@ browser's localStorage.
 
 The top navigation collapses related views under a single parent:
 
-- **Brands** — every manufacturer in the dataset (Wacom, XP-Pen, Huion, …).
-- **Tablets** — sub-tabs: _Tablet models_, _Tablet families_, _Analysis_, _Inventory_, _Compare_.
-- **Pens** — sub-tabs: _Pen models_, _Pen families_, _Inventory_, _Pressure Response_.
-- **Drivers** — driver releases, mostly Wacom for now.
-- **Data** — sub-tabs: _Reference_, _Data Quality_, _Pen Compat_.
+- **Tablets** — sub-tabs: _Models_, _Families_, _Analysis_, _Inventory_, _Compare_.
+- **Pens** — the same five sub-tabs.
+- **Software** — sub-tabs: _Drivers_ (community drivers), _Apps_, _Driver Releases_.
+- **Data** — sub-tabs: _Reference_ (brands are listed here), _Data Dictionary_, _Measurements_, _API Explorer_, _Query Builder_, _Data Quality_.
 - **About** — credits and links to related tools.
 
 Click any name in a list to open its detail page. Detail pages show all

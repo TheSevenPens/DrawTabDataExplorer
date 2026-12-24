@@ -225,7 +225,7 @@
 				key: inventoryId,
 				label: `${name} (${inventoryId})`,
 				href: unit
-					? resolve('/pen-inventory/[id]', { id: unit._id })
+					? resolve('/pens/inventory/[id]', { id: unit._id })
 					: resolve('/entity/[entityId]', { entityId: penEntityId }),
 				...statsOf(samples),
 			};

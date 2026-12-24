@@ -16,36 +16,18 @@ DrawTabDataExplorer/
 │   ├── routes/                   # SvelteKit pages
 │   │   ├── +layout.ts            # Builds the session DrawTabDataSet (ds) + loads version
 │   │   ├── +layout.svelte        # Design tokens + schema-version banner + ModalRoot
-│   │   ├── +page.ts              # Redirects / -> /tablets
+│   │   ├── +page.ts              # Redirects / -> /tablets/models
 │   │   ├── about/                # About page (related tools + dataset version)
 │   │   ├── entity/[entityId]/    # CANONICAL detail route (prerender = false)
-│   │   ├── brands/               # Brands list + detail redirect
-│   │   ├── tablets/              # Tablets list + detail redirect
-│   │   ├── pens/                 # Pens list + detail redirect
-│   │   ├── pen-families/         # Pen families list + detail redirect
-│   │   ├── tablet-families/      # Tablet families list + detail redirect
-│   │   ├── drivers/              # Drivers list + detail redirect
-│   │   ├── pen-compat/           # Pen compatibility list (Data sub-tab)
-│   │   ├── measurements/         # Pressure Response sessions, IAF, MAX (Data sub-tab);
-│   │   │                         # session detail at /entity/<brand>.session.<id>
-│   │   ├── pressure-response/    # Redirect → /measurements
-│   │   ├── pen-inventory/        # Personal pen inventory (Pens sub-tab)
-│   │   ├── tablet-inventory/     # Personal tablet inventory (Tablets sub-tab)
-│   │   ├── tablet-analysis/      # Tablet distributions (Tablets sub-tab)
-│   │   ├── pen-analysis/         # Pen / pressure distributions (Pens sub-tab)
-│   │   ├── compare/              # Compare workspace: /compare/tablets, /compare/pens (#373)
-│   │   ├── tablet-compare/       # Redirect → /compare/tablets
-│   │   ├── pen-compare/          # Redirect → /compare/pens
-│   │   ├── tablet-flagged/       # Redirect → /tablets?show=flagged
-│   │   ├── pen-flagged/          # Redirect → /pens?show=flagged
-│   │   ├── timeline/             # Redirect → /reference (Timeline removed)
-│   │   ├── reference/            # Reference (tablet sizes, ISO paper sizes)
-│   │   ├── data-dictionary/      # Field dictionary (Data sub-tab)
-│   │   ├── api-explorer/         # queriton query playground (Data sub-tab)
-│   │   ├── data-quality/         # Data quality dashboard (Data sub-tab)
-│   │   ├── wacom-driver-compat/  # Wacom product<->driver-range table (Data sub-tab)
-│   │   ├── pressure-backfill/    # Dev-only: add 0%/100% endpoint records (not in Nav)
-│   │   └── marker-debug/         # Dev-only: ValueHistogram marker test harness (not in Nav)
+│   │   ├── tablets/              # Tablets menu: models, families, analysis, inventory, compare
+│   │   ├── pens/                 # Pens menu: the same five
+│   │   ├── software/             # Software menu: drivers, apps, driver-releases
+│   │   ├── data/                 # Data menu: reference, dictionary, measurements,
+│   │   │                         # api-explorer, query-builder, quality
+│   │   ├── brands/[entityId]/    # Redirect → /entity/[entityId]; so do tablets/, pens/,
+│   │   │                         # drivers/, tablet-families/, pen-families/ [entityId]
+│   │   └── (old addresses)       # tablet-families/, reference/, compare/, … — one-line
+│   │                             # redirects via $lib/moved-route.ts
 │   └── lib/
 │       ├── components/           # Reusable Svelte components
 │       │   ├── EntityExplorer.svelte       # Generic entity list page
@@ -113,7 +95,7 @@ That file is the whole leverage point — two `--accent` declarations
 re-accent the app. The corollary is the rule in
 [CLAUDE.md](../CLAUDE.md) § Design tokens: **a literal hex in a component
 opts out of theming**, which is exactly how six components ended up
-rendering wrong in dark mode (`SortableTable` painted `/data-quality`'s
+rendering wrong in dark mode (`SortableTable` painted `/data/quality`'s
 tables white-on-white).
 
 Typeface is **Open Sans** — same designer as Segoe UI (Steve Matteson) and
@@ -195,18 +177,18 @@ lowercase words, no tab chrome, the active section simply the bright
 word among dim ones. Nav and the SubNav row under it sit on a
 full-bleed band a shade darker than the page (`--chrome-bg`, then `--chrome-sub-bg` one
 step lighter), with ink that follows the theme (`--chrome-text*`). On routes without a SubNav the nav word _is_ the
-page title, which is why `EntityExplorer`'s h1 is `.sr-only`. Related
-routes are collapsed under a single parent link via the
-`LinkSpec.altActive` array, which lists additional pathnames that
-should also mark the link as active:
+page title, which is why `EntityExplorer`'s h1 is `.sr-only`. Every
+page of a menu lives under that menu's path, so the word is lit for any URL
+that starts with its `LinkSpec.section`:
 
-- **Tablets** (`/tablets`) — also active on `/tablet-families`,
-  `/tablet-analysis`, `/tablet-inventory`, `/compare/tablets` (the bare `/` redirects to `/tablets`, `/compare` to
-  `/compare/tablets`)
-- **Pens** (`/pens`) — also active on `/pen-families`, `/pen-analysis`,
-  `/pen-inventory`, `/compare/pens`
-- **Data** (`/reference`) — also active on `/data-dictionary`, `/measurements`,
-  `/api-explorer`, `/data-quality`, `/pen-compat`, `/wacom-driver-compat`
+- **Tablets** — `/tablets/…`, opens `/tablets/models` (so does the bare `/`)
+- **Pens** — `/pens/…`, opens `/pens/models`
+- **Software** — `/software/…`, opens `/software/drivers`
+- **Data** — `/data/…`, opens `/data/reference`
+- **About** — `/about`, `/about/agents`
+
+Older addresses redirect with their query and hash kept
+([`src/lib/moved-route.ts`](../src/lib/moved-route.ts)).
 
 The settings dropdown (gear icon) holds the metric/imperial toggle,
 the alt-units toggle, and the theme toggle.
@@ -220,31 +202,31 @@ flags are the compare inbox).
 
 The sub-tab sets per parent:
 
-- **Tablets** (5 tabs): _Models_ / _Families_ / _Analysis_ / _Inventory_ / _Compare_ (`/compare/tablets`)
-- **Pens** (5 tabs): _Models_ / _Families_ / _Analysis_ / _Inventory_ / _Compare_ (`/compare/pens`)
-- **Data** (6 tabs): _Reference_ / _Data Dictionary_ / _API Explorer_ / _Data Quality_ / _Pen Compat_ / _Driver Compat_
+- **Tablets** (5 tabs): _Models_ / _Families_ / _Analysis_ / _Inventory_ / _Compare_ (`/tablets/compare`)
+- **Pens** (5 tabs): _Models_ / _Families_ / _Analysis_ / _Inventory_ / _Compare_ (`/pens/compare`)
+- **Software** (3 tabs): _Drivers_ / _Apps_ / _Driver Releases_
+- **Data** (6 tabs): _Reference_ / _Data Dictionary_ / _Measurements_ / _API Explorer_ / _Query Builder_ / _Data Quality_
 
-Tablets / Pens sub-tabs are centralised in
-[`src/lib/nav/subnav-tabs.ts`](../src/lib/nav/subnav-tabs.ts); the Data
-sub-tabs are declared inline on each Data page.
+They are centralised in
+[`src/lib/nav/subnav-tabs.ts`](../src/lib/nav/subnav-tabs.ts); About's two
+tabs are in its own layout.
 
 ## Pressure response charts
 
 `PressureResponseChart.svelte` — Chart.js scatter for force (gf) vs pressure (%).
-Used on the Pressure Response tabs, `/compare/pens`, and `/pressure-backfill`
-(`lockedZoom`).
+Used on the Pressure Response tabs and `/pens/compare`.
 
 **Must-read before editing:** [CLAUDE.md](../CLAUDE.md) § Pressure response charts
-(envelope `fill: 'shape'` polygon, dynamic Pmax x-axis, `lockedZoom`).
+(envelope `fill: 'shape'` polygon, dynamic Pmax x-axis).
 
 ## IAF & MAX tabs (`PressureRangeTab`)
 
-The pen, pen-family, inventory-unit views and `/compare/pens` all embed one
+The pen, pen-family, inventory-unit views and `/pens/compare` all embed one
 shared [`PressureRangeTab.svelte`](../src/lib/components/PressureRangeTab.svelte),
 parameterised by a `metric` prop (`"IAF"` | `"MAX"`). It replaces the
 former separate `PiafTab` / `PmaxTab`. A toggle at the top switches three
 views (Range is the default) — the same three as the combined
-`CompareRangeChart` on `/compare/pens`:
+`CompareRangeChart` on `/pens/compare`:
 
 1. _Range_ — `<PressureBandsChart>`: the min–max stripe, a tick per pen
    unit and a heavy median (`rangeRowsChart`), plus the min ← median → max
@@ -265,7 +247,7 @@ bracket-midpoint estimate. Defective sessions are excluded via
 `defectsByInventoryId`. Bands (`PIAF_BANDS` / `PMAX_BANDS`) and axis are
 chosen from the metric.
 
-On `/compare/pens`, the IAF and MAX tabs render one `PressureRangeTab` per
+On `/pens/compare`, the IAF and MAX tabs render one `PressureRangeTab` per
 comparison column, over that column's sessions and measurements.
 
 ## Label formatting (model id suppression)
@@ -290,8 +272,8 @@ See [CLAUDE.md](../CLAUDE.md) § Compare workspace for the model. Files:
   remove, reorder; in groups mode the mode dropdown, new group, inline rename, members), `ComparePicker` (the add dialog around `AddRail`),
   `CompareMatrix` (summary / members views, switched by the "expand groups" checkbox; one model, family or unit — or a named custom group — per column),
   `TabletSizesView`, `TabletSizeDistributionView`, `TabletPensView`, `PenPressureView`, `CompareMenu`.
-- **Routes** — `/compare/tablets`, `/compare/pens`; `/compare`,
-  `/tablet-compare` and `/pen-compare` redirect.
+- **Routes** — `/tablets/compare`, `/pens/compare`; the old `/compare`,
+  `/compare/…`, `/tablet-compare` and `/pen-compare` redirect.
 - **Flags** — `src/lib/flagged-store.ts`: the inbox the add picker offers.
   `ResultsTable` renders the flag column on the model, family and pen
   inventory lists (`flaggedIds` + `onToggleFlag`), and each of those lists
@@ -420,7 +402,7 @@ See [README.md](../README.md) and [TESTING.md](TESTING.md) for when to run which
 
 ## Local data quality checks
 
-The data quality page in the app (`/data-quality`) runs checks in the
+The data quality page in the app (`/data/quality`) runs checks in the
 browser. You can also run a subset of those checks locally without
 starting the dev server.
 

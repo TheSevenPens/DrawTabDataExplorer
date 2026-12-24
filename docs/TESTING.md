@@ -61,7 +61,7 @@ the result in the PR. See [CLAUDE.md](../CLAUDE.md) § Chart colours.
 | Layer  | How                                                                                   |
 | ------ | ------------------------------------------------------------------------------------- |
 | CLI    | `npm run data-quality` — schema/structure on tablets (and shared checks in data-repo) |
-| In-app | `/data-quality` — cross-entity, completion %, pressure checks (needs `npm run dev`)   |
+| In-app | `/data/quality` — cross-entity, completion %, pressure checks (needs `npm run dev`)   |
 
 ## Typical PR checklist
 

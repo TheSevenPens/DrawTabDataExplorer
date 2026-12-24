@@ -176,7 +176,7 @@
 	}
 
 	/*
-	 * The count IS the signal on /data-quality — non-zero means issues,
+	 * The count IS the signal on /data/quality — non-zero means issues,
 	 * zero means clean — so it keeps a semantic colour rather than the
 	 * accent. Flattened from a filled pill to a square outline.
 	 */

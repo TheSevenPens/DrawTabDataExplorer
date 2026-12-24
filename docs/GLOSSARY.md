@@ -8,7 +8,7 @@ Domain vocabulary used across this repo. Alphabetised. Each entry: short definit
 
 **Activation transition** — The point on a pressure-response curve where logical pressure first rises above 0 %. The force value at that point is the **Piaf** (formerly IAF / P00). See [PRESSURE-INTERPOLATION.md](PRESSURE-INTERPOLATION.md).
 
-**Audience** — Field on tablets, one of `Consumer` / `Professional` / `Pro` / etc. Used for filtering and sorting on `/tablets`.
+**Audience** — Field on tablets, one of `Consumer` / `Professional` / `Pro` / etc. Used for filtering and sorting on `/tablets/models`.
 
 **Bracket midpoint** — Algorithm used by `estimatePiaf` / `estimatePmax`: when the session has records on both sides of a transition (e.g. a `y ≤ 0` sample AND a `y > 0` sample), return the average of those two force values. The only branch surviving issue [#212](https://github.com/TheSevenPens/DrawTabDataExplorer/issues/212).
 
@@ -100,7 +100,7 @@ See [CLAUDE.md § EntityId formats](../CLAUDE.md) and [data-repo/lib/pressure/se
 
 **`prerender = false`** + **`ssr = false`** + **`adapter-static`** — The setup that makes every page a client-only SPA route. `+layout.ts` runs once in the browser, constructs the `DrawTabDataSet`, exposes it via `await parent()` on every child page.
 
-**Queriton** — The query / pipeline engine consumed via `import "@thesevenpens/queriton"`. Lives at [packages/queriton/](../packages/queriton/) (also a git submodule). Powers every list page's filter / sort / column UI and the `/api-explorer`. Own README: [packages/queriton/README.md](../packages/queriton/README.md).
+**Queriton** — The query / pipeline engine consumed via `import "@thesevenpens/queriton"`. Lives at [packages/queriton/](../packages/queriton/) (also a git submodule). Powers every list page's filter / sort / column UI and the `/data/api-explorer`. Own README: [packages/queriton/README.md](../packages/queriton/README.md).
 
 **`Records`** — The `[force, pct][]` array on a pressure session. First record (typically) has `pct = 0`; last record (typically) has `pct = 100`. Records should be **monotonic on both axes** — `findNonMonotonicSessions` catches drops.
 
@@ -112,7 +112,7 @@ See [CLAUDE.md § EntityId formats](../CLAUDE.md) and [data-repo/lib/pressure/se
 
 **`sevenpens`** — The username string under which all owned inventory and sessions are stored. Single-user inventory project — there's no multi-user system. Hardcoded in `+layout.ts` and [data-repo/data/inventory/sevenpens-pens.json](../data-repo/data/inventory/sevenpens-pens.json).
 
-**Spring decay** — Removed-in-#212 extrapolation method that fit an exponential to the last few slopes of a curve to project a Piaf / Pmax estimate when the session didn't capture activation / saturation. Replaced by the simpler **bracket midpoint** approach + the new `/pressure-backfill` dev tool for adding explicit endpoint records.
+**Spring decay** — Removed-in-#212 extrapolation method that fit an exponential to the last few slopes of a curve to project a Piaf / Pmax estimate when the session didn't capture activation / saturation. Replaced by the simpler **bracket midpoint** approach + explicit endpoint records added with `apply-pressure-backfill.mjs`.
 
 **SPA fallback** — The static `404.html` page that serves the SvelteKit app shell for any path the static adapter didn't prerender (e.g. `/entity/<id>` for entity IDs not known at build time).
 
@@ -132,8 +132,6 @@ See [CLAUDE.md § EntityId formats](../CLAUDE.md) and [data-repo/lib/pressure/se
 - A saved query pipeline (see **Saved view**).
 
 The doc usually disambiguates by saying "saved view" for the latter.
-
-**`/pressure-backfill`** — Dev-only route added in #212 that lets a contributor tune `(force, 0)` / `(force, 100)` endpoint records for sessions that don't capture activation / saturation. Saved tunings are applied by [`apply-pressure-backfill.mjs`](../scripts/apply-pressure-backfill.mjs). Not linked from Nav.
 
 ---
 

@@ -1,6 +1,6 @@
 // Flatten an arbitrary query result into a { columns, rows } shape an HTML
 // table can render, and strip loader-internal bookkeeping fields for display.
-// Extracted from the /api-explorer route (GitHub #222) — these are pure data
+// Extracted from the /data/api-explorer route (GitHub #222) — these are pure data
 // transforms, so they live here and are unit-tested independently of the page.
 //
 // Three supported kinds:

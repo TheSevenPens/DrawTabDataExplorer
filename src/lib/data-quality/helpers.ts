@@ -167,7 +167,7 @@ export function checkDuplicateInventoryIds(
  * carry it. It was the only display-colour coverage signal on this page.
  * `ColorGamuts` is an object (`SRGB` / `ADOBERGB` / `DCIP3` / …) rather than a
  * string, which is why no column exists; a computed FieldDef in `data-repo`
- * would restore the count and give `/tablet-compare` a real gamut row.
+ * would restore the count and give `/tablets/compare` a real gamut row.
  *
  * Driving off the field defs fixes both at once and keeps new fields covered
  * without anyone maintaining a second list.

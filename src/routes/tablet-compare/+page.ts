@@ -1,10 +1,8 @@
-// The old tablet comparison moved to /compare/tablets (#373); old links and
-// bookmarks land there. Its Flagged list is now /tablet-flagged.
-import { redirect } from '@sveltejs/kit';
-import { base } from '$app/paths';
+// Moved to /tablets/compare.
+import { redirectMoved } from '$lib/moved-route.js';
 
 export const prerender = true;
 
-export function load() {
-	throw redirect(307, `${base}/compare/tablets`);
+export function load({ url }: { url: URL }) {
+	redirectMoved('/tablets/compare', url);
 }

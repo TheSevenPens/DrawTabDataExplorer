@@ -80,19 +80,18 @@ Inputs are **not assumed sorted** — the scan finds max-C / min-D across all re
 
 ## Where it's called
 
-| Surface                           | Function                      | File                                                                                                                                                                                 |
-| --------------------------------- | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **IAF / MAX tabs** (per unit)     | via `resolveRangeByUnit`      | [`src/lib/components/PressureRangeTab.svelte`](../src/lib/components/PressureRangeTab.svelte) (resolver: [`range-resolve.ts`](../data-repo/lib/pressure/range-resolve.ts))           |
-| Pressure-response legend (P-cols) | all three                     | [`src/lib/components/PressureResponseChartLegendTable.svelte`](../src/lib/components/PressureResponseChartLegendTable.svelte)                                                        |
-| **Pen Analysis** distributions    | `estimatePiaf`/`estimatePmax` | [`src/routes/pen-analysis/+page.svelte`](../src/routes/pen-analysis/+page.svelte)                                                                                                    |
-| Pressure-response field defs      | both estimators               | [`data-repo/lib/entities/pressure-response-fields.ts`](../data-repo/lib/entities/pressure-response-fields.ts) (`Piaf`, `Pmax` computed fields)                                       |
-| Backfill dev tool                 | bracket math inline           | [`src/routes/pressure-backfill/+page.svelte`](../src/routes/pressure-backfill/+page.svelte) (lets contributors add `(force, 0)` / `(force, 100)` samples to sessions that lack them) |
+| Surface                           | Function                      | File                                                                                                                                                                       |
+| --------------------------------- | ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **IAF / MAX tabs** (per unit)     | via `resolveRangeByUnit`      | [`src/lib/components/PressureRangeTab.svelte`](../src/lib/components/PressureRangeTab.svelte) (resolver: [`range-resolve.ts`](../data-repo/lib/pressure/range-resolve.ts)) |
+| Pressure-response legend (P-cols) | all three                     | [`src/lib/components/PressureResponseChartLegendTable.svelte`](../src/lib/components/PressureResponseChartLegendTable.svelte)                                              |
+| **Pen Analysis** distributions    | `estimatePiaf`/`estimatePmax` | [`src/routes/pens/analysis/+page.svelte`](../src/routes/pens/analysis/+page.svelte)                                                                                        |
+| Pressure-response field defs      | both estimators               | [`data-repo/lib/entities/pressure-response-fields.ts`](../data-repo/lib/entities/pressure-response-fields.ts) (`Piaf`, `Pmax` computed fields)                             |
 
 All these paths share the **same single source of truth** in `interpolate.ts`. Tweak math there, not at the call site.
 
 ## When sessions can't produce an estimate
 
-- **Missing endpoint** — when a session doesn't capture the activation (`y ≤ 0`) or saturation (`y ≥ 100`) transition, the estimator returns `null` and the surface renders `—`. To fix one of these sessions, open the [`/pressure-backfill`](../src/routes/pressure-backfill/+page.svelte) dev route, click through to the session, drag the slider to a plausible endpoint force, and run [`scripts/apply-pressure-backfill.mjs`](../scripts/apply-pressure-backfill.mjs) to splice the new record into the brand JSON.
+- **Missing endpoint** — when a session doesn't capture the activation (`y ≤ 0`) or saturation (`y ≥ 100`) transition, the estimator returns `null` and the surface renders `—`. To fix one of these sessions, choose a plausible endpoint force, write it to an edits JSON (format in the script's header), and run [`scripts/apply-pressure-backfill.mjs`](../scripts/apply-pressure-backfill.mjs) to splice the new record into the brand JSON.
 - **Non-monotonic curves** — a session where pressure briefly _drops_ (noise, lifted pen) breaks the linear-walk assumption in `interpolatePhysical`. [`findNonMonotonicSessions`](../data-repo/lib/pressure/data-quality.ts) reports these.
 
 Both checks live in [`data-repo/lib/pressure/data-quality.ts`](../data-repo/lib/pressure/data-quality.ts).

@@ -6,7 +6,7 @@
  * phase 5): each matching session's source gets the new tuples and is
  * validated and committed with bundles and metadata in one transaction. Every edit is checked before anything is written.
  *
- * Input: a JSON file produced by the /pressure-backfill dev UI, with
+ * Input: a JSON file with
  * one entry per session edit:
  *   {
  *     "_id":              "<uuid>",        // session UUID (canonical lookup key)

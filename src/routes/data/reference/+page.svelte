@@ -93,7 +93,6 @@
 		},
 		{ id: 'tablet-links', category: 'Links', label: 'Tablet Links' },
 		{ id: 'inventory-no-links', category: 'Links', label: 'Inventory Missing Links' },
-		{ id: 'links-review', category: 'Links', label: 'Links Review' },
 	];
 
 	interface BandSection {
@@ -647,19 +646,6 @@
 				<TabletLinksSection links={data.tabletLinks} />
 			{:else if activeSection === 'inventory-no-links'}
 				<InventoryNoLinksSection rows={data.inventoryNoLinks} />
-			{:else if activeSection === 'links-review'}
-				<section>
-					<div class="section-header"><h2>Links Review</h2></div>
-					<p class="ref-blurb">
-						Curate the external reference links (reviews, product pages, manuals, store) shown on
-						tablet and pen detail pages — edit type / title / author / date, drop what doesn't
-						belong, then export the JSON to apply.
-					</p>
-					<p class="ref-blurb">
-						<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
-						<a href="/links-review">Open the links review page →</a>
-					</p>
-				</section>
 			{:else}
 				{#each specBandSections as s (s.id)}
 					{#if activeSection === s.id}

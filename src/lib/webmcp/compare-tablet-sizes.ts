@@ -114,7 +114,7 @@ export function createCompareTabletSizesTool(context: CompareTabletSizesContext)
 				'tablets',
 				resolved.map((tablet) => ({ type: 'model', id: tablet.entityId })),
 			);
-			const url = new URL('compare/tablets#sizes', context.baseUrl).href;
+			const url = new URL('tablets/compare#sizes', context.baseUrl).href;
 			try {
 				// Finish navigation before replacing the working comparison, so a
 				// cancelled navigation preserves the user's previous columns.

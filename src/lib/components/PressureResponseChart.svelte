@@ -78,7 +78,6 @@
 		height = 360,
 		title = '',
 		hiddenIds,
-		lockedZoom,
 	}: {
 		sessions: ChartSession[];
 		height?: number;
@@ -87,18 +86,10 @@
 		 * Lets a parent component synchronise visibility with a legend
 		 * table or other UI. */
 		hiddenIds?: ReadonlySet<string>;
-		/** When set, the Zoom dropdown is hidden and zoom is forced to
-		 * this value. Use for context-specific embeds (e.g. the Pmax
-		 * tab) that should always show a particular zoom. */
-		lockedZoom?: ZoomMode;
 	} = $props();
 
 	let viewMode = $state<ViewMode>('estimates');
-	// When lockedZoom is set the parent controls zoom and the dropdown is hidden.
-	// Otherwise the user toggles via userZoom; the effective zoomMode is the
-	// override (when present) or the user choice.
-	let userZoom = $state<ZoomMode>('normal');
-	let zoomMode = $derived<ZoomMode>(lockedZoom ?? userZoom);
+	let zoomMode = $state<ZoomMode>('normal');
 	let envelopeRange = $state<EnvelopeRange>('minmax');
 	// Defective sessions are hidden by default; the toggle appears in the
 	// toolbar only when at least one session is flagged.
@@ -613,17 +604,15 @@
 					<option value="envelope">Envelope</option>
 				</select>
 			</label>
-			{#if !lockedZoom}
-				<label>
-					Zoom
-					<select bind:value={userZoom}>
-						<option value="normal">Normal</option>
-						<option value="piaf">Piaf detail (0-20 gf)</option>
-						<option value="piaftransition">Piaf transition</option>
-						<option value="pmax">Pmax detail (95-100%)</option>
-					</select>
-				</label>
-			{/if}
+			<label>
+				Zoom
+				<select bind:value={zoomMode}>
+					<option value="normal">Normal</option>
+					<option value="piaf">Piaf detail (0-20 gf)</option>
+					<option value="piaftransition">Piaf transition</option>
+					<option value="pmax">Pmax detail (95-100%)</option>
+				</select>
+			</label>
 			{#if viewMode === 'envelope'}
 				<label>
 					Range

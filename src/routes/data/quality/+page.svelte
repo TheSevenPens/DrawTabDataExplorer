@@ -1126,7 +1126,7 @@
 							filename="data-quality-tablet-completion"
 							description={`How many of the ${ds.tablets.length} tablets have each field populated.`}
 							stats={tabletCompletion}
-							filterBase="/"
+							filterBase="/tablets/models"
 							{openExport}
 						/>
 					</section>
@@ -1140,7 +1140,7 @@
 							filename="data-quality-display-completion"
 							description={`How many of the ${displayTabletCount} pen displays and standalone tablets have each display field populated.`}
 							stats={displayCompletion}
-							filterBase="/"
+							filterBase="/tablets/models"
 							{openExport}
 						/>
 					</section>
@@ -1154,7 +1154,7 @@
 							filename="data-quality-standalone-completion"
 							description={`How many of the ${standaloneTabletCount} standalone tablets have each compute, battery, connectivity and hardware field populated.`}
 							stats={standaloneCompletion}
-							filterBase="/"
+							filterBase="/tablets/models"
 							extraFilters={[{ field: 'ModelType', operator: '==', value: 'STANDALONE' }]}
 							{openExport}
 						/>
@@ -1169,7 +1169,7 @@
 							filename="data-quality-pen-completion"
 							description={`How many of the ${ds.pens.length} pens have each optional field populated.`}
 							stats={penCompletion}
-							filterBase="/pens"
+							filterBase="/pens/models"
 							{openExport}
 						/>
 					</section>
@@ -1183,7 +1183,7 @@
 							filename="data-quality-driver-completion"
 							description={`How many of the ${ds.drivers.length} drivers have each optional field populated.`}
 							stats={driverCompletion}
-							filterBase="/drivers"
+							filterBase="/software/driver-releases"
 							{openExport}
 						/>
 					</section>
@@ -1197,7 +1197,7 @@
 							filename="data-quality-pressure-response-completion"
 							description={`How many of the ${ds.pressureResponse.length} sessions have each optional field populated.`}
 							stats={pressureResponseCompletion}
-							filterBase="/measurements"
+							filterBase="/data/measurements"
 							{openExport}
 						/>
 					</section>
