@@ -492,7 +492,7 @@
 	}
 
 	/* Reference-section filter controls (search + selects). Owned once here so
-	   the OTD tables share one look, same as the table styles below. */
+	   those tables share one look, same as the table styles below. */
 	:global(.ref-filters) {
 		display: flex;
 		flex-wrap: wrap;

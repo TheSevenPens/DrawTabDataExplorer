@@ -40,13 +40,16 @@ const LINKS = [
 	{ name: 'brands', target: '../data-repo/data/brands', kind: 'junction' },
 	{ name: 'reference', target: '../data-repo/data/reference', kind: 'junction' },
 	{ name: 'wacom-update', target: '../data-repo/data/wacom-update', kind: 'junction' },
-	{ name: 'otd', target: '../data-repo/data/otd', kind: 'junction' },
 	{ name: 'machollywood', target: '../data-repo/data/machollywood', kind: 'junction' },
 	{ name: 'links', target: '../data-repo/data/links', kind: 'junction' },
 	{ name: 'software', target: '../data-repo/data/software', kind: 'junction' },
 	// version.json is not linked: vite.config.ts generates it from the data
 	// actually being built (#333) instead of the hand-maintained copy.
 ];
+
+// Links an older version of this script made to folders data-repo no longer has.
+// Left in place they dangle, so an existing clone gets them removed.
+const RETIRED_LINKS = ['otd'];
 
 function symlinkType(kind) {
 	// On Windows, fs.symlinkSync requires "junction" for directories (no admin
@@ -92,6 +95,16 @@ function ensureLink({ name, target, kind }) {
 	fs.symlinkSync(target, linkPath, symlinkType(kind));
 	return 'created';
 }
+
+function removeRetiredLink(name) {
+	const linkPath = path.join(STATIC_DIR, name);
+	const stat = fs.lstatSync(linkPath, { throwIfNoEntry: false });
+	if (!stat?.isSymbolicLink()) return;
+	fs.unlinkSync(linkPath);
+	console.log(`[setup-static] removed retired link static/${name}`);
+}
+
+RETIRED_LINKS.forEach(removeRetiredLink);
 
 const summary = { created: 0, ok: 0, skipped: 0 };
 for (const link of LINKS) {
