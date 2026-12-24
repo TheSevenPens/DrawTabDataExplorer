@@ -83,6 +83,23 @@ test('filter links reset list state during same-route navigation and Back', asyn
 	await expect(page.getByRole('button', { name: 'Filters 2', exact: true })).toBeVisible();
 });
 
+test('software list filters by platform in one click', async ({ page }) => {
+	await page.goto('/software', { waitUntil: 'networkidle' });
+	const count = page.locator('.results-count');
+	const allCount = (await count.textContent())!.trim();
+	const platforms = page.getByRole('group', { name: 'Platform' });
+	await platforms.getByRole('button', { name: 'Linux', exact: true }).click();
+	await expect(count).not.toHaveText(allCount);
+	const column = await page
+		.getByRole('columnheader')
+		.evaluateAll((ths) => ths.findIndex((th) => th.textContent?.includes('Platforms')));
+	const cells = await page.locator(`tbody tr td:nth-child(${column + 1})`).allTextContents();
+	expect(cells.length).toBeGreaterThan(0);
+	expect(cells.every((text) => text.includes('Linux'))).toBe(true);
+	await platforms.getByRole('button', { name: 'All', exact: true }).click();
+	await expect(count).toHaveText(allCount);
+});
+
 test('ranked list links restore area ordering and columns through Back', async ({ page }) => {
 	const params = new URLSearchParams();
 	params.append('filter', 'ModelType:==:PENTABLET');

@@ -10,11 +10,25 @@
 
 	import { base } from '$app/paths';
 	import type { Software } from '$data/lib/entities/software-fields.js';
-	import { SOFTWARE_RELATIONSHIP_LABELS } from '$data/lib/software/software-helpers.js';
+	import {
+		APP_PLATFORM_CHOICES,
+		SOFTWARE_RELATIONSHIP_LABELS,
+		appPlatformChoices,
+	} from '$data/lib/software/software-helpers.js';
 
 	let { data } = $props();
 
 	let nameById = $derived(new Map(data.all.map((s: Software) => [s.EntityId, s.Name])));
+
+	// One-click platform buttons, like the apps tab. Only platforms some driver
+	// runs on, so no button leads to an empty list.
+	let platformChoice = $derived({
+		label: 'Platform',
+		options: APP_PLATFORM_CHOICES.filter((c) =>
+			data.software.some((s: Software) => appPlatformChoices(s).includes(c.value)),
+		),
+		valuesOf: (s: Software) => appPlatformChoices(s),
+	});
 
 	// "Based On" links to each project the row builds on, labelled with the
 	// relationship and that project's name.
@@ -42,4 +56,5 @@
 	{cellLinks}
 	defaultFilterField="Platforms"
 	quickFilterFields={['Kind', 'Origin']}
+	choiceFilter={platformChoice}
 />
