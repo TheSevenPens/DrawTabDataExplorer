@@ -10,7 +10,7 @@
  * Usage:
  *   node scripts/measure-load.mjs <url> [runs=5] [--rtt ms] [--kbps n] [--wait selector]
  *
- *   node scripts/measure-load.mjs https://thesevenpens.github.io/DrawTabDataExplorer/tablets
+ *   node scripts/measure-load.mjs https://thesevenpens.github.io/DrawTabDataExplorer/tablets/models
  *   node scripts/measure-load.mjs <url> 5 --rtt 150 --kbps 1600   # ≈ slow 4G
  *   node scripts/measure-load.mjs <url> 5 --rtt 40 --kbps 9000    # ≈ fast 4G
  *
