@@ -6,7 +6,6 @@ import {
 } from '$data/lib/drawtab-loader.js';
 import { tabletFullName as fmtTabletFullName } from '$lib/tablet-helpers.js';
 import { penFullName } from '$lib/pen-helpers.js';
-import { matchOtdToTablets, type OtdEntityMapRow } from '$lib/otd-entity-match.js';
 import { buildTabletLinkRows } from '$lib/reference/tablet-links.js';
 import { buildInventoryTabletsWithoutLinksRows } from '$lib/reference/inventory-no-links.js';
 import type { EnrichedPenCompat } from '$data/lib/entities/pen-compat-fields.js';
@@ -21,8 +20,6 @@ export async function load({ parent }) {
 		pens,
 		wacomProducts,
 		brands,
-		otdConfig,
-		otdAudit,
 		machollywood,
 		machollywoodAnnotations,
 		inventoryTablets,
@@ -34,8 +31,6 @@ export async function load({ parent }) {
 		ds.Pens.toArray(),
 		ds.getWacomUpdateProducts(),
 		ds.Brands.toArray(),
-		ds.getOtdConfig(),
-		ds.getOtdEntityAudit(),
 		ds.getMacHollywood(),
 		ds.getMacHollywoodAnnotations(),
 		ds.InventoryTablets.toArray(),
@@ -72,31 +67,6 @@ export async function load({ parent }) {
 		if (t.Model.SensorId) sensorIdToTablet.set(t.Model.SensorId, t);
 	}
 
-	// --- OTD → Tablet Entity map: match OTD configs to our entities per brand ---
-	// Our brand code → OTD vendor folder, for the brands present in both.
-	const OTD_VENDOR_BY_BRAND: Record<string, string> = {
-		WACOM: 'Wacom',
-		HUION: 'Huion',
-		XPPEN: 'XP-Pen',
-		UGEE: 'UGEE',
-		GAOMON: 'Gaomon',
-		XENCELABS: 'XenceLabs',
-	};
-	const otdTablets = otdConfig?.tablets ?? [];
-	// Merge the hand-curated audit verdict onto each computed correlation. The
-	// overlay is keyed by "<otdFile>|<entityId>"; absence means "unreviewed".
-	const otdEntityMatches = Object.entries(OTD_VENDOR_BY_BRAND)
-		.flatMap(([brand, vendor]) =>
-			matchOtdToTablets(
-				otdTablets.filter((t) => t.vendor === vendor),
-				allTablets.filter((t) => t.Model.Brand === brand),
-			),
-		)
-		.map((m): OtdEntityMapRow => ({
-			...m,
-			audit: (m.entityId ? otdAudit[`${m.otdFile}|${m.entityId}`] : undefined) ?? 'unreviewed',
-		}));
-
 	// --- Tablet Links section: flatten every tablet's Model.Links to rows ---
 	const tabletLinks = buildTabletLinkRows(allTablets);
 
@@ -112,8 +82,6 @@ export async function load({ parent }) {
 		wacomProducts: wacomProducts as WacomUpdateProduct[],
 		modelToTablet,
 		sensorIdToTablet,
-		otdConfig,
-		otdEntityMatches,
 		machollywood,
 		machollywoodAnnotations,
 		tabletLinks,
