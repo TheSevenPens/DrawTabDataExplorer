@@ -1,10 +1,8 @@
-import { DRIVER_SOFTWARE_KINDS } from '$data/lib/schemas.js';
+// The Software menu word: opens its first submenu entry.
+import { redirectMoved } from '$lib/moved-route.js';
 
-// The drivers tab: driver kinds only. Every record still feeds the BasedOn
-// names, since a driver can build on a record of another kind.
-export async function load({ parent }) {
-	const { ds } = await parent();
-	const all = await ds.Software.toArray();
-	const software = all.filter((s) => DRIVER_SOFTWARE_KINDS.includes(s.Kind));
-	return { software, all };
+export const prerender = true;
+
+export function load({ url }: { url: URL }) {
+	redirectMoved('/software/drivers', url);
 }

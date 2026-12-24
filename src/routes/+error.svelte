@@ -24,7 +24,7 @@
 			 partial list (#331); a transient failure is fixed by retrying. -->
 		<Button variant="primary" onclick={() => location.reload()}>Try again</Button>
 	{/if}
-	<a class="back-link" href={resolve('/tablets')}>← Back to tablets</a>
+	<a class="back-link" href={resolve('/tablets/models')}>← Back to tablets</a>
 </div>
 
 <style>

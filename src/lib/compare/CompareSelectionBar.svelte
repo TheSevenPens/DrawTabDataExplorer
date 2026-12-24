@@ -29,7 +29,7 @@
 	} = $props();
 
 	let refs = $derived(ids.map((id) => ({ type, id: id.toLowerCase() })));
-	let href = $derived(kind === 'tablets' ? resolve('/compare/tablets') : resolve('/compare/pens'));
+	let href = $derived(kind === 'tablets' ? resolve('/tablets/compare') : resolve('/pens/compare'));
 	let tooMany = $derived(refs.length > MAX_COLUMNS);
 	let status = $state('');
 

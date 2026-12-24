@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { resolve } from '$app/paths';
 	import ChromeLayout from '$lib/components/ChromeLayout.svelte';
 	import Button from '$lib/components/Button.svelte';
 	import SegmentedControl from '$lib/components/SegmentedControl.svelte';
@@ -345,7 +346,7 @@
 	<p class="blurb">
 		Build <code>DrawTabDataSet</code> queries without typing. Pipeline order matches the API: filter
 		→ columns → sort → limit → output. <kbd>Ctrl</kbd>+<kbd>Enter</kbd> runs. Compare with
-		<a href="/api-explorer">API Explorer</a>.
+		<a href={resolve('/data/api-explorer')}>API Explorer</a>.
 	</p>
 
 	<div class="layout">
@@ -607,7 +608,7 @@
 									<p class="hint query-code-hint">
 										API Explorer runs this as the body of an async function with <code>ds</code> in
 										scope.
-										<a href="/api-explorer">Open API Explorer</a> to paste and experiment.
+										<a href={resolve('/data/api-explorer')}>Open API Explorer</a> to paste and experiment.
 									</p>
 									<div class="query-code-toolbar">
 										<Button variant="subtle" size="sm" onclick={copyQueryCode}>Copy</Button>

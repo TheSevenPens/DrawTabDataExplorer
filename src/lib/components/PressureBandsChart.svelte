@@ -25,7 +25,7 @@
 		 * Use sparingly: this trades the chart's "shared-axis reading" (every
 		 * marker spans the full height so values across pens are visually
 		 * comparable) for stripe-affinity (each pen's markers stay in their
-		 * own slice). Tried on /pen-compare's Pmax summary view and
+		 * own slice). Tried on /pens/compare's Pmax summary view and
 		 * rolled back there — the shared-axis reading was the point. Kept as
 		 * an API because it's the right choice when the per-series slice
 		 * association matters more than cross-series value comparison. */

@@ -190,7 +190,7 @@
 	 *
 	 * Cyan rather than the Zune orange we started with: orange sits ~3deg
 	 * from --warning amber, so emphasis and "something is wrong" read as
-	 * the same colour — fatal on a page like /data-quality. Cyan is ~160deg
+	 * the same colour — fatal on a page like /data/quality. Cyan is ~160deg
 	 * from --warning, ~169deg from --danger and ~112deg from --good, the
 	 * widest separation available in the Metro palette.
 	 *

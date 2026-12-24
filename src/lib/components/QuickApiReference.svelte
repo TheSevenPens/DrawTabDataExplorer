@@ -1,5 +1,5 @@
 <script lang="ts">
-	// Static "Quick API reference" panel for /api-explorer (GitHub #222).
+	// Static "Quick API reference" panel for /data/api-explorer (GitHub #222).
 	// Pure presentational markup — no props, no state. Extracted from the
 	// route so the page component stays focused on the editor/result wiring.
 </script>

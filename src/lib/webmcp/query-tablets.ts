@@ -118,7 +118,7 @@ export function createQueryTabletsTool(context: TabletSpecsContext) {
 				if (rankByArea) filters.push({ field: activeAreaField.key, operator: '>', value: '0' });
 				const steps = buildActiveSteps(filters, sorts, columns);
 				const matches = executePipeline(tablets, steps, TABLET_FIELDS, TABLET_DEFAULT_COLUMNS).data;
-				const url = new URL('tablets', context.baseUrl);
+				const url = new URL('tablets/models', context.baseUrl);
 				url.search = buildFilterParams(filters, rankByArea ? { sorts, columns } : {}).toString();
 				return {
 					status: 'ok' as const,

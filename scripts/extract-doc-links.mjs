@@ -2,8 +2,7 @@
 /**
  * Extracts external reference links (reviews, tutorials, product pages,
  * manuals, store, reddit) from the DrawingTabletDocs catalog and maps them to
- * our tablet/pen entities, for review on the /links-review page before they
- * land in entity data.
+ * our tablet/pen entities, for review before they land in entity data.
  *
  * Usage: node scripts/extract-doc-links.mjs [path-to-DrawingTabletDocs]
  * Default source: ../DrawingTabletDocs (sibling checkout). The docs live in its

@@ -1,7 +1,7 @@
 <script lang="ts">
 	// External reference links for a tablet/pen entity, as a table with
 	// Type / Content / Status / Domain / Author / Title columns. Data lives on
-	// Model.Links / Links; curated via the /links-review page.
+	// Model.Links / Links.
 	import type { Link } from '$data/lib/drawtab-loader.js';
 	import ExportTableButton from '$lib/components/ExportTableButton.svelte';
 

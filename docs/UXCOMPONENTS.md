@@ -21,7 +21,7 @@ Metro: square outlines on the page ground, no fill by default. **Only `primary` 
 
 ### `SegmentedControl`
 
-Generic two/three-option view toggle (`bind:value`, generic over the value type). Replaces the hand-rolled `.view-toggle` pattern. _Used by:_ `/api-explorer` (JSON/Table), and available for other mode switches.
+Generic two/three-option view toggle (`bind:value`, generic over the value type). Replaces the hand-rolled `.view-toggle` pattern. _Used by:_ `/data/api-explorer` (JSON/Table), and available for other mode switches.
 
 ### `EmptyState` / `StatusMessage` / `LoadingState`
 
@@ -89,7 +89,7 @@ _Props:_ `subNavTabs?`, plus passthroughs to `EntityExplorer`.
 
 ### `ChromeLayout`
 
-`Nav` + optional `SubNav` + a content slot, for arbitrary-content (non-list) pages. _Props:_ `subNavTabs?`, `children`. _Used by:_ `/reference`, `/data-quality`, `/api-explorer`, `/tablet-analysis`, `/pen-analysis`.
+`Nav` + optional `SubNav` + a content slot, for arbitrary-content (non-list) pages. _Props:_ `subNavTabs?`, `children`. _Used by:_ `/data/reference`, `/data/quality`, `/data/api-explorer`, `/tablets/analysis`, `/pens/analysis`.
 
 ### `DetailPageFrame`
 
@@ -99,13 +99,13 @@ This is the one place the Metro display type is _visible_: an entity's name isn'
 
 ### `SectionHeader`
 
-Shared section heading (title + optional count) with either a convenience `onExport` Export button (via `Button`) or an arbitrary `actions` snippet. Promoted out of `data-quality/` in #231. _Used by:_ `/data-quality` and `CompletionSection`. (`/reference` keeps its in-snippet headers but routes their Export buttons through `Button`.)
+Shared section heading (title + optional count) with either a convenience `onExport` Export button (via `Button`) or an arbitrary `actions` snippet. Promoted out of `data-quality/` in #231. _Used by:_ `/data/quality` and `CompletionSection`. (`/data/reference` keeps its in-snippet headers but routes their Export buttons through `Button`.)
 
 ### `SectionedPage`
 
 Two-column page with a left sidebar tree and a main content area driven by URL hash. Used for the multi-section analysis / reference / data-quality pages where every section is a self-contained sub-component.
 
-_Used by:_ `/reference`, `/data-quality`, `/tablet-analysis`, `/pen-analysis`.
+_Used by:_ `/data/reference`, `/data/quality`, `/tablets/analysis`, `/pens/analysis`.
 
 ### `ModalRoot`
 
@@ -231,7 +231,7 @@ These are reusable sub-views referenced by the `Tabs` strip on pen / pen-family 
 
 ### `PressureRangeTab`
 
-Shared IAF / MAX tab, parameterised by a `metric` prop (`"IAF" | "MAX"`); replaced the former `PiafTab` / `PmaxTab`. A toggle selects three views — _Range_ (default: a `PressureBandsChart` stripe with a tick per unit and the median, plus the min ← median → max summary), _Readings by unit_ and _Readings by sample_ (`PressureRankLanesChart`, one dot per unit or per datapoint) — each with its table. The same three views as `CompareRangeChart`. Values come from `resolveRangeByUnit` (measured-wins-per-unit: a direct `PressureRange` measurement beats the per-session estimate); measured markers are solid, estimated dashed. Used by the pen / pen-family / inventory-unit detail tabs and `/compare/pens` (one instance per comparison column on the IAF and MAX tabs).
+Shared IAF / MAX tab, parameterised by a `metric` prop (`"IAF" | "MAX"`); replaced the former `PiafTab` / `PmaxTab`. A toggle selects three views — _Range_ (default: a `PressureBandsChart` stripe with a tick per unit and the median, plus the min ← median → max summary), _Readings by unit_ and _Readings by sample_ (`PressureRankLanesChart`, one dot per unit or per datapoint) — each with its table. The same three views as `CompareRangeChart`. Values come from `resolveRangeByUnit` (measured-wins-per-unit: a direct `PressureRange` measurement beats the per-session estimate); measured markers are solid, estimated dashed. Used by the pen / pen-family / inventory-unit detail tabs and `/pens/compare` (one instance per comparison column on the IAF and MAX tabs).
 
 ---
 
@@ -241,7 +241,7 @@ Pure presentation components. Each has clear inputs and produces an SVG or canva
 
 ### `PressureResponseChart`
 
-Chart.js scatter of physical force (gf) vs logical pressure (%). View modes: _Raw_ / _Raw + estimates_ / _Standardized_ / _Envelope_. Zoom modes: _Normal_ / _Piaf detail (0-20 gf)_ / _Pmax detail (95-100%)_. Optional `lockedZoom` hides the dropdown and forces a preset (used by `/pressure-backfill`).
+Chart.js scatter of physical force (gf) vs logical pressure (%). View modes: _Raw_ / _Raw + estimates_ / _Standardized_ / _Envelope_. Zoom modes: _Normal_ / _Piaf detail (0-20 gf)_ / _Pmax detail (95-100%)_.
 
 Series colours come from [chart-palette.ts](../src/lib/chart-palette.ts) via `paletteColor(i, $theme)` — a validated categorical palette, per theme, never cycled. **Always render this chart with its `PressureResponseChartLegendTable`**: a few palette slots sit just under 3:1 on their surface, and the legend is the relief channel that keeps them accessible.
 
@@ -275,7 +275,7 @@ A single-series magnitude bar — a filled proportion (`pct: number`, clamped 0�
 
 Bar-fill count table — each row shows a category, count, and a `MeterBar` whose width is proportional to the count. Used wherever a sortable list of "X has N members" is more useful than a histogram.
 
-_Used by:_ `/tablet-analysis` (aspect ratio, digitizer, audience...), `/pen-analysis` (pen-family distribution).
+_Used by:_ `/tablets/analysis` (aspect ratio, digitizer, audience...), `/pens/analysis` (pen-family distribution).
 
 ### `TabletSizeComparison`
 
@@ -304,7 +304,7 @@ Compatible-entities table used by tablet ↔ pen cross-references. Shared by:
 
 Aggregated min / median / max table for pressure-response sessions. Shows Piaf / P25 / P50 / P75 / Pmax across the selected sessions.
 
-_Used by:_ `/measurements` (Pressure Response section), `SessionDetail`.
+_Used by:_ `/data/measurements` (Pressure Response section), `SessionDetail`.
 
 ---
 
@@ -316,7 +316,7 @@ Modal popups triggered by user actions. All render through `ModalRoot`'s backdro
 
 Universal "Export" dialog supporting PNG / CSV / TSV / JSON / HTML / Markdown across the explorer. Has a _rich_ mode (per-result-view scope toggles) and a _simple_ mode (caller passes headers + rows ready to serialise).
 
-_Used by:_ EntityExplorer, ResultsTable, DetailView's per-section copy buttons, multiple analysis pages. The Data routes (`/data-quality`, `/reference`, `/tablet-analysis`, `/pen-analysis`) share one dialog instance via [`createExportDialogHost()`](../src/lib/export-dialog-host.svelte.ts) (#236) instead of each re-declaring the `exportDialog` state + `openExport` setter.
+_Used by:_ EntityExplorer, ResultsTable, DetailView's per-section copy buttons, multiple analysis pages. The Data routes (`/data/quality`, `/data/reference`, `/tablets/analysis`, `/pens/analysis`) share one dialog instance via [`createExportDialogHost()`](../src/lib/export-dialog-host.svelte.ts) (#236) instead of each re-declaring the `exportDialog` state + `openExport` setter.
 
 ### `JsonTab`
 
@@ -332,11 +332,11 @@ Small reusable controls.
 
 ### `FlagButton`
 
-The single flag / un-flag toggle (⚐ / ⚑). Two variants: default (bordered, detail-page headers) and `compact` (borderless, dense table cells). Every flag affordance routes through it — `ResultsTable` cells (`compact`), `TabletDetail` / `PenDetail` / `PenFamilyDetail` headers, and the `/pen-flagged` lists — so they look and behave consistently (#235). The flag is stored per entity type via [src/lib/flagged-store.ts](../src/lib/flagged-store.ts). Tablets cap at 6 flags (for the Compare page's SVG outlines); pens are uncapped (the `/pen-flagged` pressure overlay benefits from more). Flagged is one of the few places Metro spends the accent as a _fill_ — the state has to be findable while scanning.
+The single flag / un-flag toggle (⚐ / ⚑). Two variants: default (bordered, detail-page headers) and `compact` (borderless, dense table cells). Every flag affordance routes through it — `ResultsTable` cells (`compact`), `TabletDetail` / `PenDetail` / `PenFamilyDetail` headers, and the `/pens/models?show=flagged` lists — so they look and behave consistently (#235). The flag is stored per entity type via [src/lib/flagged-store.ts](../src/lib/flagged-store.ts). Tablets cap at 6 flags (for the Compare page's SVG outlines); pens are uncapped (the `/pens/models?show=flagged` pressure overlay benefits from more). Flagged is one of the few places Metro spends the accent as a _fill_ — the state has to be findable while scanning.
 
 ### `ExportTableButton`
 
-Compact "Export" button that opens `ExportDialog` in simple mode. Used wherever a non-EntityExplorer table needs an export option (`/api-explorer`, analysis pages, detail pages).
+Compact "Export" button that opens `ExportDialog` in simple mode. Used wherever a non-EntityExplorer table needs an export option (`/data/api-explorer`, analysis pages, detail pages).
 
 ### `ChartExportButton`
 
@@ -345,18 +345,6 @@ Chart-specific export trigger. Two modes: PNG-of-the-canvas, or HTML-table-of-th
 Filename slugging is centralized in [src/lib/chart-export/filenames.ts](../src/lib/chart-export/filenames.ts) (#224).
 
 _Used by:_ `PressureResponseChart`, `PressureBandsChart`, `ValueHistogram`, `TabletDimensionComparison` (all now mounted through `ChartFrame`'s `actions` slot).
-
----
-
-## 8. Dev-only routes (not a "component" but pictured for completeness)
-
-### `/pressure-backfill` route
-
-Per-session navigator that lets a contributor add `(force, 0)` / `(force, 100)` endpoint records to pressure sessions that don't capture them. Reuses `PressureResponseChart` twice (Piaf zoom + Pmax zoom). Not linked from `Nav`.
-
-### `/marker-debug` route
-
-Visual test harness for `ValueHistogram` marker / range rendering — a grid of synthetic-data test cases used to eyeball label collisions and range backgrounds. Not linked from `Nav`.
 
 ---
 

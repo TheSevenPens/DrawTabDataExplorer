@@ -29,7 +29,7 @@
 
 	const store = $derived(comparisons[kind]);
 	let inComparison = $derived(holds($store, item));
-	let href = $derived(kind === 'tablets' ? resolve('/compare/tablets') : resolve('/compare/pens'));
+	let href = $derived(kind === 'tablets' ? resolve('/tablets/compare') : resolve('/pens/compare'));
 	let menu: { x: number; y: number } | null = $state(null);
 
 	function open(e: MouseEvent) {

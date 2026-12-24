@@ -1,7 +1,7 @@
 // Cell-link factories for the inventory list pages. Both list pages wire
 // the same two clickable columns:
-//   - InventoryId → unit detail page (/pen-inventory/<_id> or
-//     /tablet-inventory/<_id>)
+//   - InventoryId → unit detail page (/pens/inventory/<_id> or
+//     /tablets/inventory/<_id>)
 //   - {Pen,Tablet}EntityId → product-model detail page (/entity/<id>)
 //
 // Factories return the cellLinks Record consumed by ResultsTable.
@@ -17,7 +17,7 @@ export function inventoryPenCellLinks(
 ): Record<string, (item: InventoryPen) => CellLink[]> {
 	return {
 		InventoryId: (item) => [
-			{ label: item.InventoryId, href: `${base}/pen-inventory/${encodeURIComponent(item._id)}` },
+			{ label: item.InventoryId, href: `${base}/pens/inventory/${encodeURIComponent(item._id)}` },
 		],
 		PenEntityId: (item) => [
 			{
@@ -33,7 +33,10 @@ export function inventoryTabletCellLinks(
 ): Record<string, (item: InventoryTablet) => CellLink[]> {
 	return {
 		InventoryId: (item) => [
-			{ label: item.InventoryId, href: `${base}/tablet-inventory/${encodeURIComponent(item._id)}` },
+			{
+				label: item.InventoryId,
+				href: `${base}/tablets/inventory/${encodeURIComponent(item._id)}`,
+			},
 		],
 		TabletEntityId: (item) => [
 			{

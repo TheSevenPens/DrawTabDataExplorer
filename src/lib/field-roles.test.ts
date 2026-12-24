@@ -73,7 +73,7 @@ describe('what the compare pages depend on', () => {
 	});
 
 	it('leaves free-text notes as spec, so GitHub #309 stays live', () => {
-		// /tablet-compare hides ModelNotes because nowrap cells blow the column
+		// /tablets/compare hides ModelNotes because nowrap cells blow the column
 		// out, not because it is semantically uncomparable. Marking it metadata
 		// here would make that workaround permanent and quietly moot the issue
 		// tracking its removal.
@@ -82,7 +82,7 @@ describe('what the compare pages depend on', () => {
 	});
 
 	it('excludes the same shape of field on pens, which previously excluded nothing', () => {
-		// /pen-compare had no role filtering at all, so every comparison opened
+		// /pens/compare had no role filtering at all, so every comparison opened
 		// with five rows restating the pen names in the column headers.
 		for (const key of ['EntityId', 'FullName', 'Brand', 'PenId', 'PenName', 'Tags']) {
 			expect(fieldRole(PEN_FIELD_ROLES, key), key).not.toBe('spec');

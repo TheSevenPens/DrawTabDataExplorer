@@ -64,10 +64,10 @@ describe('rangeCellLinks', () => {
 	});
 
 	it('links a known unit to its detail page, an unknown one to the list', () => {
-		expect(links.PenInventoryId(row({}))[0].href).toBe('/pen-inventory/uuid-1');
+		expect(links.PenInventoryId(row({}))[0].href).toBe('/pens/inventory/uuid-1');
 		expect(links.PenInventoryId(row({ PenInventoryId: 'WAP.9999' }))[0]).toEqual({
 			label: 'WAP.9999',
-			href: '/pen-inventory',
+			href: '/pens/inventory',
 		});
 	});
 

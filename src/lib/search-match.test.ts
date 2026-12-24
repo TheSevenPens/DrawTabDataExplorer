@@ -113,7 +113,7 @@ describe('strippedCandidates keeps values separate', () => {
 	});
 });
 
-// The spec's examples, run through the same code path as /tablets against the
+// The spec's examples, run through the same code path as /tablets/models against the
 // real dataset and field definitions.
 describe('applyTextSearch on real tablets (#327)', () => {
 	let tablets: Tablet[];

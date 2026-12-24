@@ -9,23 +9,23 @@ import {
 } from './filter-url.js';
 
 function roundTrip(filters: UrlFilter[]): UrlFilter[] {
-	const url = buildFilterUrl('/tablets', filters);
+	const url = buildFilterUrl('/tablets/models', filters);
 	return parseFilterParams(new URL(url, 'http://x').searchParams);
 }
 
 describe('buildFilterUrl', () => {
 	it('encodes a single filter as filter=field:operator:value', () => {
-		expect(buildFilterUrl('/tablets', [{ field: 'Brand', operator: 'eq', value: 'WACOM' }])).toBe(
-			'/tablets?filter=Brand%3Aeq%3AWACOM',
-		);
+		expect(
+			buildFilterUrl('/tablets/models', [{ field: 'Brand', operator: 'eq', value: 'WACOM' }]),
+		).toBe('/tablets/models?filter=Brand%3Aeq%3AWACOM');
 	});
 
 	it('repeats the filter param for multiple filters', () => {
-		const url = buildFilterUrl('/tablets', [
+		const url = buildFilterUrl('/tablets/models', [
 			{ field: 'Brand', operator: 'eq', value: 'WACOM' },
 			{ field: 'Year', operator: 'gte', value: '2020' },
 		]);
-		expect(url).toBe('/tablets?filter=Brand%3Aeq%3AWACOM&filter=Year%3Agte%3A2020');
+		expect(url).toBe('/tablets/models?filter=Brand%3Aeq%3AWACOM&filter=Year%3Agte%3A2020');
 	});
 });
 

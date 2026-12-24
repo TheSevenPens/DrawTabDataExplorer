@@ -1,5 +1,5 @@
 // Power specs (the tablet `Power` group): pure helpers shared by the
-// /tablet-analysis Power sections and the tablet Specs tab.
+// /tablets/analysis Power sections and the tablet Specs tab.
 //
 // Two kinds of number live in that group and must never be mixed up:
 //

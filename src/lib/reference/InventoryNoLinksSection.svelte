@@ -63,10 +63,8 @@
 		<h2>Inventory Missing Links</h2>
 	</div>
 	<p class="meta">
-		Tablets you own (at least one inventory unit) that have no reference links yet — the gap to fill
-		on the
-		<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
-		<a href="/links-review">links review page →</a>.
+		Tablets you own (at least one inventory unit) that have no reference links yet — the gap to
+		fill.
 	</p>
 
 	{#if rows.length}

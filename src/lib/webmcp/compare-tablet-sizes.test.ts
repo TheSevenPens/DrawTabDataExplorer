@@ -36,10 +36,10 @@ describe('WebMCP size comparison', () => {
 		expect(result).toMatchObject({
 			status: 'opened',
 			sizeBasis: 'active_area',
-			url: `${baseUrl}compare/tablets#sizes`,
+			url: `${baseUrl}tablets/compare#sizes`,
 		});
 		expect(ctx.loadTablets).toHaveBeenCalledOnce();
-		expect(ctx.navigate).toHaveBeenCalledWith(`${baseUrl}compare/tablets#sizes`);
+		expect(ctx.navigate).toHaveBeenCalledWith(`${baseUrl}tablets/compare#sizes`);
 		expect(current.kind).toBe('tablets');
 		expect(current.columns.map((column) => column.refs)).toEqual(
 			ids.map((id) => [{ type: 'model', id }]),

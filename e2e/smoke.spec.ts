@@ -4,24 +4,27 @@ import { test, expect, type Page } from '@playwright/test';
 // proves the SPA hydrated and rendered the route — a blank shell would
 // fail it.
 const ROUTES: { path: string; h1: RegExp }[] = [
-	{ path: '/tablets', h1: /Tablets|Tablet Models|Drawing Tablets/i },
-	{ path: '/tablet-families', h1: /Tablet Families/i },
-	{ path: '/pens', h1: /Pens/i },
-	{ path: '/pen-families', h1: /Pen Families/i },
-	{ path: '/software', h1: /Drivers/i },
-	{ path: '/apps', h1: /Apps/i },
+	{ path: '/tablets/models', h1: /Tablets|Tablet Models|Drawing Tablets/i },
+	{ path: '/tablets/families', h1: /Tablet Families/i },
+	{ path: '/pens/models', h1: /Pens/i },
+	{ path: '/pens/families', h1: /Pen Families/i },
+	{ path: '/software/drivers', h1: /Drivers/i },
+	{ path: '/software/apps', h1: /Apps/i },
 	{ path: '/entity/kde.software.krita', h1: /Krita/ },
-	{ path: '/drivers', h1: /Driver Releases/i },
+	{ path: '/software/driver-releases', h1: /Driver Releases/i },
 	{ path: '/entity/opentabletdriver.software.opentabletdriver', h1: /OpenTabletDriver/ },
-	{ path: '/measurements', h1: /Measurements/i },
-	{ path: '/pen-inventory', h1: /Pen Inventory/i },
-	{ path: '/tablet-inventory', h1: /Tablet Inventory/i },
-	{ path: '/compare/tablets', h1: /Compare/i },
-	{ path: '/compare/pens', h1: /Compare/i },
-	{ path: '/tablet-analysis', h1: /Analysis/i },
-	{ path: '/pen-analysis', h1: /Pen Analysis/i },
-	{ path: '/reference', h1: /Reference/i },
-	{ path: '/data-quality', h1: /Data Quality/i },
+	{ path: '/data/measurements', h1: /Measurements/i },
+	{ path: '/pens/inventory', h1: /Pen Inventory/i },
+	{ path: '/tablets/inventory', h1: /Tablet Inventory/i },
+	{ path: '/tablets/compare', h1: /Compare/i },
+	{ path: '/pens/compare', h1: /Compare/i },
+	{ path: '/tablets/analysis', h1: /Analysis/i },
+	{ path: '/pens/analysis', h1: /Pen Analysis/i },
+	{ path: '/data/reference', h1: /Reference/i },
+	{ path: '/data/quality', h1: /Data Quality/i },
+	{ path: '/data/dictionary', h1: /Data Dictionary/i },
+	{ path: '/data/api-explorer', h1: /API Explorer/i },
+	{ path: '/data/query-builder', h1: /Query Builder/i },
 	{ path: '/about', h1: /About/i },
 	{ path: '/about/agents', h1: /Agents/i },
 ];
@@ -66,13 +69,13 @@ test('filter links reset list state during same-route navigation and Back', asyn
 	const filters = new URLSearchParams();
 	filters.append('filter', 'ModelType:==:PENDISPLAY');
 	filters.append('filter', 'ModelReleaseYear:==:2026');
-	await page.goto(`/tablets?${filters}`, { waitUntil: 'networkidle' });
+	await page.goto(`/tablets/models?${filters}`, { waitUntil: 'networkidle' });
 	const count = page.locator('.results-count');
 	const filteredCount = (await count.textContent())!.trim();
 	await page.getByRole('textbox', { name: 'Search...' }).fill('no-such-tablet-xyz');
 	await expect(count).toContainText('Showing 0 of');
 	await page.locator('.sub-nav').getByRole('link', { name: 'Models', exact: true }).click();
-	await expect(page).toHaveURL(/\/tablets$/);
+	await expect(page).toHaveURL(/\/tablets\/models$/);
 	await expect(page.getByRole('textbox', { name: 'Search...' })).toHaveValue('');
 	const allCount = (await count.textContent())!.trim();
 	const parts = allCount.match(/Showing (\d+) of (\d+)/);
@@ -84,7 +87,7 @@ test('filter links reset list state during same-route navigation and Back', asyn
 });
 
 test('software list filters by platform in one click', async ({ page }) => {
-	await page.goto('/software', { waitUntil: 'networkidle' });
+	await page.goto('/software/drivers', { waitUntil: 'networkidle' });
 	const count = page.locator('.results-count');
 	const allCount = (await count.textContent())!.trim();
 	const platforms = page.getByRole('group', { name: 'Platform' });
@@ -107,7 +110,7 @@ test('ranked list links restore area ordering and columns through Back', async (
 	params.append('sort', 'DigitizerActiveAreaMm2:desc');
 	for (const column of ['ModelName', 'DigitizerDimensions', 'DigitizerActiveAreaCm2'])
 		params.append('column', column);
-	await page.goto(`/tablets?${params}`, { waitUntil: 'networkidle' });
+	await page.goto(`/tablets/models?${params}`, { waitUntil: 'networkidle' });
 	await expect(
 		page.getByRole('columnheader', { name: 'Active Area (cm²)', exact: true }),
 	).toBeVisible();
@@ -130,7 +133,7 @@ test('ranked list links restore area ordering and columns through Back', async (
 
 test.describe('List → detail navigation', () => {
 	test('Tablets list → tablet detail page', async ({ page }) => {
-		await page.goto('/tablets', { waitUntil: 'networkidle' });
+		await page.goto('/tablets/models', { waitUntil: 'networkidle' });
 		// Wait for the table to populate. The first link in the results table
 		// should point at /entity/<brand>.tablet.<id>.
 		const firstTabletLink = page.locator('a[href*="/entity/"][href*=".tablet."]').first();
@@ -141,7 +144,7 @@ test.describe('List → detail navigation', () => {
 	});
 
 	test('Pens list → pen detail page', async ({ page }) => {
-		await page.goto('/pens', { waitUntil: 'networkidle' });
+		await page.goto('/pens/models', { waitUntil: 'networkidle' });
 		const firstPenLink = page.locator('a[href*="/entity/"][href*=".pen."]').first();
 		await expect(firstPenLink).toBeVisible({ timeout: 10_000 });
 		await firstPenLink.click();
@@ -151,7 +154,7 @@ test.describe('List → detail navigation', () => {
 
 	test('Brands list → brand detail page', async ({ page }) => {
 		// Brands now live as a Reference section rather than a standalone route.
-		await page.goto('/reference#brands', { waitUntil: 'networkidle' });
+		await page.goto('/data/reference#brands', { waitUntil: 'networkidle' });
 		const firstBrandLink = page.locator('a[href^="/entity/"]').first();
 		await expect(firstBrandLink).toBeVisible({ timeout: 10_000 });
 		await firstBrandLink.click();
@@ -169,9 +172,9 @@ test.describe('Reference left-nav sections', () => {
 	];
 
 	for (const { id, heading } of REFERENCE_SECTIONS) {
-		test(`/reference#${id} renders the section`, async ({ page }) => {
+		test(`/data/reference#${id} renders the section`, async ({ page }) => {
 			const errors = await watchConsoleErrors(page);
-			await page.goto(`/reference#${id}`, { waitUntil: 'networkidle' });
+			await page.goto(`/data/reference#${id}`, { waitUntil: 'networkidle' });
 			await expect(page.locator('h2').first()).toContainText(heading);
 			expect(errors).toEqual([]);
 		});
@@ -179,9 +182,9 @@ test.describe('Reference left-nav sections', () => {
 });
 
 test.describe('SectionedPage routes render their sections', () => {
-	test('/tablet-analysis renders the default section with content', async ({ page }) => {
+	test('/tablets/analysis renders the default section with content', async ({ page }) => {
 		const errors = await watchConsoleErrors(page);
-		await page.goto('/tablet-analysis', { waitUntil: 'networkidle' });
+		await page.goto('/tablets/analysis', { waitUntil: 'networkidle' });
 		// SectionedPage renders the sidebar tree (Aspect Ratio, Digitizer, etc.)
 		// and the active section's <h2> heading.
 		await expect(page.locator('h1')).toContainText(/Analysis/i);
@@ -189,12 +192,12 @@ test.describe('SectionedPage routes render their sections', () => {
 		expect(errors).toEqual([]);
 	});
 
-	test('/tablet-analysis Power sections render', async ({ page }) => {
+	test('/tablets/analysis Power sections render', async ({ page }) => {
 		const errors = await watchConsoleErrors(page);
-		await page.goto('/tablet-analysis#power-overview', { waitUntil: 'networkidle' });
+		await page.goto('/tablets/analysis#power-overview', { waitUntil: 'networkidle' });
 		await expect(page.locator('section.section h2').first()).toHaveText('Power Overview');
 		await expect(page.getByRole('cell', { name: 'Any power data', exact: true })).toBeVisible();
-		await page.goto('/tablet-analysis#power-display-input', { waitUntil: 'networkidle' });
+		await page.goto('/tablets/analysis#power-display-input', { waitUntil: 'networkidle' });
 		await expect(page.locator('section.section h2').first()).toHaveText('Pen Display Rated Input');
 		await expect(page.locator('p.description').first()).toContainText(
 			/of \d+\s+pen displays have rated input/,
@@ -202,9 +205,9 @@ test.describe('SectionedPage routes render their sections', () => {
 		expect(errors).toEqual([]);
 	});
 
-	test('/data-quality renders sidebar and main panel', async ({ page }) => {
+	test('/data/quality renders sidebar and main panel', async ({ page }) => {
 		const errors = await watchConsoleErrors(page);
-		await page.goto('/data-quality', { waitUntil: 'networkidle' });
+		await page.goto('/data/quality', { waitUntil: 'networkidle' });
 		await expect(page.locator('h1')).toContainText(/Data Quality/i);
 		// Default section "Entity Counts" should render a table.
 		await expect(page.locator('section.section h2').first()).toBeVisible({ timeout: 10_000 });
@@ -216,7 +219,7 @@ test.describe('SectionedPage routes render their sections', () => {
 test.describe('Session detail navigation', () => {
 	test('Measurements › Pressure Response → session detail page', async ({ page }) => {
 		const errors = await watchConsoleErrors(page);
-		await page.goto('/measurements', { waitUntil: 'networkidle' });
+		await page.goto('/data/measurements', { waitUntil: 'networkidle' });
 		// Sessions table has /entity/<brand>.session.<id>_<date> links.
 		const firstSessionLink = page.locator('a[href*="/entity/"][href*=".session."]').first();
 		await expect(firstSessionLink).toBeVisible({ timeout: 10_000 });
@@ -245,23 +248,23 @@ test.describe('Session detail navigation', () => {
 
 test.describe('Compare workflow', () => {
 	test('the old Flagged pages land on the list with Flagged on', async ({ page }) => {
-		await page.goto('/tablets', { waitUntil: 'networkidle' });
+		await page.goto('/tablets/models', { waitUntil: 'networkidle' });
 		await page.locator('button.flag-btn').first().click();
 		await page.goto('/tablet-flagged', { waitUntil: 'networkidle' });
-		await expect(page).toHaveURL(/\/tablets\?show=flagged$/);
+		await expect(page).toHaveURL(/\/tablets\/models\?show=flagged$/);
 		await expect(page.getByRole('button', { name: 'Flagged', exact: true })).toHaveAttribute(
 			'aria-pressed',
 			'true',
 		);
 		await expect(page.locator('.results-count')).toContainText('Showing 1 of');
 		await page.goto('/pen-flagged', { waitUntil: 'networkidle' });
-		await expect(page).toHaveURL(/\/pens\?show=flagged$/);
+		await expect(page).toHaveURL(/\/pens\/models\?show=flagged$/);
 	});
 
 	for (const kind of ['pens', 'tablets'] as const) {
 		test(`custom groups: a named group of ${kind} and families is one column`, async ({ page }) => {
 			const errors = await watchConsoleErrors(page);
-			await page.goto(`/compare/${kind}`, { waitUntil: 'networkidle' });
+			await page.goto(`/${kind}/compare`, { waitUntil: 'networkidle' });
 			await page.getByRole('combobox', { name: 'Compare' }).selectOption('groups');
 			await page.getByRole('button', { name: 'new group' }).click();
 			await page.getByTitle('Rename this group').click();
@@ -289,17 +292,17 @@ test.describe('Compare workflow', () => {
 	test('Measurements lists IAF and MAX readings; the old URL lands there', async ({ page }) => {
 		const errors = await watchConsoleErrors(page);
 		await page.goto('/pressure-response', { waitUntil: 'networkidle' });
-		await expect(page).toHaveURL(/\/measurements$/);
+		await expect(page).toHaveURL(/\/data\/measurements$/);
 		for (const label of ['IAF', 'MAX']) {
 			await page.getByRole('button', { name: new RegExp(`^${label}\\b`) }).click();
 			await expect(page.getByRole('columnheader', { name: `${label} (gf)` })).toBeVisible();
-			await expect(page.locator('a[href*="/pen-inventory/"]').first()).toBeVisible();
+			await expect(page.locator('a[href*="/pens/inventory/"]').first()).toBeVisible();
 		}
 		expect(errors).toEqual([]);
 	});
 
 	test('flag a tablet from the list, then add it from the compare inbox', async ({ page }) => {
-		await page.goto('/tablets', { waitUntil: 'networkidle' });
+		await page.goto('/tablets/models', { waitUntil: 'networkidle' });
 
 		// Flag the first tablet. The flag-toggle button at the start of every
 		// row is `<button class="flag-btn" title="Flag for comparison">`.
@@ -308,13 +311,13 @@ test.describe('Compare workflow', () => {
 		await firstFlagButton.click();
 
 		// The Compare sub-tab (flags are its inbox) should now show a count badge.
-		await expect(page.locator('a[href*="/compare/tablets"] .badge').first()).toBeVisible({
+		await expect(page.locator('a[href*="/tablets/compare"] .badge').first()).toBeVisible({
 			timeout: 5_000,
 		});
 
 		// Flags are the compare inbox (#373): the add picker's Flagged view lists
 		// them; "select all shown" then "Add" turns them into columns.
-		await page.goto('/compare/tablets', { waitUntil: 'networkidle' });
+		await page.goto('/tablets/compare', { waitUntil: 'networkidle' });
 		await openPicker(page);
 		await page.getByLabel('Show').selectOption('flagged');
 		await expect(page.locator('.rail .result-count')).toHaveText(/^1 item/);
@@ -330,27 +333,18 @@ test.describe('Compare workflow', () => {
 	});
 
 	test('select rows on a list page and compare them (#379)', async ({ page }) => {
-		await page.goto('/tablets', { waitUntil: 'networkidle' });
+		await page.goto('/tablets/models', { waitUntil: 'networkidle' });
 		const boxes = page.locator('td.select-col input');
 		await boxes.nth(0).check();
 		await boxes.nth(1).check();
 		await expect(page.locator('.bar')).toContainText('2 tablets selected');
 		await page.getByRole('button', { name: 'compare these' }).click();
-		await expect(page).toHaveURL(/\/compare\/tablets$/);
+		await expect(page).toHaveURL(/\/tablets\/compare$/);
 		await expect(page.locator('.column-rail .card')).toHaveCount(2);
 	});
 
-	test('the old compare URLs land on the new workspace', async ({ page }) => {
-		await page.goto('/tablet-compare');
-		await expect(page).toHaveURL(/\/compare\/tablets$/);
-		await page.goto('/pen-compare');
-		await expect(page).toHaveURL(/\/compare\/pens$/);
-		await page.goto('/compare');
-		await expect(page).toHaveURL(/\/compare\/tablets$/);
-	});
-
 	test('compare is a sub-tab of Tablets and of Pens', async ({ page }) => {
-		await page.goto('/compare/pens', { waitUntil: 'networkidle' });
+		await page.goto('/pens/compare', { waitUntil: 'networkidle' });
 		const nav = page.locator('nav').first();
 		await expect(nav.getByRole('link', { name: /compare/i })).toHaveCount(0);
 		await expect(nav.getByRole('link', { name: 'Pens', exact: true })).toHaveClass(/active/);
@@ -358,9 +352,9 @@ test.describe('Compare workflow', () => {
 		await expect(subNav.getByRole('link', { name: 'Compare' })).toHaveClass(/active/);
 		await expect(subNav.getByRole('link', { name: 'Models', exact: true })).toBeVisible();
 
-		await page.goto('/tablets', { waitUntil: 'networkidle' });
+		await page.goto('/tablets/models', { waitUntil: 'networkidle' });
 		await page.locator('.sub-nav').getByRole('link', { name: 'Compare' }).click();
-		await expect(page).toHaveURL(/\/compare\/tablets$/);
+		await expect(page).toHaveURL(/\/tablets\/compare$/);
 		await expect(nav.getByRole('link', { name: 'Tablets', exact: true })).toHaveClass(/active/);
 		await expect(page.locator('.sub-nav').getByRole('link', { name: 'Compare' })).toHaveClass(
 			/active/,
@@ -368,7 +362,7 @@ test.describe('Compare workflow', () => {
 	});
 
 	test('pick several in the add picker, then add them at once', async ({ page }) => {
-		await page.goto('/compare/tablets', { waitUntil: 'networkidle' });
+		await page.goto('/tablets/compare', { waitUntil: 'networkidle' });
 		await openPicker(page);
 		// Everything is listed up front, families first; search narrows it.
 		const rows = page.locator('.rail li.res');
@@ -424,7 +418,7 @@ test.describe('Compare workflow', () => {
 	});
 
 	test('rail cards remove and reorder columns', async ({ page }) => {
-		await page.goto('/compare/tablets', { waitUntil: 'networkidle' });
+		await page.goto('/tablets/compare', { waitUntil: 'networkidle' });
 		await openPicker(page);
 		for (const id of ['ctl4100', 'ctl6100', 'pth460']) {
 			await page.locator('.rail input[type="search"]').fill(id);
@@ -472,18 +466,18 @@ test.describe('Search matches the text on screen', () => {
 	test('inventory: a tablet name drawn by a cellLink is searchable', async ({ page }) => {
 		// The Tablet column's field is TabletEntityId ("wacom.tablet.dth271")
 		// but it draws the ModelName ("Cintiq Pro 27").
-		expect(await search(page, '/tablet-inventory', 'cin')).toBeGreaterThan(0);
+		expect(await search(page, '/tablets/inventory', 'cin')).toBeGreaterThan(0);
 	});
 
 	test('inventory: a pen name drawn by a cellLink is searchable', async ({ page }) => {
-		expect(await search(page, '/pen-inventory', 'pro pen')).toBeGreaterThan(0);
+		expect(await search(page, '/pens/inventory', 'pro pen')).toBeGreaterThan(0);
 	});
 
 	test('tablets: the brand spelling on screen is searchable', async ({ page }) => {
 		// Brand stores "XPPEN" and draws "XP-Pen". Both must match, so compare
 		// the two counts rather than asserting a number that moves with the data.
-		const drawn = await search(page, '/tablets', 'xp-pen');
-		const stored = await search(page, '/tablets', 'xppen');
+		const drawn = await search(page, '/tablets/models', 'xp-pen');
+		const stored = await search(page, '/tablets/models', 'xppen');
 		expect(drawn).toBeGreaterThan(0);
 		expect(drawn).toBe(stored);
 	});
@@ -499,7 +493,7 @@ test.describe('Data load failures are visible, not silent', () => {
 		await page.route('**/pens/WACOM-pens.json', (route) =>
 			failing ? route.fulfill({ status: 503, body: 'unavailable' }) : route.continue(),
 		);
-		await page.goto('/pens');
+		await page.goto('/pens/models');
 		await expect(page.getByText(/Couldn't load .*WACOM-pens\.json: HTTP 503/)).toBeVisible();
 		await expect(page.getByRole('table')).toHaveCount(0);
 
@@ -525,7 +519,7 @@ test.describe('Tab history and saved views', () => {
 	});
 
 	test('a loaded user view can be renamed, and a name collision is refused', async ({ page }) => {
-		await page.goto('/pens');
+		await page.goto('/pens/models');
 		await page.evaluate(() =>
 			localStorage.setItem(
 				'drawtabdata-views-pens',
@@ -566,7 +560,7 @@ test.describe('Keyboard access', () => {
 	}
 
 	test('the export dialog keeps Tab inside and returns focus on Escape', async ({ page }) => {
-		await page.goto('/tablets');
+		await page.goto('/tablets/models');
 		const opener = page.getByRole('button', { name: /export/i }).first();
 		await opener.focus();
 		await page.keyboard.press('Enter');
@@ -594,7 +588,7 @@ test.describe('Keyboard access', () => {
 	});
 
 	test('sortable headers sort from the keyboard', async ({ page }) => {
-		await page.goto('/data-quality');
+		await page.goto('/data/quality');
 		const header = page.locator('th:has(button.sort-btn)').first();
 		await header.locator('button').focus();
 		await page.keyboard.press('Enter');
@@ -625,17 +619,19 @@ test.describe('Data loading budget', () => {
 		expect(seen.map((r) => new URL(r.url).pathname)).toEqual(['/version.json']);
 	});
 
-	test('/tablets skips pressure sessions and never requests a missing file', async ({ page }) => {
+	test('/tablets/models skips pressure sessions and never requests a missing file', async ({
+		page,
+	}) => {
 		const seen = watchDataRequests(page);
-		await page.goto('/tablets');
+		await page.goto('/tablets/models');
 		await expect(page.locator('tbody tr').first()).toBeVisible();
 		expect(seen.some((r) => r.url.includes('/pressure-response/'))).toBe(false);
 		expect(seen.filter((r) => r.status !== 200)).toEqual([]);
 	});
 
-	test('/pens computes session counts without downloading sessions', async ({ page }) => {
+	test('/pens/models computes session counts without downloading sessions', async ({ page }) => {
 		const seen = watchDataRequests(page);
-		await page.goto('/pens?filter=PressureSessionCount:>:0');
+		await page.goto('/pens/models?filter=PressureSessionCount:>:0');
 		await expect(page.locator('tbody tr').first()).toBeVisible();
 		expect(await page.locator('tbody tr').count()).toBeGreaterThan(0);
 		expect(seen.some((r) => r.url.includes('/pressure-response/'))).toBe(false);
@@ -653,20 +649,20 @@ test.describe('Separator-insensitive ID search', () => {
 		return (await page.locator('tbody').innerText()).replace(/\s+/g, ' ');
 	}
 
-	test('/tablets: "ptk 1240" finds PTK-1240', async ({ page }) => {
-		expect(await rowsFor(page, '/tablets', 'ptk 1240')).toContain('PTK-1240');
+	test('/tablets/models: "ptk 1240" finds PTK-1240', async ({ page }) => {
+		expect(await rowsFor(page, '/tablets/models', 'ptk 1240')).toContain('PTK-1240');
 	});
 
-	test('/tablet-inventory: "PTK_1240" finds PTK-1240 units', async ({ page }) => {
-		expect(await rowsFor(page, '/tablet-inventory', 'PTK_1240')).toContain('PTK-1240');
+	test('/tablets/inventory: "PTK_1240" finds PTK-1240 units', async ({ page }) => {
+		expect(await rowsFor(page, '/tablets/inventory', 'PTK_1240')).toContain('PTK-1240');
 	});
 
-	test('/pens: "kp503e" finds KP-503E', async ({ page }) => {
-		expect(await rowsFor(page, '/pens', 'kp503e')).toContain('KP-503E');
+	test('/pens/models: "kp503e" finds KP-503E', async ({ page }) => {
+		expect(await rowsFor(page, '/pens/models', 'kp503e')).toContain('KP-503E');
 	});
 
-	test('/pen-inventory: "KP 503E" finds KP-503E units', async ({ page }) => {
-		expect(await rowsFor(page, '/pen-inventory', 'KP 503E')).toMatch(/\w/);
+	test('/pens/inventory: "KP 503E" finds KP-503E units', async ({ page }) => {
+		expect(await rowsFor(page, '/pens/inventory', 'KP 503E')).toMatch(/\w/);
 	});
 
 	test('compare rail: UNASSIGNED placeholder units never crash the list', async ({ page }) => {
@@ -674,7 +670,7 @@ test.describe('Separator-insensitive ID search', () => {
 		// units they gave the keyed list duplicate keys (each_key_duplicate).
 		const errors: string[] = [];
 		page.on('pageerror', (e) => errors.push(e.message));
-		await page.goto('/compare/pens');
+		await page.goto('/pens/compare');
 		await openPicker(page);
 		await page.locator('.rail input[type="search"]').fill('apple');
 		await expect(page.locator('.rail')).toContainText('Apple Pencil (2nd Generation)');
@@ -683,7 +679,7 @@ test.describe('Separator-insensitive ID search', () => {
 	});
 
 	test('compare rail: "kp503e" lists KP-503E', async ({ page }) => {
-		await page.goto('/compare/pens');
+		await page.goto('/pens/compare');
 		await openPicker(page);
 		await page.locator('.rail input[type="search"]').fill('kp503e');
 		await expect(page.locator('.rail')).toContainText('KP-503E');
@@ -692,7 +688,7 @@ test.describe('Separator-insensitive ID search', () => {
 	test('tablet compare: the diagonal histogram is the Size Distribution tab, right of Sizes', async ({
 		page,
 	}) => {
-		await page.goto('/compare/tablets');
+		await page.goto('/tablets/compare');
 		await page.evaluate(() =>
 			localStorage.setItem(
 				'drawtabdata-compare-tablets',
@@ -723,7 +719,7 @@ test.describe('Separator-insensitive ID search', () => {
 	test('tablet compare Pens tab: each column’s included pens with IAF and MAX', async ({
 		page,
 	}) => {
-		await page.goto('/compare/tablets');
+		await page.goto('/tablets/compare');
 		await page.evaluate(() =>
 			localStorage.setItem(
 				'drawtabdata-compare-tablets',
@@ -749,7 +745,7 @@ test.describe('Separator-insensitive ID search', () => {
 	test('pen compare IAF / MAX open on Numbers: one row per column, IAF and MAX', async ({
 		page,
 	}) => {
-		await page.goto('/compare/pens');
+		await page.goto('/pens/compare');
 		await page.evaluate(() =>
 			localStorage.setItem(
 				'drawtabdata-compare-pens',
@@ -789,13 +785,13 @@ test.describe('API Explorer runs queries in a stoppable worker', () => {
 	}
 
 	test('a query returns its result', async ({ page }) => {
-		await page.goto('/api-explorer');
+		await page.goto('/data/api-explorer');
 		await runCode(page, "return await ds.Tablets.filter('Brand', '==', 'WACOM').count();");
 		await expect(page.locator('.result-pane')).toHaveText(/^\d+$/);
 	});
 
 	test('records with relationship methods come back as plain JSON', async ({ page }) => {
-		await page.goto('/api-explorer');
+		await page.goto('/data/api-explorer');
 		await runCode(
 			page,
 			"const t = await ds.Tablets.findBy('ModelId', 'PTK-1240'); return (await t.getCompatiblePens()).map(p => p.PenId);",
@@ -806,7 +802,7 @@ test.describe('API Explorer runs queries in a stoppable worker', () => {
 
 	test('every built-in example runs through the worker without an error', async ({ page }) => {
 		test.setTimeout(120_000);
-		await page.goto('/api-explorer');
+		await page.goto('/data/api-explorer');
 		// The options render after hydration; reading them straight after
 		// goto() raced and sometimes found none.
 		await expect(
@@ -830,7 +826,7 @@ test.describe('API Explorer runs queries in a stoppable worker', () => {
 	});
 
 	test('an infinite loop can be stopped and the page stays usable', async ({ page }) => {
-		await page.goto('/api-explorer');
+		await page.goto('/data/api-explorer');
 		await runCode(page, 'while (true) {}');
 		const stop = page.getByRole('button', { name: 'Stop' });
 		await expect(stop).toBeVisible();
@@ -851,9 +847,81 @@ test.describe('Tablet inventory', () => {
 		page,
 	}) => {
 		const errors = await watchConsoleErrors(page);
-		await page.goto('/tablet-inventory#timeline', { waitUntil: 'networkidle' });
+		await page.goto('/tablets/inventory#timeline', { waitUntil: 'networkidle' });
 		await expect(page.locator('table tbody tr').first()).toBeVisible();
 		await expect(page.getByRole('tab', { name: /timeline/i })).toHaveCount(0);
 		expect(errors).toEqual([]);
+	});
+});
+
+test.describe('Page URLs follow /menu/submenu', () => {
+	// Every address that used to be a page, and the bare menu words.
+	const MOVED: [from: string, to: string][] = [
+		['/', '/tablets/models'],
+		['/tablets', '/tablets/models'],
+		['/tablet-families', '/tablets/families'],
+		['/tablet-analysis', '/tablets/analysis'],
+		['/tablet-inventory', '/tablets/inventory'],
+		['/compare', '/tablets/compare'],
+		['/compare/tablets', '/tablets/compare'],
+		['/tablet-compare', '/tablets/compare'],
+		['/tablet-flagged', '/tablets/models?show=flagged'],
+		['/pens', '/pens/models'],
+		['/pen-families', '/pens/families'],
+		['/pen-analysis', '/pens/analysis'],
+		['/pen-inventory', '/pens/inventory'],
+		['/compare/pens', '/pens/compare'],
+		['/pen-compare', '/pens/compare'],
+		['/pen-flagged', '/pens/models?show=flagged'],
+		['/software', '/software/drivers'],
+		['/apps', '/software/apps'],
+		['/drivers', '/software/driver-releases'],
+		['/data', '/data/reference'],
+		['/reference', '/data/reference'],
+		['/timeline', '/data/reference'],
+		['/data-dictionary', '/data/dictionary'],
+		['/measurements', '/data/measurements'],
+		['/pressure-response', '/data/measurements'],
+		['/api-explorer', '/data/api-explorer'],
+		['/query-builder', '/data/query-builder'],
+		['/data-quality', '/data/quality'],
+		// The filter and the open section survive the move.
+		['/tablets?filter=Brand%3A%3D%3D%3AWACOM', '/tablets/models?filter=Brand%3A%3D%3D%3AWACOM'],
+		['/reference#brands', '/data/reference#brands'],
+		['/compare/pens#iaf', '/pens/compare#iaf'],
+	];
+	for (const [from, to] of MOVED) {
+		test(`${from} lands on ${to}`, async ({ page, baseURL }) => {
+			await page.goto(from);
+			await expect(page).toHaveURL(new URL(to, baseURL).href);
+			await expect(page.locator('.sub-nav a.active')).toHaveCount(1);
+		});
+	}
+
+	for (const kind of ['tablet', 'pen'] as const) {
+		test(`an old ${kind} unit URL opens the unit`, async ({ page }) => {
+			await page.goto(`/${kind}s/inventory`);
+			const href = await page
+				.locator(`td a[href*="/${kind}s/inventory/"]`)
+				.first()
+				.getAttribute('href');
+			const id = href!.split('/').pop()!;
+			await page.goto(`/${kind}-inventory/${id}`);
+			await expect(page).toHaveURL(new RegExp(`/${kind}s/inventory/${id}$`));
+			await expect(page.locator('h1')).toBeVisible();
+		});
+	}
+
+	test('every menu entry lights up its menu word and its sub-tab', async ({ page }) => {
+		for (const [path, word, tab] of [
+			['/data/query-builder', 'Data', 'Query Builder'],
+			['/software/apps', 'Software', 'Apps'],
+			['/pens/inventory', 'Pens', 'Inventory'],
+			['/about/agents', 'About', 'Agents'],
+		]) {
+			await page.goto(path);
+			await expect(page.locator('.nav-links a.active')).toHaveText(word);
+			await expect(page.locator('.sub-nav a.active')).toContainText(tab);
+		}
 	});
 });

@@ -41,7 +41,7 @@
 	// draggable, so clicking the name never starts a reorder.
 	const cardHref = (c: RailCard) =>
 		c.unitId
-			? resolve('/pen-inventory/[id]', { id: c.unitId })
+			? resolve('/pens/inventory/[id]', { id: c.unitId })
 			: c.entityId
 				? resolve('/entity/[entityId]', { entityId: c.entityId })
 				: undefined;

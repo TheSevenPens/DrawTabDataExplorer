@@ -6,36 +6,25 @@
 	import { theme, toggleTheme } from '$lib/theme-store.js';
 
 	type LinkSpec = {
+		/** The menu's first submenu entry: what clicking the word opens. */
 		href: string;
 		label: string;
-		// Additional pathnames (without base prefix) that should mark this link as active.
-		altActive?: string[];
+		/** Every page of this menu lives under this path (/tablets/families),
+		 * so it alone decides whether the word is lit. */
+		section: string;
 	};
 
 	const links: LinkSpec[] = [
-		{
-			href: '/tablets',
-			label: 'Tablets',
-			altActive: ['/tablet-families', '/tablet-analysis', '/tablet-inventory', '/compare/tablets'],
-		},
-		{
-			href: '/pens',
-			label: 'Pens',
-			altActive: ['/pen-families', '/pen-analysis', '/pen-inventory', '/compare/pens'],
-		},
-		{ href: '/software', label: 'Software', altActive: ['/apps', '/drivers'] },
-		{
-			href: '/reference',
-			label: 'Data',
-			altActive: ['/data-dictionary', '/measurements', '/api-explorer', '/data-quality'],
-		},
-		{ href: '/about', label: 'About', altActive: ['/about/agents'] },
+		{ href: '/tablets/models', label: 'Tablets', section: '/tablets' },
+		{ href: '/pens/models', label: 'Pens', section: '/pens' },
+		{ href: '/software/drivers', label: 'Software', section: '/software' },
+		{ href: '/data/reference', label: 'Data', section: '/data' },
+		{ href: '/about', label: 'About', section: '/about' },
 	];
 
 	function isActive(link: LinkSpec, path: string): boolean {
 		const norm = path.startsWith(base) ? path.slice(base.length) || '/' : path;
-		if (norm === link.href) return true;
-		return (link.altActive ?? []).includes(norm);
+		return norm === link.section || norm.startsWith(`${link.section}/`);
 	}
 
 	let settingsOpen = $state(false);

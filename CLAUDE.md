@@ -93,8 +93,8 @@ export async function load({ parent }) {
 ```
 
 This means the per-collection load cache (inherited from queriton's
-`DataSet`) is session-scoped: navigating from `/tablets` to
-`/compare/tablets` reuses the already-fetched tablet data. The layout
+`DataSet`) is session-scoped: navigating from `/tablets/models` to
+`/tablets/compare` reuses the already-fetched tablet data. The layout
 also loads `version.json` eagerly so the schema-mismatch banner is
 visible on every page.
 
@@ -287,7 +287,7 @@ properties defined **once** in [`src/routes/+layout.svelte`](src/routes/+layout.
 **Rule: no literal hex in a component.** Use a token. This is not style
 policing — six separate dark-mode bugs came from components restating
 colours locally and overriding the globals. `SortableTable` hard-coded a
-`#fff` ground and `#333` header, so every table on `/data-quality`
+`#fff` ground and `#333` header, so every table on `/data/quality`
 rendered white-on-white and the rows were invisible in dark mode. Same
 root cause in `TabletFamilyDetail`, `SectionedPage`, `CompletionSection`,
 `data-dictionary`, and `api-explorer`/`query-builder`. If you find
@@ -396,6 +396,22 @@ EntityExplorer. Routes with extra page-only logic (e.g. tablets and
 pens, which build `cellLinks` from a penNameMap and have flag columns)
 still wire `Nav` + `SubNav` + `EntityExplorer` directly.
 
+### Page URLs are `/menu/submenu`
+
+Every page in the menus lives at `/menu/submenu`: `/tablets/families`,
+`/software/driver-releases`, `/data/quality`. Slashes separate menu levels;
+a dash only joins the words of one name. `Nav` lights a menu word for any
+path under its `section`, so a new page only needs its route folder and an
+entry in [`subnav-tabs.ts`](src/lib/nav/subnav-tabs.ts). `/entity/<id>`
+stays outside the menus.
+
+Older addresses (`/tablet-families`, `/reference`, …) and the bare menu words
+(`/tablets`, `/data`) are one-line redirect routes through `redirectMoved` in
+[`src/lib/moved-route.ts`](src/lib/moved-route.ts), which keeps the query
+and the hash. When a page moves, leave such a route behind and add the pair
+to the `MOVED` list in `e2e/smoke.spec.ts`. Never link to an old address from
+the app.
+
 ### Entity-typed redirect routes
 
 The typed routes (`/tablets/[entityId]`, `/pens/[entityId]`, …) all
@@ -424,9 +440,9 @@ to differ, by three separate mechanisms:
 | `getDisplayValue` | `XPPEN`               | `XP-Pen`           |
 | `formatValue`     | `338` (mm)            | `13.31` (imperial) |
 
-Search used to read `getValue` only, so `/tablet-inventory` drew "Cintiq
+Search used to read `getValue` only, so `/tablets/inventory` drew "Cintiq
 Pro 27" while searching `wacom.tablet.dth271` — typing "cin" found nothing —
-and every XP-Pen row on `/tablets` was reachable only by typing `xppen`, a
+and every XP-Pen row on `/tablets/models` was reachable only by typing `xppen`, a
 string that appears nowhere on the page. GitHub #324.
 
 The resolution order lives in **one** place,
@@ -441,7 +457,7 @@ Two consequences worth knowing:
 - **Scope is the visible columns.** Hiding a column removes it from the
   search corpus — that is what makes a result explainable ("it matched
   something I can see"). A field that must stay searchable while hidden goes
-  in `alwaysSearchFields` (only `/tablets` uses it, for `AlternateNames`).
+  in `alwaysSearchFields` (only `/tablets/models` uses it, for `AlternateNames`).
 - **Other search surfaces already comply.** The Compare
   add picker searches `tabletFullName` / `penBrandAndName` — the labels they draw — and
   the reference sections search `tabletFullName`. `FieldPicker` searches
@@ -634,13 +650,9 @@ will surprise contributors:
   closed-polygon band and median, built the same way; no groups means the
   original single envelope in the accent colour.
 
-The `lockedZoom` prop on `PressureResponseChart` hides the Zoom dropdown and
-forces a preset — used by `/pressure-backfill` to embed IAF- and
-MAX-zoomed charts.
-
 ## IAF / MAX tabs
 
-The pen, pen-family, inventory-unit detail views and the `/compare/pens`
+The pen, pen-family, inventory-unit detail views and the `/pens/compare`
 IAF / MAX tabs share
 one `PressureRangeTab.svelte` (prop `metric: "IAF" | "MAX"`) — it
 replaced the old `PiafTab` / `PmaxTab`. Three views — Range (default),
@@ -653,7 +665,7 @@ derive from
 `data-repo/lib/pressure/range-resolve.ts` (was `iaf-resolve.ts`), which
 applies **measured-wins-per-unit**: a pen unit with any direct
 `PressureRange` measurement uses those, else the per-session estimate.
-On `/compare/pens` there is one `PressureRangeTab` per comparison column,
+On `/pens/compare` there is one `PressureRangeTab` per comparison column,
 over that column's sessions and measurements, under a combined
 `CompareRangeChart`: every column as its own row of one `PressureBandsChart`
 (labelled `shadedRanges` + row-pinned markers, `rowHeight` grows the chart),
@@ -661,9 +673,9 @@ resolved by the same per-unit rule (`columnRangeValues`).
 
 ## Compare workspace (#373)
 
-`/compare/tablets` and `/compare/pens` (the "compare" sub-tab under the
-Tablets and the Pens nav words; `/compare` and `/tablet-compare` redirect to
-tablets, `/pen-compare` to pens) hold **one
+`/tablets/compare` and `/pens/compare` (the "compare" sub-tab under the
+Tablets and the Pens nav words; `/compare`, `/compare/tablets` and
+`/tablet-compare` redirect to tablets, `/compare/pens` and `/pen-compare` to pens) hold **one
 working comparison per kind**, kept in the browser
 ([`src/lib/compare/store.ts`](src/lib/compare/store.ts)). A comparison is
 up to `MAX_COLUMNS` (8) columns; each column is **one** model, family
@@ -716,7 +728,7 @@ load (`parseComparison`). Everything that changes a comparison is a pure functio
 - **Entry points:** `CompareMenu` on tablet, pen, family and pen-unit
   detail pages (idempotent add, compare with its family / model, compare a
   family's members, start new).
-- **List pages** (`/tablets`, `/pens`, both family lists) pass `compareAs`
+- **List pages** (`/tablets/models`, `/pens/models`, both family lists) pass `compareAs`
   to `EntityExplorer`: a select column (header box = the rows shown) and a
   fixed `CompareSelectionBar` — compare these, add to comparison (#379). Selection helpers are in `src/lib/selection.ts`.
 - **Image export** ("image ▾"): `layoutMatrixImage` (`compare/matrix-image.ts`)
@@ -774,9 +786,8 @@ Brand EntityIds have no dots (just the brand name) because the
 Software EntityIds start with the **publisher**, not a tablet brand (for a
 GitHub project, the repo owner). Software is a product (community driver,
 front-end, app); `Driver` stays one vendor driver _release_. The
-**software** nav word has three tabs: `/software` (drivers: the driver
-kinds), `/apps` (apps and utilities) and `/drivers` (driver releases, URL
-unchanged). Tablets named in a record's
+**software** nav word has three tabs: `/software/drivers` (drivers: the driver
+kinds), `/software/apps` (apps and utilities) and `/software/driver-releases` (driver releases). Tablets named in a record's
 `Targets` get a Software tab on their detail page. See
 `data-repo/docs/SOFTWARE.md`.
 

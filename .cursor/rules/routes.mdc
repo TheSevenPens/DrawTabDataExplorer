@@ -9,3 +9,5 @@ Route data must use `+page.ts` `load()` and `await parent()` for `ds` — see CL
 Do not use `onMount` to fetch entity data for pages.
 
 Canonical entity URLs: `/entity/[entityId]`. Typed `/tablets/[id]` routes only redirect.
+
+Menu pages live at `/menu/submenu` (`/tablets/families`); old addresses redirect — see CLAUDE.md § Page URLs.

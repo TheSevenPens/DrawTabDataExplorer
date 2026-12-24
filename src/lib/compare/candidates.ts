@@ -25,7 +25,7 @@ export interface Candidate {
 	detail?: string;
 	/** Model EntityId (lowercase) — a model or unit candidate's model, for presence. */
 	modelId?: string;
-	/** A unit's page id (`/pen-inventory/<id>`); models and families link by EntityId. */
+	/** A unit's page id (`/pens/inventory/<id>`); models and families link by EntityId. */
 	unitPageId?: string;
 	/** Strings the search matches besides the label: ids, alternate names. */
 	searchTexts: string[];

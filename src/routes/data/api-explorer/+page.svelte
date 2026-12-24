@@ -38,7 +38,7 @@
 	onMount(() => {
 		runner = createQueryRunner(
 			() =>
-				new Worker(new URL('../../lib/api-explorer/query.worker.ts', import.meta.url), {
+				new Worker(new URL('../../../lib/api-explorer/query.worker.ts', import.meta.url), {
 					type: 'module',
 				}),
 			{ timeoutMs: QUERY_TIMEOUT_MS },

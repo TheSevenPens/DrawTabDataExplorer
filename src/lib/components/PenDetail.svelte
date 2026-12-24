@@ -333,7 +333,7 @@
 				<tbody>
 					{#each inventoryUnits as u (u._id)}
 						<tr>
-							<td><a href={resolve('/pen-inventory/[id]', { id: u._id })}>{u.InventoryId}</a></td>
+							<td><a href={resolve('/pens/inventory/[id]', { id: u._id })}>{u.InventoryId}</a></td>
 							<td>{u.PenTech}{u.PenTechSubtype ? ` (${u.PenTechSubtype})` : ''}</td>
 							<td>{u.WithTabletInventoryId || ''}</td>
 							<td>{(u.Defects?.length ?? 0) > 0 ? 'YES' : ''}</td>

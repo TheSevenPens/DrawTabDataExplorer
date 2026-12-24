@@ -46,7 +46,7 @@ describe('simple tablet queries', () => {
 		expect(result.count).toBe(result.tablets.length);
 		expect(result.truncated).toBe(false);
 		expect(parseFilterParams(new URL(result.url).searchParams)).toEqual(result.filters);
-		expect(new URL(result.url).pathname).toBe('/DrawTabDataExplorer/tablets');
+		expect(new URL(result.url).pathname).toBe('/DrawTabDataExplorer/tablets/models');
 		expect(result.source.versionUrl).toBe(`${baseUrl}version.json`);
 		expect(ctx.navigate).not.toHaveBeenCalled();
 	});

@@ -1,10 +1,8 @@
-// The old pen comparison moved to /compare/pens (#373); old links and
-// bookmarks land there. Flagged pens stay on /pen-flagged.
-import { redirect } from '@sveltejs/kit';
-import { base } from '$app/paths';
+// Moved to /pens/compare.
+import { redirectMoved } from '$lib/moved-route.js';
 
 export const prerender = true;
 
-export function load() {
-	throw redirect(307, `${base}/compare/pens`);
+export function load({ url }: { url: URL }) {
+	redirectMoved('/pens/compare', url);
 }

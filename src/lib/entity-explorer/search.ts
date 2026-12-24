@@ -53,7 +53,7 @@ export function applyChoiceFilter<T>(
  * `cellText` from $lib/cell-text.ts, which is the same resolution
  * `ResultsTable` renders with. Omit it and only stored values are searched,
  * which is what every caller did before GitHub #324 and is why typing
- * "XP-Pen" on /tablets matched nothing while every row on screen said
+ * "XP-Pen" on /tablets/models matched nothing while every row on screen said
  * "XP-Pen".
  *
  * Both strings are tested, not one or the other: the rendered text is what

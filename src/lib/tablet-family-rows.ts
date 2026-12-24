@@ -1,6 +1,6 @@
 // Tablet-family list rows: each family plus the per-family columns the list
 // shows (tablet count, shared type, units in inventory, earliest year).
-// Shared by /tablet-families and /tablet-flagged so a family reads the same
+// Shared by /tablets/families and the compare picker so a family reads the same
 // in both tables.
 import type { Tablet } from '$data/lib/drawtab-loader.js';
 import type { TabletFamily } from '$data/lib/entities/tablet-family-fields.js';

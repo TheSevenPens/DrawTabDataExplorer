@@ -1,4 +1,4 @@
-// Preset queries for the /api-explorer "Load example…" dropdown, plus the
+// Preset queries for the /data/api-explorer "Load example…" dropdown, plus the
 // sidebar grouping and the runtime assertion that keeps the two in sync.
 // Extracted from the route (GitHub #222) so the data + invariant are
 // unit-testable and the page component stays focused on UI wiring.

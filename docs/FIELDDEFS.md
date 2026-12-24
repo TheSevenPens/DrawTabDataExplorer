@@ -158,6 +158,6 @@ The `BRANDS` array is the single source of truth for known brand IDs — adding 
 | `DetailView`                                   | `FieldDisplayDef.getDisplayValue ?? .getValue`, `.getHref`, `.unit`    |
 | `ExportDialog`                                 | `FieldDef.getValue` for every visible column                           |
 | queriton engine (filter/sort/summarize/derive) | The full `FieldDef[]` is threaded into every step                      |
-| `/api-explorer`                                | Lets users build queries against any `FieldDef` they like              |
+| `/data/api-explorer`                           | Lets users build queries against any `FieldDef` they like              |
 
 See [ARCHITECTURE.md § Shared modules](ARCHITECTURE.md) for the broader data-flow picture and [packages/queriton/README.md](../packages/queriton/README.md) for the engine APIs that consume `FieldDef`.
